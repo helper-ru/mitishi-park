@@ -1,0 +1,234 @@
+"""Textures of QA16 (map/textures/qa16_*). Colours are sampled from the photographs; patterns are generated, so the files
+can be redistributed. Run:  python map/generator16/textures16.py [name ...]"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+OUT = Path(__file__).resolve().parents[1] / "textures"
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def fnoise(n, beta, lo, hi, seed, aniso=None, m=None):
+    """Periodic noise with the spectrum 1/f^beta between lo and hi cycles per image, unit variance."""
+    m = m or n
+    rng = np.random.default_rng(seed)
+    fy, fx = np.fft.fftfreq(m)[:, None] * m, np.fft.rfftfreq(n)[None] * n
+    if aniso:
+        fx = fx * aniso[0]
+        fy = fy * aniso[1]
+    f = np.hypot(fx, fy)
+    a = np.where((f >= lo) & (f <= hi), 1 / np.maximum(f, 1e-6) ** beta, 0)
+    ph = rng.uniform(0, 2 * np.pi, a.shape)
+    z = np.fft.irfft2(a * np.exp(1j * ph), s=(m, n))
+    return ((z - z.mean()) / z.std()).astype(np.float32)
+
+
+def save(name, rgb, q=88):
+    im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+    im.save(OUT / name, **({"quality": q, "subsampling": 0} if name.endswith("jpg") else {"optimize": True}))
+    print(name, im.size, round((OUT / name).stat().st_size / 1e6, 2), "MB")
+
+
+def strokes(n, count, seed, length, width, wrap=True, curve=0.6, alpha=(0.1, 0.4)):
+    """Tileable layer of long thin marks (wheel marks, trowel arcs)."""
+    rng = np.random.default_rng(seed)
+    im = Image.new("L", (n, n), 0)
+    for _ in range(count):
+        lay = []
+        x, y = rng.uniform(0, n, 2)
+        a = rng.uniform(0, 2 * np.pi)
+        L = rng.uniform(*length)
+        k = rng.normal(0, curve) / L
+        pts = [(x, y)]
+        for i in range(24):
+            a += k * L / 24
+            x += np.cos(a) * L / 24
+            y += np.sin(a) * L / 24
+            pts.append((x, y))
+        w = rng.uniform(*width)
+        v = int(255 * rng.uniform(*alpha))
+        P = np.array(pts)
+        d = ImageDraw.Draw(im)
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                Q = P + [ox, oy]
+                if Q[:, 0].max() < 0 or Q[:, 1].max() < 0 or Q[:, 0].min() > n or Q[:, 1].min() > n:
+                    continue
+                d.line([tuple(p) for p in Q], fill=v, width=max(1, int(round(w))))
+    return np.asarray(im, np.float32) / 255
+
+
+def concrete():
+    """8 m of trowelled concrete at 4096 px: 2 mm per pixel; clouds, trowel arcs, pits, wheel marks."""
+    n = 4096
+    low = fnoise(n, 1.15, 1, 24, 1)
+    mid = fnoise(n, 1.0, 16, 220, 2)
+    hi = fnoise(n, 0.55, 200, 2000, 3)
+    warm = fnoise(n, 1.4, 1, 12, 4)
+    sw = strokes(n, 1500, 5, (180, 900), (6, 26), curve=1.3, alpha=(0.05, 0.22))
+    sw = np.asarray(Image.fromarray((sw * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), np.float32) / 255
+    marks = strokes(n, 260, 6, (250, 1600), (4, 11), curve=0.9, alpha=(0.10, 0.42))
+    marks = np.asarray(Image.fromarray((marks * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6)), np.float32) / 255
+    marks *= np.clip(0.55 + 0.45 * fnoise(n, 0.7, 60, 700, 7), 0, 1)
+    pit = fnoise(n, 0.15, 500, 1500, 8)
+    pit = np.clip(pit - 3.0, 0, 1)
+    blot = np.clip(fnoise(n, 1.2, 4, 60, 9) - 1.25, 0, 1.2)                # darker damp-looking patches
+    L = 168 + 5.0 * low + 3.4 * mid + 3.0 * hi - 13 * sw + 3.0 * np.roll(sw, 700, 0) - 34 * marks - 42 * pit - 10 * blot
+    rgb = np.stack([L * (1.006 + 0.004 * warm), L, L * (0.972 - 0.008 * warm)], -1)
+    save("qa16_concrete.jpg", rgb, 86)
+    h = Image.fromarray((128 + 9 * mid + 7 * hi - 80 * pit).clip(0, 255).astype(np.uint8)).resize((2048, 2048), Image.LANCZOS)
+    H = np.asarray(h, np.float32)
+    dx, dy = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2, (np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2
+    N = np.stack([-dx * 0.018, dy * 0.018, np.ones_like(H)], -1)
+    N /= np.linalg.norm(N, axis=2, keepdims=True)
+    save("qa16_concrete_n.png", N * 127.5 + 127.5)
+    r = np.asarray(Image.fromarray((205 + 6 * low - 40 * marks - 14 * blot - 20 * sw).clip(0, 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS))
+    save("qa16_concrete_r.png", np.stack([r] * 3, -1))
+
+
+def court():
+    """Blue-grey court 20.24 x 16.62 m: FIBA 3x3 half court 15 x 11 m, lines 5 cm (v2_123, v2_144, v2_168)."""
+    LB, LD = 20.237, 16.625
+    s = 4096 / LB
+    W, H = 4096, int(LD * s)
+    n = 4096
+    low, mid, hi = (fnoise(n, 1.2, 1, 20, 21)[:H, :W], fnoise(n, 1.0, 16, 300, 22)[:H, :W], fnoise(n, 0.4, 300, 2000, 23)[:H, :W])
+    base = np.array([92, 99, 110], np.float32)
+    sc = strokes(n, 420, 24, (300, 1800), (2, 7), curve=0.8, alpha=(0.05, 0.25))[:H, :W]
+    dust = np.clip(fnoise(n, 1.1, 3, 40, 25)[:H, :W] - 0.7, 0, 2)
+    rgb = base * (1 + 0.030 * low + 0.020 * mid + 0.022 * hi - 0.10 * sc)[..., None] + dust[..., None] * np.array([5, 5, 4])
+    im = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(im)
+    bl, x0, x1 = 2.18, LB / 2 - 7.5, LB / 2 + 7.5                          # v = 0 at the wall
+    X = lambda x: x * s
+    Y = lambda y: H - y * s
+    lw = 0.05 * s
+
+    def seg(a, b):
+        a, b = np.array(a, float), np.array(b, float)
+        t = (b - a) / np.linalg.norm(b - a)
+        k = np.array([-t[1], t[0]]) * 0.025
+        a, b = a - t * 0.025, b + t * 0.025
+        d.polygon([(X(p[0]), Y(p[1])) for p in (a - k, b - k, b + k, a + k)], fill=255)
+
+    def arc(c, r, a0, a1):
+        t = np.radians(np.linspace(a0, a1, 160))
+        P = [np.array([c[0] + r * np.cos(q), c[1] + r * np.sin(q)]) for q in t]
+        for a, b in zip(P[:-1], P[1:]):
+            seg(a, b)
+    cx = LB / 2
+    seg((x0, bl), (x1, bl)); seg((x0, bl + 11), (x1, bl + 11)); seg((x0, bl), (x0, bl + 11)); seg((x1, bl), (x1, bl + 11))
+    ry = bl + 1.575
+    seg((cx - 2.45, bl), (cx - 2.45, bl + 5.8)); seg((cx + 2.45, bl), (cx + 2.45, bl + 5.8)); seg((cx - 2.45, bl + 5.8), (cx + 2.45, bl + 5.8))
+    arc((cx, bl + 5.8), 1.8, 0, 180)
+    r3, dx = 6.75 - 0.025, 6.6
+    ya = np.sqrt(r3 ** 2 - dx ** 2)
+    seg((cx - dx, bl), (cx - dx, ry + ya)); seg((cx + dx, bl), (cx + dx, ry + ya))
+    a0 = np.degrees(np.arctan2(ya, dx))
+    arc((cx, ry), r3, a0, 180 - a0)
+    arc((cx, ry), 1.25, 0, 180)
+    seg((cx - 1.25, ry - 0.375), (cx - 1.25, ry)); seg((cx + 1.25, ry - 0.375), (cx + 1.25, ry))
+    m = np.asarray(im.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+    m = m * np.clip(0.93 + 0.10 * hi + 0.05 * mid - 0.35 * sc, 0.45, 1)
+    rgb = rgb * (1 - m[..., None]) + np.array([222, 222, 218]) * m[..., None]
+    save("qa16_court.jpg", rgb, 88)
+
+
+def paints():
+    n = 1024
+    a, b, c = fnoise(n, 1.0, 2, 60, 31), fnoise(n, 0.5, 100, 500, 32), fnoise(n, 0.9, 8, 200, 33)
+    scr = strokes(n, 260, 34, (60, 700), (1, 3), curve=0.1, alpha=(0.2, 0.8))
+    steel = np.array([128, 126, 120], np.float32)
+
+    def coat(col, thr, seed, sc=0.5, edge=None):
+        """Paint worn to steel where the noise exceeds thr."""
+        w = np.clip((fnoise(n, 0.95, 3, 220, seed) + 0.35 * b - thr) * 4, 0, 1)
+        w = np.maximum(w, np.clip(scr * sc * 1.6, 0, 1))
+        p = np.array(col, np.float32) * (1 + 0.035 * a + 0.02 * b)[..., None]
+        s = steel * (1 + 0.10 * a + 0.05 * b)[..., None]
+        return p * (1 - w[..., None]) + s * w[..., None]
+    save("qa16_yellow.png", coat((205, 178, 38), 1.55, 35, 0.35))
+    save("qa16_yellow_worn.png", coat((196, 170, 46), -0.35, 36, 0.9))
+    blk = np.array([44, 46, 49], np.float32) * (1 + 0.07 * a + 0.05 * b)[..., None]
+    dust = np.clip(c - 1.0, 0, 2)[..., None]
+    save("qa16_black.png", blk + dust * np.array([16, 15, 13]) + scr[..., None] * 22)
+    save("qa16_ktop.png", np.array([104, 106, 110], np.float32) * (1 + 0.05 * a + 0.06 * b)[..., None] + dust * 12 - scr[..., None] * 18)
+    save("qa16_railpaint.png", coat((190, 72, 40), 1.35, 37, 0.4)[:512, :512])
+    # rails: v = 0.25 is the top of the tube, ground down to dark steel, orange-red paint below (v1_114, v2_060)
+    m, w = 256, 1024
+    v = (np.arange(m) + 0.5) / m
+    up = np.cos((v - 0.25) * 2 * np.pi)[:, None] + 0.22 * fnoise(1024, 1.0, 4, 90, 38)[:m] + 0.10 * b[:m]
+    t = np.clip((up - 0.30) * 5, 0, 1)[..., None]
+    paint = coat((190, 72, 40), 1.45, 39, 0.3)[:m]
+    st = np.array([92, 88, 84], np.float32) * (1 + 0.10 * a[:m] + 0.08 * b[:m])[..., None] + np.clip(up - 0.93, 0, 1)[..., None] * 380
+    save("qa16_rail.png", (paint * (1 - t) + st * t)[::-1])
+    save("qa16_red.png", coat((176, 34, 44), 2.2, 40, 0.1)[:256, :256])
+    save("qa16_joint.png", (np.array([86, 84, 80], np.float32) * (1 + 0.12 * c)[..., None])[:256, :256])
+    # brown stained planks: fibres along u
+    g = fnoise(n, 0.8, 2, 400, 41, aniso=(9, 1))
+    k = fnoise(n, 1.0, 2, 30, 42, aniso=(4, 1))
+    save("qa16_wood.png", np.array([112, 78, 54], np.float32) * (1 + 0.10 * g + 0.08 * k)[..., None])
+
+
+def logo():
+    W, H = 1024, 160
+    im = Image.new("RGB", (W, H), (43, 45, 48))
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype(FONT, 122)
+    t = "FK-RAMPS.RU"
+    bb = d.textbbox((0, 0), t, font=f)
+    d.text(((W - bb[2] + bb[0]) / 2 - bb[0], (H - bb[3] + bb[1]) / 2 - bb[1]), t, font=f, fill=(222, 222, 218))
+    n = fnoise(1024, 0.8, 4, 260, 51)[:H]
+    a = np.asarray(im, np.float32)
+    k = np.clip((n - 1.1) * 2, 0, 0.8)[..., None]
+    save("qa16_logo.png", a * (1 - k) + np.array([48, 50, 53]) * k)
+
+
+def board():
+    """Rules board (fk_28): the layout and the heading are read from the photo, the small print is only suggested."""
+    W, H = 700, 1172
+    im = Image.new("RGB", (W, H), (38, 36, 38))
+    d = ImageDraw.Draw(im)
+    f1, f2, f3 = (ImageFont.truetype(FONT, k) for k in (54, 30, 46))
+    y = 46
+    for t in ("ПРАВИЛА", "ПОВЕДЕНИЯ", "В ЭКСТРИМ-", "ПАРКЕ"):
+        d.text((46, y), t, font=f1, fill=(238, 236, 232))
+        y += 62
+    d.polygon([(560, 60), (650, 60 + 150), (470, 60 + 150)], fill=(214, 70, 60))
+    d.polygon([(560, 92), (626, 198), (494, 198)], fill=(238, 236, 232))
+    d.rectangle((554, 120, 566, 164), fill=(38, 36, 38)); d.rectangle((554, 174, 566, 186), fill=(38, 36, 38))
+    rng = np.random.default_rng(3)
+    for x in (46, 366):
+        yy = 330
+        for p in range(5):
+            for k in range(int(rng.integers(3, 6))):
+                d.rectangle((x, yy, x + int(rng.uniform(190, 286)), yy + 6), fill=(176, 174, 172))
+                yy += 15
+            yy += 16
+    d.text((46, 740), "103", font=f3, fill=(238, 236, 232)); d.text((366, 740), "112", font=f3, fill=(238, 236, 232))
+    for x in (46, 366):
+        yy = 815
+        for k in range(8):
+            d.rectangle((x, yy, x + int(rng.uniform(170, 286)), yy + 6), fill=(150, 148, 146))
+            yy += 16
+    for k in range(5):
+        cx = 150 + k * 100
+        d.ellipse((cx - 34, 990, cx + 34, 1058), fill=(238, 236, 232)); d.ellipse((cx - 26, 998, cx + 26, 1050), fill=(214, 70, 60) if k in (0, 2) else (38, 36, 38))
+    save("qa16_board_rules.png", np.asarray(im, np.float32))
+
+
+def placeholder():
+    n = fnoise(1024, 1.0, 1, 200, 61)
+    for nm, sz in (("qa16_mural_F1.jpg", (8192, 512)), ("qa16_mural_bowl.jpg", (1024, 1024))):
+        if not (OUT / nm).exists():
+            Image.fromarray(np.stack([(158 + 4 * n).clip(0, 255).astype(np.uint8)] * 3, -1)).resize(sz).save(OUT / nm, quality=85)
+
+
+ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "placeholder": placeholder}
+if __name__ == "__main__":
+    for k in (sys.argv[1:] or ALL):
+        ALL[k]()

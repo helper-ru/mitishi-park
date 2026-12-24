@@ -1,0 +1,166 @@
+"""Bake the painted murals of the bowl from the later video frames onto the measured surface.
+
+Every texel of a patch (planar XY, 5 mm) gets its height from the terrain, is projected into the solved frames, colour matched
+to the concrete tile and mixed over it. Output: map/textures/qa16_mural_bowl.jpg and murals.json."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+import shapely
+from scipy.ndimage import map_coordinates
+from shapely.geometry import Polygon
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import terrain16 as t16  # noqa: E402
+import views16 as v16  # noqa: E402
+
+ROOT = HERE.parents[1]
+TEX = ROOT / "map" / "textures"
+MM = 0.005
+TILE = 8.0
+# name: outline of the painted zone, atlas position in px, sources in the order of priority with excluded image polygons
+PATCH = {
+    "Q3W": {"out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [26.9, 7.0], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0],
+            "src": [["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_150", [[[345, 262], [470, 255], [470, 315], [345, 330]]]],
+                    ["v2_051", []]]},
+    "L": {"out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 18.4], [36.9, 18.4], [36.4, 22.5]], "at": [2640, 0],
+          "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
+    "Q3E": {"out": [[33.2, 2.4], [33.2, 7.4], [38, 6.2], [45.6, 5.75], [46.75, 5.2], [46.75, 2.4]], "at": [0, 2360],
+            "src": [["v1_050", []], ["v2_051", [[[385, 185], [440, 185], [440, 270], [385, 270]]]]]},
+    "S2": {"out": [[20.6, 26.1], [23.0, 26.1], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3060, 2360],
+           "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]]], ["v1_014", []]]},
+}
+ATLAS = (4640, 4280)
+
+
+def tile():
+    im = cv2.imread(str(TEX / "qa16_concrete.jpg"))
+    return cv2.resize(im, (int(TILE / MM),) * 2, interpolation=cv2.INTER_AREA).astype(np.float32)
+
+
+def shock(im, n=5, sigma=2.2, st=3.5, k=0.5):
+    """Coherence enhancing shock filter: turns the soft edges of an enlarged frame into clean paint edges."""
+    im = im.astype(np.float32)
+    for _ in range(n):
+        g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+        e = cv2.cornerEigenValsAndVecs(g, int(st * 4) | 1, 3).reshape(*g.shape, 3, 2)
+        x, y = e[:, :, 1, 0], e[:, :, 1, 1]
+        gx, gy = cv2.GaussianBlur(g, (0, 0), sigma), None
+        gxx, gxy, gyy = cv2.Sobel(gx, cv2.CV_32F, 2, 0, ksize=5), cv2.Sobel(gx, cv2.CV_32F, 1, 1, ksize=5), cv2.Sobel(gx, cv2.CV_32F, 0, 2, ksize=5)
+        gvv = x * x * gxx + 2 * x * y * gxy + y * y * gyy
+        ker = np.ones((3, 3), np.uint8)
+        im = im * (1 - k) + k * np.where((gvv < 0)[..., None], cv2.dilate(im, ker), cv2.erode(im, ker))
+    return im
+
+
+def surface(res, name, out):
+    """Bowl surface z on the texel grid of a patch, with the mask of the bowl side."""
+    pg = Polygon(out)
+    x0, y0, x1, y1 = pg.bounds
+    x0, y0, x1, y1 = x0 - 0.45, y0 - 0.45, x1 + 0.45, y1 + 0.45
+    W, H = int(round((x1 - x0) / MM)), int(round((y1 - y0) / MM))
+    st = 8
+    gx, gy = np.arange(0, W + st, st), np.arange(0, H + st, st)
+    P = np.array(np.meshgrid(x0 + gx * MM, y0 + gy * MM)).reshape(2, -1).T
+    regs = [n for n in ("bowl", "bowlS", "bowlE", "hump") if n in res["polys"]]
+    near = np.argmin([shapely.distance(res["polys"][n], shapely.points(P)) for n in regs], axis=0)
+    zz = np.choose(near, [res["fn"][n](P) for n in regs]).reshape(len(gy), len(gx))
+    X, Y = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
+    z = map_coordinates(zz, [Y / st, X / st], order=1, mode="nearest")
+    XY = np.stack([x0 + X * MM, y0 + Y * MM], -1)                  # row 0 is the south edge
+    bowl = shapely.contains_xy(shapely.union_all([res["polys"][n] for n in regs]).buffer(0.02), XY[..., 0], XY[..., 1])
+    d = shapely.distance(shapely.points(P), pg.exterior) * np.where(shapely.contains_xy(pg, P[:, 0], P[:, 1]), 1, -1)
+    d = map_coordinates(d.reshape(len(gy), len(gx)), [Y / st, X / st], order=1, mode="nearest")
+    return (x0, y0, W, H), np.dstack([XY, z]), bowl, np.clip(d / 0.30, 0, 1)
+
+
+def sample(name, cam, X, bans, up=4):
+    fr = v16.FRAMES[name]
+    im = cv2.imread(str(ROOT / "foto_parka" / fr["file"]))
+    im = cv2.fastNlMeansDenoisingColored(im, None, 3, 5, 5, 15)
+    big = cv2.resize(im, None, fx=up, fy=up, interpolation=cv2.INTER_LANCZOS4)
+    q, w = v16.proj(cam, X.reshape(-1, 3))
+    q = q.reshape(*X.shape[:2], 2)
+    H, W = im.shape[:2]
+    ok = np.isfinite(q).all(axis=2) & (w.reshape(X.shape[:2]) > 0.3)
+    q = np.where(ok[..., None], q, -99).astype(np.float32)
+    ok &= (q[..., 0] > 3) & (q[..., 0] < W - 3) & (q[..., 1] > 3) & (q[..., 1] < H - 3)
+    m = np.ones((H, W), np.uint8) * 255
+    cv2.rectangle(m, (0, 0), (W - 1, H - 1), 0, 14)
+    for b in bans:
+        cv2.fillPoly(m, [np.array(b, np.int32)], 0)
+    m = cv2.GaussianBlur(cv2.erode(m, np.ones((9, 9), np.uint8)), (0, 0), 5)
+    c = cv2.remap(big, (q[..., 0] + 0.5) * up - 0.5, (q[..., 1] + 0.5) * up - 0.5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    a = cv2.remap(m, q[..., 0], q[..., 1], cv2.INTER_LINEAR, borderValue=0).astype(np.float32) / 255
+    return c.astype(np.float32), np.where(ok, a, 0)
+
+
+def concrete_level(c, m):
+    """Colour of bare concrete in a sampled patch: median of the light unsaturated texels."""
+    p = c[m][::37]
+    s = p.max(axis=1) - p.min(axis=1)
+    g = p.mean(axis=1)
+    k = (s < 16) & (g > 105) & (g < 225)
+    return np.median(p[k], axis=0) if k.sum() > 200 else np.array([150, 152, 154.0])
+
+
+def main(only=None, raw=None):
+    res = t16.build(verbose=False)
+    T = tile()
+    tgt = T.reshape(-1, 3).mean(axis=0)
+    low = cv2.GaussianBlur(np.tile(T, (1, 1, 1)), (0, 0), 6)
+    grain = np.clip(T.mean(axis=2) / low.mean(axis=2), 0.8, 1.2)
+    atlas = np.zeros((ATLAS[1], ATLAS[0], 3), np.float32) + tgt
+    J = {}
+    for nm, p in PATCH.items():
+        if only and nm not in only:
+            continue
+        (x0, y0, W, H), X, bowl, edge = surface(res, nm, p["out"])
+        ix = (np.floor(X[..., 0] / MM).astype(int)) % T.shape[1]
+        iy = (T.shape[0] - 1 - np.floor(X[..., 1] / MM).astype(int)) % T.shape[0]
+        base, gr = T[iy, ix], grain[iy, ix]
+        acc, wa = np.zeros_like(base), np.zeros(base.shape[:2], np.float32)
+        for sname, bans in p["src"]:
+            c, a = sample(sname, v16.load(sname), X, bans)
+            lv = concrete_level(c, (a > 0.9) & bowl & (edge > 0.1))
+            c = c * (tgt / lv)
+            if raw:
+                cv2.imwrite(f"{raw}/raw_{nm}_{sname}.jpg", np.clip(c * a[..., None], 0, 255)[::-2, ::2])
+            k = a * (1 - wa)
+            acc += c * k[..., None]
+            wa += k
+            print(nm, sname, "concrete", lv.round(0), "cover", round(float((a * bowl).sum() / bowl.sum()), 2), flush=True)
+        c = acc / np.maximum(wa, 1e-3)[..., None]
+        c = shock(c)
+        # paint = saturated, or clearly darker / lighter than concrete at a coarse scale
+        sm = cv2.GaussianBlur(c, (0, 0), 3)
+        sat = sm.max(axis=2) - sm.min(axis=2)
+        dl = np.abs(sm.mean(axis=2) - tgt.mean())
+        m = np.clip(np.maximum((sat - 20) / 22, (dl - 26) / 22), 0, 1)
+        m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 22) * 2.6 - 0.5, 0, 1))   # keep pale strokes inside the picture
+        m = cv2.GaussianBlur(m, (0, 0), 2.0) * np.clip(wa * 1.3, 0, 1) * edge * bowl
+        g = c.mean(axis=2, keepdims=True)
+        paint = np.clip(g + (c - g) * p.get("sat", 1.15), 0, 255) * (0.35 + 0.65 * gr[..., None])
+        o = base * (1 - m[..., None]) + paint * m[..., None]
+        ax, ay = p["at"]
+        assert ax + W <= ATLAS[0] and ay + H <= ATLAS[1], (nm, W, H)
+        atlas[ay:ay + H, ax:ax + W] = o[::-1]
+        J[nm] = {"outline": p["out"], "rect": [x0, y0, W * MM, H * MM],
+                 "atlas": [ax / ATLAS[0], 1 - (ay + H) / ATLAS[1], W / ATLAS[0], H / ATLAS[1]]}
+        print(nm, W, H, "painted", round(float((m > 0.5).sum() * MM * MM), 1), "m2 in plan")
+    if not only:
+        im = cv2.resize(np.clip(atlas, 0, 255).astype(np.uint8), (4096, 3778), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(str(TEX / "qa16_mural_bowl.jpg"), im, [1, 90])
+        (HERE / "murals.json").write_text(json.dumps({"bowl": J}, indent=1))
+    return atlas
+
+
+if __name__ == "__main__":
+    a = main(sys.argv[2].split(",") if len(sys.argv) > 2 else None, sys.argv[1] if len(sys.argv) > 1 else None)
+    if len(sys.argv) > 1:
+        cv2.imwrite(sys.argv[1] + "/atlas.jpg", cv2.resize(np.clip(a, 0, 255).astype(np.uint8), None, fx=0.4, fy=0.4, interpolation=cv2.INTER_AREA))

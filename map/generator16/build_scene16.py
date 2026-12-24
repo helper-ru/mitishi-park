@@ -1,0 +1,1192 @@
+"""Build map/Mytishchi_QA16.blend: the Mytishchi skatepark measured from the real photographs.
+
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA16.blend]          (bpy 5.x module)
+    blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
+
+Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
+paint and the murals from the later video frames. Low-level mesh helpers are shared with map/generator.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path[:0] = [str(HERE), str(ROOT / "map" / "generator")]
+
+import bpy  # noqa: E402
+import shapely  # noqa: E402
+from shapely.geometry import LineString, Point, Polygon  # noqa: E402
+
+import build_scene as bs  # noqa: E402
+import terrain16 as t16  # noqa: E402
+from build_scene import box, merge, prism, tube  # noqa: E402
+
+M = t16.M
+MODES = ("triangle_mesh", "convex_parts", "hull", "none", "water")
+TILE = 8.0                       # metres per repeat of the ground concrete
+
+# name -> (texture, metres per repeat, roughness, metallic, collision surface, invisible)
+bs.MATS.update({
+    "concrete":        ("qa16_concrete.jpg", TILE, 0.82, 0.0, "concrete", False),
+    "concrete_wall":   ("wall.png", 3.0, 0.9, 0.0, "concrete", False),
+    "mural_F1":        ("qa16_mural_F1.jpg", None, 0.75, 0.0, "concrete", False),
+    "mural_bowl":      ("qa16_mural_bowl.jpg", None, 0.75, 0.0, "concrete", False),
+    "court":           ("qa16_court.jpg", None, 0.8, 0.0, "asphalt", False),
+    "path":            ("pavers9.png", 2.0, 0.9, 0.0, "concrete_rough", False),
+    "path_border":     ("pavers9_edge.png", 2.0, 0.9, 0.0, "concrete_rough", False),
+    "joint":           ("qa16_joint.png", 1.0, 1.0, 0.0, "concrete", False),
+    "steel_yellow":    ("qa16_yellow.png", 1.0, 0.5, 0.2, "metal", False),
+    "steel_worn":      ("qa16_yellow_worn.png", 1.0, 0.45, 0.6, "metal", False),
+    "ledge_black":     ("qa16_black.png", 1.0, 0.6, 0.0, "concrete", False),
+    "ledge_logo":      ("qa16_logo.png", None, 0.6, 0.0, "concrete", False),
+    "k_top":           ("qa16_ktop.png", 1.0, 0.85, 0.0, "concrete", False),
+    "rail_orange":     ("qa16_rail.png", 1.0, 0.5, 0.35, "metal_rail", False),
+    "rail_paint":      ("qa16_railpaint.png", 1.0, 0.5, 0.2, "metal_rail", False),
+    "board_rules":     ("qa16_board_rules.png", None, 0.5, 0.0, "metal", False),
+    "board_back":      ("metal_dark.png", 1.0, 0.5, 0.5, "metal", False),
+    "ring_red":        ("qa16_red.png", 1.0, 0.4, 0.3, "metal", False),
+    "wood":            ("qa16_wood.png", 1.0, 0.75, 0.0, "wood", False),
+    "bench_grey":      ("concrete_dark.png", 2.0, 0.9, 0.0, "concrete", False),
+    "roof":            ("metal_galv.png", 1.0, 0.4, 0.5, "metal", False),
+})
+bs.NORMAL_STRENGTH.update({"path_border": 1.0, "concrete": 0.5, "concrete_wall": 0.8})
+
+
+# ---- ReSkate settings: Blender 5 keeps add-on settings as system properties --------------------------------------------
+def sysprop(idb, group, values):
+    g = idb.bl_system_properties_get(do_create=True)
+    g[group] = dict(values)
+
+
+def set_sk8(obj, mode="triangle_mesh", round_rail=False, hide_pause=False):
+    d = {"collision_mode": MODES.index(mode)}
+    if round_rail:
+        d["round_rail"] = 1
+    if hide_pause:
+        d["hide_from_pause_map"] = 1
+    sysprop(obj, "sk8_object", d)
+    obj["mt_collision"] = mode
+
+
+bs.set_sk8 = set_sk8
+_mat = bs.material
+
+
+def material(name):
+    new = name not in bs._materials
+    m = _mat(name)
+    if new:
+        d = dict(m["sk8_material"])
+        del m["sk8_material"]
+        sysprop(m, "sk8_material", d)
+    return m
+
+
+bs.material = material
+make_mesh, coll, place_tree = bs.make_mesh, bs.coll, bs.place_tree
+
+
+def lin(a, b, step=0.25):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    n = max(2, int(np.ceil(np.linalg.norm(b[:2] - a[:2]) / step)) + 1)
+    return a + (b - a) * np.linspace(0, 1, n)[:, None]
+
+
+def dens(P, step):
+    P = np.asarray(P, float)
+    out = [P[0]]
+    for a, b in zip(P[:-1], P[1:]):
+        out += list(lin(a, b, step)[1:])
+    return np.array(out)
+
+
+def smooth_line(P, step=0.08, r=0.45):
+    """Traced polyline -> even points with the small corners rounded (moving average along the length)."""
+    Q = dens(P, 0.02)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q[:, :2], axis=0), axis=1))])
+    S = np.linspace(0, s[-1], max(3, int(s[-1] / step) + 1))
+    out = np.zeros((len(S), Q.shape[1]))
+    for i, t in enumerate(S):
+        w = min(r, t, s[-1] - t)
+        m = np.abs(s - t) <= w + 1e-9
+        out[i] = Q[m].mean(axis=0) if m.sum() > 1 else [np.interp(t, s, Q[:, k]) for k in range(Q.shape[1])]
+    return out
+
+
+def finish(ob):
+    bs.fix_normals(ob)
+    return ob
+
+
+# ---- ground ------------------------------------------------------------------------------------------------------------
+GROUPS = {"Bowl": ("bowl", "bowlS", "bowlE", "hump"), "Deck_West": ("deckW",), "Deck_D": ("deckD",),
+          "L_Wall": ("Ldeck",), "Plaza_NE": ("ne", "skirt", "gapK", "gapL"),
+          "Street": ("street", "streetS", "shelf", "plbank", "pltop", "pit"), "Court": ("court",),
+          "Paths": ("path",), "Lawn": ("lawn",)}
+
+
+def f1_param():
+    p = np.array(M["F1"], float)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1))])
+    return p, s
+
+
+def wall_kind(label, low, c):
+    """Material of a vertical face from the region above, the region below and its centre."""
+    if label in ("gapK", "gapL") or (label == "ne" and low in ("gapL", "gapK")):
+        return "ledge_black"
+    if label == "Ldeck":
+        return "ledge_black"
+    if label == "deckW" and low == "hump":
+        return "ledge_black"
+    if label == "deckW" and low in ("street", "court", "shelf", "lawn", "path") and c[0] > 0.2:
+        return "mural_F1"
+    if label in ("bowl",) and low == "hump":
+        return "ledge_black"
+    return "concrete_wall"
+
+
+def build_ground(res):
+    X, T, lab, low, wall = res["xyz"], res["tris"], res["label"], res["low"], res["is_wall"]
+    mats = res["material"]
+    mur = json.loads((HERE / "murals.json").read_text(encoding="utf-8")) if (HERE / "murals.json").exists() else {}
+    patches = {k: (Polygon(v["outline"]), v) for k, v in mur.get("bowl", {}).items()}
+    fp, fs = f1_param()
+    fl = LineString(fp[:, :2])
+    Lt = fs[-1]
+    court = np.array(M["court"])[:, :2]
+    cA, cB_, cD = court[2], court[3], court[1]                 # A..B along the F1 wall, A..D away from the wall
+    uB, uD = (cB_ - cA) / np.linalg.norm(cB_ - cA), (cD - cA) / np.linalg.norm(cD - cA)
+    LB, LD = np.linalg.norm(cB_ - cA), np.linalg.norm(cD - cA)
+    zone = coll("10_Terrain")
+    out = {}
+    for gname, regs in GROUPS.items():
+        f = np.nonzero(np.isin(lab, regs))[0]
+        if len(f) == 0:
+            continue
+        tri = T[f]
+        names, fm, uv = [], [], np.zeros((len(f), 3, 2))
+        cen = X[tri].mean(axis=1)
+        for i, (k, t, c) in enumerate(zip(f, tri, cen)):
+            P = X[t]
+            if wall[k]:
+                mn = wall_kind(lab[k], low[k], c)
+                n = np.cross(P[1] - P[0], P[2] - P[0])
+                a = P[:, 1] if abs(n[0]) > abs(n[1]) else P[:, 0]
+                h = np.array([-n[1], n[0]]) / max(np.hypot(n[0], n[1]), 1e-12)
+                a = P[:, :2] @ h
+                if mn == "mural_F1":
+                    s = np.array([fl.project(Point(p[:2])) for p in P])
+                    uv[i] = np.column_stack([1 - s / Lt, P[:, 2] / 2.25])       # seen from the court: s runs right to left
+                else:
+                    uv[i] = np.column_stack([a, P[:, 2]]) / (bs.MATS[mn][1] or 1.0)
+            else:
+                mn = mats[k]
+                if mn == "court":
+                    q = P[:, :2] - cA
+                    uv[i] = np.column_stack([q @ uB / LB, q @ uD / LD])
+                else:
+                    uv[i] = P[:, :2] / (bs.MATS[mn][1] or 1.0)
+                    if mn == "concrete" and gname in ("Bowl",):
+                        for nm, (pg, v) in patches.items():
+                            if pg.contains(Point(c[:2])):
+                                x0, y0, w, h = v["rect"]
+                                au, av, aw, ah = v["atlas"]
+                                mn = "mural_bowl"
+                                uv[i] = np.column_stack([au + (P[:, 0] - x0) / w * aw, av + (P[:, 1] - y0) / h * ah])
+                                break
+            if mn not in names:
+                names.append(mn)
+            fm.append(names.index(mn))
+        used, inv = np.unique(tri, return_inverse=True)
+        ob = make_mesh(f"{gname}_Ground", X[used], inv.reshape(-1, 3), names, fm, zone, uv=uv.reshape(-1, 2),
+                       mode="triangle_mesh", smooth_angle=24)
+        out[gname] = ob
+    return out
+
+
+def build_joints(res, G, c):
+    """Saw cuts and slab edges visible in the photos: thin dark strips on the concrete."""
+    parts = []
+    w = 0.007
+    fn = res["fn"]
+    core = shapely.union_all([res["polys"][n] for n in ("bowl", "bowlS", "bowlE", "street", "streetS", "ne", "deckW")])
+    for a, b in M.get("joints", []):
+        P = lin(a, b, 0.12)
+        d = (P[-1] - P[0]) / np.linalg.norm(P[-1] - P[0])
+        nrm = np.array([-d[1], d[0]]) * w / 2
+        ok = shapely.contains_xy(core, P[:, 0], P[:, 1])
+        z = G.z(P) + 0.0035
+        z = np.where(np.isfinite(z), z, 0)
+        for i in range(len(P) - 1):
+            if ok[i] and ok[i + 1] and abs(z[i + 1] - z[i]) < 0.12:
+                v = np.array([[*(P[i] - nrm), z[i]], [*(P[i + 1] - nrm), z[i + 1]], [*(P[i + 1] + nrm), z[i + 1]],
+                              [*(P[i] + nrm), z[i]]])
+                parts.append((v, [(0, 1, 2, 3)], 0))
+    if parts:
+        V, F, MM = merge(parts)
+        make_mesh("Joints_Render", V, F, ["joint"], MM, c, mode="none")
+
+
+# ---- steel: copings, rails ----------------------------------------------------------------------------------------------
+def grind_curve(name, P, radius, c):
+    cu = bpy.data.curves.new("Line_" + name, "CURVE")
+    cu.dimensions = "3D"
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(P) - 1)
+    for i, q in enumerate(P):
+        sp.points[i].co = (*[float(v) for v in q], 1.0)
+    ob = bpy.data.objects.new("Line_" + name, cu)
+    c.objects.link(ob)
+    sysprop(ob, "sk8_grind_curve", {"enabled": 1, "radius": float(radius)})
+    ob["mt_collision"] = "grind"
+    return ob
+
+
+def pipe(name, P, r, mat, c, sides=16, curve=True):
+    v, f, uv = tube(P, r, sides, return_uv=True)
+    ob = make_mesh(name, v, f, [mat], collection=c, mode="none", round_rail=True, smooth_angle=50, uv=uv)
+    if curve:
+        keep = [0]
+        for i in range(1, len(P) - 1):            # drop points on straight runs
+            a, b = P[i] - P[keep[-1]], P[i + 1] - P[i]
+            if np.linalg.norm(a) > 0.45 or np.linalg.norm(np.cross(a, b)) > 0.02 * np.linalg.norm(a) * np.linalg.norm(b):
+                keep.append(i)
+        keep.append(len(P) - 1)
+        grind_curve(name, P[keep], r, c)
+    return ob
+
+
+def build_copings(c):
+    """Steel pipes let into the lips: 9 mm proud of the deck and about as much over the transition."""
+    T = M["top"]
+    r = 0.030
+    for name, key, src in (("Q1_Coping_Grind", "Q1", T["Q1"]), ("Q2_Coping_Grind", "Q2", T["Q2"]),
+                           ("Q3_Coping_Grind", "Q3", T["Q3"]), ("Q4_Coping_Grind", "Q4", T["Q4"]),
+                           ("L_Coping_Grind", "L", T["L"])):
+        P = np.array(src, float)
+        if key == "Q4":
+            P = P[1:] if len(P) > 2 else P
+        P = dens(P, 0.10)
+        P[:, 2] += 0.009 - r
+        pipe(name, P, r, "coping_steel", c)
+    r = 0.025                                      # spine: two pipes with 50 mm of concrete between them
+    a, b = np.array(T["S1"], float), np.array(T["S2"], float)
+    for name, src in (("S1_Coping_Grind", a), ("S2_Coping_Grind", b)):
+        P = dens(src, 0.08)
+        P[:, 2] += 0.009 - r
+        pipe(name, P, r, "coping_steel", c)
+
+
+def posts(name, items, c, mat="rail_paint", flange=True):
+    parts = []
+    for a, b, r in items:
+        v, f = tube([a, b], r, 10)
+        parts.append((v, f, 0))
+        if flange:
+            v, f = tube([[a[0], a[1], a[2]], [a[0], a[1], a[2] + 0.055]], r + 0.018, 12)
+            parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    return make_mesh(name, V, F, [mat], MM, c, mode="convex_parts", smooth_angle=50)
+
+
+def build_rails(G, c):
+    R = M["rails"]
+    gz = lambda x, y: float(G.z([[x, y]])[0])
+    at = lambda A, B, s: A + (B - A) * s / np.linalg.norm((B - A)[:2])
+    # R1: two pipes, posts at 0.1, 1.55, 3.05, 4.47, slanted east end down to the concrete
+    r = 0.024
+    A, B = np.array(R["R1"][0]), np.array(R["R1"][1])
+    foot = np.array([*(B[:2] + (B - A)[:2] / np.linalg.norm((B - A)[:2]) * 0.34), 0])
+    foot[2] = gz(*foot[:2])
+    a, b = A - [0, 0, r], B - [0, 0, r]
+    pipe("R1_Grind", np.vstack([lin(a, b, 0.4), foot + [0, 0, 0.0]]), r, "rail_orange", c)
+    k = 0.2 / (b[2] - foot[2])
+    pipe("R1_Lower_Grind", lin(a - [0, 0, 0.2], b + (foot - b) * k, 0.4), 0.018, "rail_paint", c)
+    items = []
+    for s in (0.024, 1.55, 3.05, 4.47):
+        p = at(a, b, s)
+        items.append(([p[0], p[1], gz(*p[:2])], p, 0.024))
+    items.append((list(foot), list(foot + (b - foot) * 0.02 + [0, 0, 0.001]), 0.024))
+    posts("R1_Posts", items, c)
+    # R2: climbs the west bank of the plaza; slanted west end
+    A, B = np.array(R["R2"][0]), np.array(R["R2"][1])
+    a, b = A - [0, 0, r], B - [0, 0, r]
+    d = (b - a)[:2] / np.linalg.norm((b - a)[:2])
+    foot = np.array([*(a[:2] - d * 0.55), 0])
+    foot[2] = gz(*foot[:2])
+    L = np.linalg.norm((b - a)[:2])
+    # the pipe follows the bank and then runs level with the plaza (break above the top of the bank)
+    xk = t16.arr("plaza_toe_W")[:, 0].mean() + 2.45
+    sk = (xk - a[0]) / d[0]
+    kz = b[2] - 0.02
+    kn = np.array([*(a[:2] + d * sk), kz])
+    top = np.vstack([lin(a, kn, 0.4), lin(kn, b, 0.4)[1:]])
+    pipe("R2_Grind", np.vstack([foot, top]), r, "rail_orange", c)
+    k = 0.2 / max(a[2] - foot[2], 0.3)
+    pipe("R2_Lower_Grind", np.vstack([a + (foot - a) * k, top[1:] - [0, 0, 0.2]]), 0.018, "rail_paint", c)
+    items = []
+    tl = LineString(top)
+    for s in (0.05, 1.84, 3.74, L - 0.024):
+        x, y = a[:2] + d * s
+        z = float(np.interp(s, np.linalg.norm(top[:, :2] - a[:2], axis=1), top[:, 2]))
+        items.append(([x, y, gz(x, y)], [x, y, z], 0.024))
+    posts("R2_Posts", items, c)
+    # R3: one pipe on the plaza, the south end bends down into the concrete
+    A, B = np.array(R["R3"][0]), np.array(R["R3"][1])
+    r3 = 0.024
+    za, zb = gz(*A[:2]) + 0.29 - r3, gz(*B[:2]) + 0.29 - r3
+    a, b = np.array([*A[:2], za]), np.array([*B[:2], zb])
+    d = (b - a)[:2] / np.linalg.norm((b - a)[:2])
+    foot = np.array([*(b[:2] + d * 0.42), 0])
+    foot[2] = gz(*foot[:2])
+    pipe("R3_Grind", np.vstack([lin(a, b, 0.4), foot]), r3, "rail_orange", c)
+    L = np.linalg.norm((b - a)[:2])
+    items = [([*at(a, b, s)[:2], gz(*at(a, b, s)[:2])], at(a, b, s), 0.022) for s in (0.024, L * 0.36, L * 0.74)]
+    posts("R3_Posts", items, c)
+    # R4 and R5 on the street, four posts each
+    for nm, rr, hh in (("R4", 0.021, None), ("R5", 0.030, None)):
+        A, B = np.array(R[nm][0]), np.array(R[nm][1])
+        a = np.array([*A[:2], gz(*A[:2]) + A[2] - rr])
+        b = np.array([*B[:2], gz(*B[:2]) + B[2] - rr])
+        pipe(f"{nm}_Grind", lin(a, b, 0.4), rr, "rail_orange", c)
+        L = np.linalg.norm((b - a)[:2])
+        items = [([*at(a, b, s)[:2], gz(*at(a, b, s)[:2])], at(a, b, s), rr) for s in (rr, L / 3, 2 * L / 3, L - rr)]
+        posts(f"{nm}_Posts", items, c)
+
+
+# ---- ledges ----------------------------------------------------------------------------------------------------------------
+def slab(name, a, b, c, G=None, edge="steel_yellow", ends=("e0", "e1"), sides=("a", "b"), side_mat="ledge_black",
+         base=0.06, leg=0.055, end_mat=None, logo=None, end_tops=()):
+    """Ledge between two top edge polylines a and b (n, 3); vertical sides down to the ground, steel angles on edges.
+
+    logo: (side, s0, s1) puts the lettering texture on a part of a side."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    n = len(a)
+    ga = G.z(a[:, :2]) - base
+    gb = G.z(b[:, :2]) - base
+    lo = min(np.nanmin(ga), np.nanmin(gb))
+    ga, gb = np.where(np.isfinite(ga), ga, lo), np.where(np.isfinite(gb), gb, lo)
+    ga, gb = np.minimum(ga, a[:, 2] - 0.02), np.minimum(gb, b[:, 2] - 0.02)
+    V = np.vstack([a, b, np.column_stack([a[:, :2], ga]), np.column_stack([b[:, :2], gb])])
+    A, B, C, D = 0, n, 2 * n, 3 * n
+    F, MM = [], []
+    mats = [side_mat, "concrete", "ledge_logo", end_mat or side_mat]
+    sa = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(a[:, :2], axis=0), axis=1))])
+    for i in range(n - 1):
+        F.append((A + i, A + i + 1, B + i + 1, B + i)); MM.append(1)
+        F.append((C + i, C + i + 1, A + i + 1, A + i)); MM.append(0)
+        F.append((D + i + 1, D + i, B + i, B + i + 1)); MM.append(0)
+    F.append((C, A, B, D)); MM.append(3)
+    F.append((C + n - 1, D + n - 1, B + n - 1, A + n - 1)); MM.append(3)
+    ob = make_mesh(f"{name}_Ledge", V, F, mats, MM, c, mode="triangle_mesh")
+    finish(ob)
+    parts = []
+    ctr = (a[:, :2].mean(axis=0) + b[:, :2].mean(axis=0)) / 2
+
+    def edge_strip(P):
+        d = (P[-1] - P[0])[:2]
+        d /= np.linalg.norm(d)
+        nr = np.array([d[1], -d[0]])
+        if (P[:, :2].mean(axis=0) - ctr) @ nr < 0:
+            nr = -nr
+        v, f = bs.angle_profile(P, nr, leg=leg, th=0.006)
+        parts.append((v, f, 0))
+    if "a" in sides:
+        edge_strip(a)
+    if "b" in sides:
+        edge_strip(b)
+    if "e0" in ends:
+        edge_strip(np.array([a[0], b[0]]))
+    if "e1" in ends:
+        edge_strip(np.array([a[-1], b[-1]]))
+    if parts:
+        V2, F2, M2 = merge(parts)
+        e = make_mesh(f"{name}_Edge_Steel", V2, F2, [edge], M2, c, mode="none")
+        finish(e)
+    if logo:
+        side, s0, s1, h = logo
+        E = a if side == "a" else b
+        se = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(E[:, :2], axis=0), axis=1))])
+        p0 = np.array([np.interp(s0, se, E[:, k]) for k in range(3)])
+        p1 = np.array([np.interp(s1, se, E[:, k]) for k in range(3)])
+        d = (p1 - p0)[:2] / np.linalg.norm((p1 - p0)[:2])
+        nr = np.array([d[1], -d[0]])
+        if (p0[:2] - ctr) @ nr < 0:
+            nr = -nr
+        lettering(f"{name}_Logo", p0, p1, nr, 0.10, h, c)
+    return ob
+
+
+def lettering(name, p0, p1, nr, drop, h, c):
+    """FK-RAMPS.RU lettering: a thin plate 2 mm in front of the black side, read from outside."""
+    o = np.array([*nr, 0.0]) * 0.003
+    V = np.array([p0 - [0, 0, drop + h] + o, p1 - [0, 0, drop + h] + o, p1 - [0, 0, drop] + o, p0 - [0, 0, drop] + o])
+    d = (p1 - p0)[:2]
+    flip = d[0] * nr[1] - d[1] * nr[0] > 0            # reading direction seen from outside
+    uv = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float)
+    f = (0, 1, 2, 3)
+    if flip:
+        uv[:, 0] = 1 - uv[:, 0]
+        f = (3, 2, 1, 0)
+        uv = uv[::-1]
+    make_mesh(name, V, [f], ["ledge_logo"], [0], c, uv=uv, mode="none")
+
+
+def build_ledges(res, G, c):
+    L = M["ledges"]
+    gz = lambda P: G.z(np.asarray(P, float)[:, :2])
+    # M1: black hubba with both ends sloped to the ground; the south long edge and the ends carry the angle
+    m1, bs_ = np.array(L["M1"], float), np.array(L["M1_base"], float)
+    y0, y1 = m1[0, 1], m1[2, 1]
+    xs = np.array([bs_[0, 0], m1[0, 0], *np.linspace(m1[0, 0], m1[1, 0], 12)[1:-1], m1[1, 0], bs_[1, 0]])
+    zt = np.full(len(xs), 0.46)
+    zt[0] = zt[-1] = 0.012
+    a = np.column_stack([xs, np.full(len(xs), y0), zt])
+    b = np.column_stack([xs, np.full(len(xs), y1), zt])
+    slab("M1", a, b, c, G, edge="steel_worn", ends=())
+    # M2: low manual box in front of it
+    m2 = np.array(L["M2"], float)
+    slab("M2", lin([m2[0, 0], m2[0, 1], .21], [m2[1, 0], m2[1, 1], .21]),
+         lin([m2[0, 0], y0 - 0.002, .21], [m2[1, 0], y0 - 0.002, .21]), c, G, edge="steel_worn", sides=("a",))
+    # M3: follows the west bank of the plaza and then runs level
+    m3 = np.array(L["M3"], float)
+    ya, yb = m3[:3, 1].mean(), m3[3:, 1].mean()
+    x0, x1, x2 = m3[0, 0], m3[1, 0], m3[2, 0]
+    foot = x0 - 0.52
+    X = np.array([foot, x0, *np.linspace(x0, x1, 6)[1:-1], x1, *np.linspace(x1, x2, 8)[1:]])
+    zt = np.interp(X, [foot, x0, x1, x2], [0.012, 0.45, 1.02, 1.03])
+    slab("M3", np.column_stack([X, np.full(len(X), ya), zt]), np.column_stack([X, np.full(len(X), yb), zt]), c, G,
+         edge="steel_worn", ends=("e1",), logo=("a", 3.4, 5.35, 0.24))
+    # M5: low ledge along the east side of the plaza
+    m5 = np.array(L["M5"], float)
+    P = lin(m5[0], m5[3])
+    Q = lin(m5[1], m5[2])
+    for q in (P, Q):
+        q[:, 2] = gz(P) + 0.21
+    slab("M5", P, Q, c, G, edge="steel_worn")
+    # E1: level on the plaza, bent down along the south ramp; blunt high south end
+    e = np.array(L["E1"], float)
+    P, Q = dens(e[:3], 0.25), dens(e[[5, 4, 3]], 0.25)
+    for q in (P, Q):
+        q[:, 2] = np.interp(q[:, 1], [e[2, 1], e[1, 1], e[0, 1]], [0.40, 0.87, 0.90])
+    n0 = np.array([[*(P[0, :2] + [0, 0.42]), gz([[*(P[0, :2] + [0, 0.42])]])[0] + 0.012]])
+    n1 = np.array([[*(Q[0, :2] + [0, 0.42]), n0[0, 2]]])
+    slab("E1", np.vstack([n0, P]), np.vstack([n1, Q]), c, G, edge="steel_yellow", ends=("e1",))
+    # M6 and M7 on the street, black sides, angle all round
+    for k, h in (("M6", 0.36), ("M7", 0.26)):
+        q = np.array(L[k], float)
+        P, Q = lin(q[0], q[1], 0.6), lin(q[3], q[2], 0.6)
+        for w in (P, Q):
+            w[:, 2] = h
+        slab(k, P, Q, c, G, edge="steel_worn")
+    # G2: steel angle on the straight front of the planter
+    pt = np.array(M["planter_top"], float)
+    gy = res["model"].pl_top[3, 1]
+    g2 = lin([pt[4, 0], gy, 0.52], [pt[3, 0], gy, 0.52])
+    v, f = bs.angle_profile(g2, (0, -1), leg=0.055)
+    finish(make_mesh("G2_Edge_Steel", v, f, ["steel_yellow"], collection=c, mode="none"))
+    v, f = prism([(pt[4, 0] - 0.45, gy - 0.006), (pt[3, 0] + 0.45, gy - 0.006), (pt[3, 0], gy - 0.004), (pt[4, 0], gy - 0.004)],
+                 -0.02, 0.05) if False else (None, None)
+    # black face under G2 (photo fk_09)
+    V = np.array([[res["model"].pl_toe[4, 0], gy - 0.004, 0.0], [res["model"].pl_toe[3, 0], gy - 0.004, 0.0],
+                  [pt[3, 0], gy - 0.004, 0.515], [pt[4, 0], gy - 0.004, 0.515]])
+    make_mesh("G2_Face_Black", V, [(0, 1, 2, 3)], ["ledge_black"], [0], c, mode="none")
+    # yellow angle of the L wall: outer top edge from the hip to the drop, worn on the plaza side
+    lo = np.array(M["top"]["L_out"], float)
+    z = lo.copy()
+    P = dens(z[9:], 0.2)
+    par = []
+    d = np.gradient(P[:, :2], axis=0)
+    v, f = bs.angle_profile(P, (1.0, 0.0), leg=0.055)
+    finish(make_mesh("L3_Edge_Steel", v, f, ["steel_yellow"], collection=c, mode="none"))
+    # yellow angle of the gap kicker and its lettering
+    g = np.array(M["gap"], float)
+    P = lin(g[3], g[2], 0.3)
+    P[:, 2] = 0.66
+    v, f = bs.angle_profile(P, (0, -1), leg=0.04)
+    finish(make_mesh("E3_Edge_Steel", v, f, ["metal_dark"], collection=c, mode="none"))
+    p0, p1 = np.array([g[3, 0] + 0.45, g[3, 1], 0.64]), np.array([g[2, 0] - 0.45, g[2, 1], 0.64])
+    lettering("E3_Logo", p0, p1, np.array([0.0, -1.0]), 0.03, 0.14, c)
+    # cap over the end of the spine is the concrete tongue itself; nothing to add
+
+
+# ---- figures on the court ---------------------------------------------------------------------------------------------------
+def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
+    """Movable figure: a slab with yellow steel frame. U: positions along the length, half(u): half width,
+    top(u): height of the top; vprof(v in 0..1) adds a cross profile (K2); feet: list of (u0, u1, v0, v1)."""
+    ca, sa = math.cos(ang), math.sin(ang)
+    W = lambda u, v: np.array([centre[0] + ca * u - sa * v, centre[1] + sa * u + ca * v])
+    zg = float(G.z([centre])[0])
+    vs = np.array([0, 0.5, 1.0]) if vprof is None else np.array(vprof[0])
+    vz = np.zeros(len(vs)) if vprof is None else np.array(vprof[1])
+    nu, nv = len(U), len(vs)
+    V = np.zeros((2 * nu * nv, 3))
+    for i, u in enumerate(U):
+        h = half(u)
+        for j, t in enumerate(vs):
+            z = top(u) if vprof is None else vz[j]
+            p = W(u, -h + 2 * h * t)
+            V[i * nv + j] = [*p, zg + max(z, 0.02)]
+            V[nu * nv + i * nv + j] = [*p, zg + max(z - th, 0.0) if z - th > 0.03 else zg - 0.01]
+    N = nu * nv
+    I = lambda i, j: i * nv + j
+    F, MM = [], []
+    for i in range(nu - 1):
+        for j in range(nv - 1):
+            F += [(I(i, j), I(i + 1, j), I(i + 1, j + 1), I(i, j + 1)),
+                  (N + I(i, j), N + I(i, j + 1), N + I(i + 1, j + 1), N + I(i + 1, j))]
+            MM += [0, 1]
+    for i in range(nu - 1):
+        for j in (0, nv - 1):
+            F.append((I(i, j), N + I(i, j), N + I(i + 1, j), I(i + 1, j)))
+            MM.append(1)
+    for i in (0, nu - 1):
+        for j in range(nv - 1):
+            F.append((I(i, j), N + I(i, j), N + I(i, j + 1), I(i, j + 1)))
+            MM.append(1)
+    ob = make_mesh(f"{name}_Slab", V, F, ["k_top", "steel_yellow"], MM, c, mode="triangle_mesh")
+    finish(ob)
+    # steel frame on the top along the outline, 45 mm wide
+    ring = [I(i, 0) for i in range(nu)] + [I(nu - 1, j) for j in range(1, nv)] + \
+           [I(i, nv - 1) for i in range(nu - 2, -1, -1)] + [I(0, j) for j in range(nv - 2, 0, -1)]
+    R = V[ring]
+    pg = Polygon(R[:, :2])
+    parts = []
+    from scipy.interpolate import LinearNDInterpolator
+    zt = LinearNDInterpolator(V[:N, :2], V[:N, 2])
+    n = len(R)
+    ctr = np.array(pg.centroid.coords[0])
+    w = 0.045
+    inn = []
+    for k in range(n):
+        p, q, r = R[k - 1, :2], R[k, :2], R[(k + 1) % n, :2]
+        d1, d2 = (q - p) / np.linalg.norm(q - p), (r - q) / np.linalg.norm(r - q)
+        n1, n2 = np.array([-d1[1], d1[0]]), np.array([-d2[1], d2[0]])
+        if pg.exterior.is_ccw is False:
+            n1, n2 = -n1, -n2
+        m = n1 + n2
+        m /= np.linalg.norm(m)
+        x = q + m * w / max(m @ n2, 0.4)
+        z = zt(*x)
+        inn.append([*x, float(z) if np.isfinite(z) else R[k, 2]])
+    inn = np.array(inn) + [0, 0, 0.003]
+    o = R + [0, 0, 0.003]
+    F2 = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    finish(make_mesh(f"{name}_Frame_Steel", np.vstack([o, inn]), F2, ["steel_yellow"], collection=c, mode="none"))
+    parts = []
+    for u0, u1, v0, v1 in feet:
+        um = (u0 + u1) / 2
+        h = half(um)
+        zz = (top(um) if vprof is None else float(np.interp((v0 + v1) / 2, vs, vz))) - th + 0.004
+        q = [W(u0, -h + 2 * h * v0), W(u1, -h + 2 * h * v0), W(u1, -h + 2 * h * v1), W(u0, -h + 2 * h * v1)]
+        v, f = prism(q, zg - 0.01, zg + zz)
+        parts.append((v, f, 0))
+        q = np.array(q)
+        cc = q.mean(axis=0)
+        v, f = prism(cc + (q - cc) * 1.08, zg - 0.01, zg + 0.012)
+        parts.append((v, f, 0))
+    if parts:
+        V3, F3, M3 = merge(parts)
+        make_mesh(f"{name}_Supports", V3, F3, ["steel_yellow"], M3, c, mode="convex_parts")
+    return ob
+
+
+def build_figures(G, c):
+    K = M["K_px"]
+
+    def frame(k):
+        q = np.array(K[k], float)[:, :2]
+        d1, d2 = q[1] - q[0], q[2] - q[1]
+        lng = d2 if np.linalg.norm(d2) > np.linalg.norm(d1) else d1
+        return q.mean(axis=0), math.atan2(lng[1], lng[0]), max(np.linalg.norm(d1), np.linalg.norm(d2)), \
+            min(np.linalg.norm(d1), np.linalg.norm(d2))
+    # K1: thin board on two feet, narrower in the middle, one end bent up a little (fk_27, fk_29, top view)
+    q, a, L, w = frame("K1")
+    U = np.linspace(-L / 2, L / 2, 25)
+    figure("K1", q, a, U, lambda u: 0.36 - 0.075 * math.cos(math.pi * u / L) ** 2,
+           lambda u: 0.31 + 0.09 * (np.clip((u + 0.2) / (L / 2 + 0.2), 0, 1) ** 2), 0.085,
+           [(-0.88, -0.50, 0.2, 0.8), (0.50, 0.88, 0.2, 0.8)], c, G)
+    # K2: level shelf on two feet, the other long side bends down to the ground (fk_29)
+    q, a, L, w = frame("K2")
+    w = 1.22
+    U = np.linspace(-L / 2, L / 2, 17)
+    figure("K2", q, a, U, lambda u: w / 2, None, 0.10, [(-1.18, -0.78, 0.66, 0.88), (0.78, 1.18, 0.66, 0.88)], c, G,
+           vprof=([0.0, 0.29, 0.55, 0.585, 0.62, 1.0], [0.02, 0.225, 0.40, 0.42, 0.43, 0.455]))
+    # K3: short figure, high at one end and rolled down to the ground at the other
+    q, a, L, w = frame("K3")
+    U = np.linspace(-L / 2, L / 2, 25)
+    figure("K3", q, a, U, lambda u: w / 2, lambda u: 0.02 + 0.44 * math.sin(np.clip((L / 2 - u) / L, 0, 1) * math.pi / 2) ** 1.05,
+           0.09, [(-L / 2 + 0.22, -L / 2 + 0.42, 0.12, 0.88)], c, G)
+    # K4: long board, wider at one end, the end curls up (v2_168, v2_123)
+    q, a, L, w = frame("K4")
+    U = np.linspace(-L / 2, L / 2, 29)
+    figure("K4", q, a, U, lambda u: 0.34 + 0.085 * (u + L / 2) / L,
+           lambda u: 0.29 + 0.17 * np.clip((u - 0.35) / (L / 2 - 0.35), 0, 1) ** 1.6, 0.09,
+           [(-1.12, -0.74, 0.18, 0.82), (0.36, 0.74, 0.18, 0.82)], c, G)
+
+
+# ---- fences and wall cap ----------------------------------------------------------------------------------------------------
+def fence(name, P, c, h=1.15, step=1.5, bar=0.125, base=0.0):
+    """Black vertical bar fence over a 3D line: posts rise a little above the top rail (v2_015, v2_144)."""
+    P = np.asarray(P, float)
+    L2 = LineString(P[:, :2])
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))])
+    # posts at the corners of the line and evenly between them
+    cor = [0.0]
+    for i in range(1, len(P) - 1):
+        d1, d2 = P[i, :2] - P[i - 1, :2], P[i + 1, :2] - P[i, :2]
+        if abs(d1[0] * d2[1] - d1[1] * d2[0]) > 0.12 * np.linalg.norm(d1) * np.linalg.norm(d2):
+            cor.append(s[i])
+    cor.append(s[-1])
+    S = [cor[0]]
+    for a, b in zip(cor[:-1], cor[1:]):
+        n = max(1, int(round((b - a) / step)))
+        S += list(np.linspace(a, b, n + 1)[1:])
+    Q = np.array([[np.interp(t, s, P[:, k]) for k in range(3)] for t in S])
+    Q[:, 2] += base
+    parts, cp = [], []
+    for i, q in enumerate(Q):
+        j = min(i, len(Q) - 2)
+        rot = math.atan2(*(Q[j + 1, :2] - Q[j, :2])[::-1])
+        for bx in ((q[2] - 0.02, 0.06, 0.06, h + 0.10), (q[2] + h + 0.075, 0.07, 0.07, 0.012), (q[2], 0.13, 0.13, 0.012)):
+            v, f = box(q[0], q[1], bx[0], bx[1], bx[2], bx[3], rot)
+            parts.append((v, f, 0))
+    for a, b in zip(Q[:-1], Q[1:]):
+        L = float(np.linalg.norm((b - a)[:2]))
+        rot = math.atan2(b[1] - a[1], b[0] - a[0])
+        d = (b - a)[:2] / L
+        mid = (a + b) / 2
+        for zr in (0.10, h - 0.04):
+            v, f = box(mid[0], mid[1], mid[2] + zr, L, 0.04, 0.03, rot)
+            v[:, 2] += np.where((v[:, :2] - mid[:2]) @ d > 0, (b[2] - a[2]) / 2, -(b[2] - a[2]) / 2)
+            parts.append((v, f, 0))
+        nb = max(2, int(round(L / bar)))
+        for k in range(1, nb):
+            q = a + (b - a) * k / nb
+            v, f = box(q[0], q[1], q[2] + 0.12, 0.014, 0.014, h - 0.15, rot)
+            parts.append((v, f, 0))
+        z0 = min(a[2], b[2])
+        v, f = box(mid[0], mid[1], z0 - 0.02, L, 0.05, h + 0.12 + abs(b[2] - a[2]), rot)
+        cp.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh(f"{name}_Fence_Render", V, F, ["metal_dark"], MM, c, mode="none")
+    V, F, MM = merge(cp)
+    make_mesh(f"{name}_Fence_Collision", V, F, ["invisible"], MM, c, mode="convex_parts")
+
+
+def build_fences(res, G, c):
+    f1 = np.array(M["F1"], float)
+    P = smooth_line(np.column_stack([f1]), 0.25, 0.25)
+    # keep the true corners of the plan, smooth only the heights
+    P = dens(f1, 0.25)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))])
+    ker = np.array([np.average(P[:, 2], weights=np.exp(-0.5 * ((s - t) / 0.45) ** 2)) for t in s])
+    P[:, 2] = ker
+    d = np.gradient(P[:, :2], axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    n = np.column_stack([-d[:, 1], d[:, 0]])                     # to the left of the line = the deck side
+    inn = P[:, :2] + n * 0.16
+    top = P.copy()
+    # black steel cap: 0.22 wide, 25 mm over the wall edge on the court side
+    prof = [(-0.025, -0.09), (-0.025, 0.035), (0.20, 0.035), (0.20, -0.06)]
+    V = []
+    for p, nn in zip(P, n):
+        for a, b in prof:
+            V.append([*(p[:2] + nn * a), p[2] + b])
+    k = len(prof)
+    F = []
+    for i in range(len(P) - 1):
+        for j in range(k):
+            a, b = i * k + j, i * k + (j + 1) % k
+            F.append((a, b, b + k, a + k))
+    F += [tuple(range(k)), tuple((len(P) - 1) * k + j for j in range(k))]
+    ob = make_mesh("F1_Wall_Cap", V, F, ["metal_dark"], collection=c, mode="triangle_mesh")
+    finish(ob)
+    line = np.column_stack([P[:, :2] + n * 0.09, P[:, 2] + 0.03])
+    fence("F1", line, c)
+    dd = np.array(M["deckD"], float)
+    # north edge of the decks D and W (fence of the bench corner)
+    q0 = np.array([f1[0, 0] + 0.10, f1[0, 1] - 0.09])
+    fence("F1N", np.array([[*q0, 1.82], [dd[0, 0] + 0.10, dd[0, 1] - 0.13, 1.82], [dd[0, 0] + 0.12, dd[0, 1] - 0.13, 1.28],
+                           [dd[1, 0] - 0.12, dd[1, 1] - 0.13, 1.28]])[[0, 1]], c, h=1.15, step=1.2)
+    fence("F1D", np.array([[dd[0, 0] + 0.16, dd[0, 1] - 0.10, 1.28], [dd[1, 0] - 0.12, dd[1, 1] - 0.10, 1.28]]), c, h=1.15)
+    f2 = np.array(M["F2"], float)
+    fence("F2", np.array([[f2[0, 0] - 0.09, f2[0, 1] - 0.1, 1.06], [f2[1, 0] - 0.09, f2[1, 1] + 0.09, 1.06]]), c, h=1.15)
+    f3 = np.array(M["C1_fence"], float)
+    # 0.12 m from the edge towards the bank, seven posts
+    fence("F3", f3, c, h=1.15, step=1.3)
+
+
+# ---- basketball, canopy, benches, boards, lamps ------------------------------------------------------------------------------
+def court_frame():
+    q = np.array(M["court"])[:, :2]
+    A, B, D = q[2], q[3], q[1]
+    uB, uD = (B - A) / np.linalg.norm(B - A), (D - A) / np.linalg.norm(D - A)
+    return A, uB, uD, np.linalg.norm(B - A), np.linalg.norm(D - A)
+
+
+def build_basket(c):
+    A, uB, uD, LB, LD = court_frame()
+    at = lambda x, y: A + uB * x + uD * y                     # x along the wall, y away from it
+    x0 = LB / 2
+    base = 2.18                                               # base line of the 3x3 court, from the wall edge
+    post = at(x0, base - 0.35)
+    rot = math.atan2(uB[1], uB[0])
+    parts = []
+    v, f = box(*post, -0.05, 0.16, 0.16, 2.55, rot)
+    parts.append((v, f, 0))
+    v, f = box(*post, 0.0, 0.40, 0.40, 0.02, rot)
+    parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("H2_Basket_Post", V, F, ["metal_dark"], MM, c, mode="convex_parts")
+    # arm: from the clamp at 2.35 m obliquely up to the board
+    brd = at(x0, base + 1.575 - 0.375 - 0.03)                  # plane of the board
+    hub = np.array([*at(x0, base + 1.575 - 0.375 - 0.18), 3.08])
+    parts = []
+    a = np.array([*post, 2.30])
+    d = hub - a
+    n = np.cross(d, [*uB, 0])
+    n /= np.linalg.norm(n)
+    for s in (0,):
+        w, t = np.array([*uB, 0]) * 0.055, n * 0.07
+        V = np.array([a - w - t, a + w - t, a + w + t, a - w + t, hub - w - t, hub + w - t, hub + w + t, hub - w + t])
+        F = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        parts.append((V, F, 0))
+    for sx in (-0.62, 0.62):                                   # braces to the upper corners of the board
+        v, f = tube([[*post, 2.44], [*at(x0 + sx, base + 1.575 - 0.375 - 0.05), 3.72]], 0.014, 6)
+        parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    finish(make_mesh("H2_Basket_Arm", V, F, ["metal_galv"], MM, c, mode="none"))
+    # clear board: white frame, shooter square; the clear sheet itself is only a collision plate
+    bw, bh, z0 = 1.80, 1.05, 2.90
+    parts = []
+
+    def seg(cu, cz, su, sz, th=0.03, off=0.0):
+        p = brd + uB * cu + uD * off
+        v_, f_ = box(p[0], p[1], z0 + cz, su, th, sz, rot)
+        parts.append((v_, f_, 0))
+    fw = 0.05
+    seg(0, 0, bw, fw); seg(0, bh - fw, bw, fw)
+    seg(-bw / 2 + fw / 2, 0, fw, bh); seg(bw / 2 - fw / 2, 0, fw, bh)
+    for cu in (-0.42, 0.42):
+        seg(cu, 0.0, 0.035, bh, 0.02, -0.02)
+    seg(0, 0.15, 0.59, fw, 0.008, 0.012); seg(0, 0.55, 0.59, fw, 0.008, 0.012)
+    seg(-0.27, 0.15, fw, 0.45, 0.008, 0.012); seg(0.27, 0.15, fw, 0.45, 0.008, 0.012)
+    V, F, MM = merge(parts)
+    make_mesh("H3_Backboard", V, F, ["white"], MM, c, mode="none")
+    v, f = box(brd[0], brd[1], z0, bw, 0.03, bh, rot)
+    make_mesh("H3_Backboard_Collision", v, f, ["invisible"], collection=c, mode="hull")
+    ring = at(x0, base + 1.575)
+    r = 0.2285
+    parts = []
+    pts = [(*(ring + uB * r * math.cos(t) + uD * r * math.sin(t)), 3.05) for t in np.linspace(0, 2 * math.pi, 33)]
+    v, f = tube(pts, 0.010, 8, cap=False)
+    parts.append((v, f, 0))
+    p = at(x0, base + 1.575 - r - 0.06)
+    v, f = box(p[0], p[1], 2.90, 0.16, 0.14, 0.15, rot)
+    parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("H4_Ring", V, F, ["ring_red"], MM, c, mode="none")
+    parts = []
+    n = 12
+    for k in range(n):                                          # net: two families of crossing cords
+        for sg in (1, -1):
+            pts = []
+            for i, t in enumerate(np.linspace(0, 1, 5)):
+                an = 2 * math.pi * (k / n + sg * t * 0.18)
+                rr = r * (1 - 0.42 * t)
+                pts.append((*(ring + uB * rr * math.cos(an) + uD * rr * math.sin(an)), 3.045 - 0.42 * t))
+            v, f = tube(pts, 0.0035, 4, cap=False)
+            parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("H4_Net", V, F, ["white"], MM, c, mode="none")
+
+
+def build_canopy(c):
+    """Shelter by the wall: three frames of paired inclined legs, flat roof, one long wooden bench (fk_27)."""
+    q = np.array(M["canopy_px"], float)[:, :2]
+    x0, x1 = q[:, 0].min(), q[:, 0].max()
+    y0, y1 = q[:, 1].min(), q[:, 1].max()
+    H = 2.28
+    parts = []
+    xb, xf = x1 - 0.42, x1 - 1.10                               # feet: back leg and front leg
+    for y in (y0 + 0.75, (y0 + y1) / 2, y1 - 0.75):
+        for xa, xt in ((xb, x1 - 0.18), (xf, x0 + 0.35)):
+            d = np.array([[xa, y, 0.0], [xt, y, H]])
+            V = []
+            for p in d:
+                for dx, dy in ((-0.06, -0.04), (0.06, -0.04), (0.06, 0.04), (-0.06, 0.04)):
+                    V.append([p[0] + dx, p[1] + dy, p[2]])
+            F = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+            parts.append((np.array(V), F, 0))
+        v, f = box((x0 + x1) / 2, y, H, x1 - x0 - 0.05, 0.08, 0.12)
+        parts.append((v, f, 0))
+        v, f = box((xb + xf) / 2 + 0.05, y, 0.36, 0.62, 0.06, 0.06)
+        parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    finish(make_mesh("H5_Canopy_Frame", V, F, ["metal_dark"], MM, c, mode="convex_parts"))
+    parts = []
+    for x in (x0 + 0.04, x1 - 0.04):
+        v, f = box(x, (y0 + y1) / 2, H + 0.10, 0.08, y1 - y0, 0.14)
+        parts.append((v, f, 0))
+    for y in (y0 + 0.04, y1 - 0.04):
+        v, f = box((x0 + x1) / 2, y, H + 0.10, x1 - x0, 0.08, 0.14)
+        parts.append((v, f, 0))
+    for x in np.linspace(x0 + 0.25, x1 - 0.25, 7):
+        v, f = box(x, (y0 + y1) / 2, H + 0.12, 0.05, y1 - y0 - 0.1, 0.06)
+        parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("H5_Canopy_Beams", V, F, ["metal_dark"], MM, c, mode="none")
+    v, f = box((x0 + x1) / 2, (y0 + y1) / 2, H + 0.22, x1 - x0 + 0.06, y1 - y0 + 0.06, 0.03)
+    make_mesh("H5_Canopy_Roof", v, f, ["roof"], collection=c, mode="hull")
+    parts = []
+    n = int((y1 - y0 - 1.2) / 0.11)
+    for y in np.linspace(y0 + 0.65, y1 - 0.65, n):               # cross slats
+        v, f = box((xb + xf) / 2 + 0.05, y, 0.42, 0.56, 0.09, 0.035)
+        parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("H5_Bench_Wood", V, F, ["wood"], MM, c, mode="hull")
+
+
+def build_bench_d1(res, G, c):
+    """Long wooden seat on the deck edge above the bank D (v2_045): slats along the length on a low black frame."""
+    q = np.array(M["D1_bench"], float)
+    x0, x1 = q[:, 0].min(), q[:, 0].max()
+    y0, y1 = q[:, 1].min(), q[:, 1].max()
+    x0 = max(x0, -0.05)
+    z = float(G.z([[0.4, (y0 + y1) / 2]])[0])
+    parts = []
+    n = 9
+    w = (x1 - x0) / n
+    for k in range(n):
+        v, f = box(x0 + w * (k + 0.5), (y0 + y1) / 2, z + 0.115, w - 0.012, y1 - y0, 0.04)
+        parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("D1_Bench_Wood", V, F, ["wood"], MM, c, mode="hull")
+    parts = []
+    for y in np.linspace(y0 + 0.1, y1 - 0.1, 5):
+        v, f = box((x0 + x1) / 2, y, z - 0.01, x1 - x0 - 0.06, 0.06, 0.125)
+        parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("D1_Bench_Frame", V, F, ["metal_dark"], MM, c, mode="none")
+
+
+def build_furniture(res, G, c):
+    gz = lambda p: float(np.nan_to_num(G.z([p[:2]])[0]))
+    # path benches: grey concrete end blocks, brown slats (v1_092, v2_060)
+    for i, (a, b) in enumerate(M["benches"]):
+        a, b = np.array(a[:2], float), np.array(b[:2], float)
+        z = gz((a + b) / 2)
+        mid, d = (a + b) / 2, (b - a) / np.linalg.norm(b - a)
+        L = max(np.linalg.norm(b - a), 1.95)
+        rot = math.atan2(d[1], d[0])
+        n = np.array([-d[1], d[0]])
+        parts = []
+        for s in (-1, 1):
+            p = mid + d * s * (L / 2 - 0.10)
+            v, f = box(p[0], p[1], z - 0.03, 0.20, 0.50, 0.48, rot)
+            parts.append((v, f, 0))
+        V, F, MM = merge(parts)
+        make_mesh(f"Bench_{i + 1:02d}_Ends", V, F, ["bench_grey"], MM, c, mode="convex_parts")
+        parts = []
+        for t in (-0.18, -0.06, 0.06, 0.18):
+            p = mid + n * t
+            v, f = box(p[0], p[1], z + 0.40, L - 0.42, 0.10, 0.045, rot)
+            parts.append((v, f, 0))
+        V, F, MM = merge(parts)
+        make_mesh(f"Bench_{i + 1:02d}_Seat", V, F, ["wood"], MM, c, mode="hull")
+    for i, p in enumerate(M["bins"]):
+        z = gz(p)
+        v, f = box(p[0], p[1], z - 0.02, 0.50, 0.50, 0.62)
+        parts = [(v, f, 0)]
+        v, f = box(p[0], p[1], z + 0.60, 0.40, 0.40, 0.03)
+        parts.append((v, f, 1))
+        V, F, MM = merge(parts)
+        make_mesh(f"Bin_{i + 1:02d}", V, F, ["bench_grey", "metal_dark"], MM, c, mode="hull")
+    # white serpentine bike racks (fk_28): one tube, about nine tall loops
+    for i, (a, b) in enumerate(M["racks"]):
+        a, b = np.array(a[:2], float), np.array(b[:2], float)
+        d = (b - a) / np.linalg.norm(b - a)
+        n = np.array([-d[1], d[0]])
+        L = np.linalg.norm(b - a)
+        z = gz((a + b) / 2)
+        N = 9
+        pts = []
+        st = L / (2 * N)
+        lean = 0.16
+        hr = 0.80
+        for k in range(2 * N):                                    # legs leaning alternately to both sides
+            s0 = (k + 0.5) * st
+            side = 1 if k % 2 == 0 else -1
+            up = k % 2 == 0
+            zs = np.linspace(0.16, hr - 0.10, 5) if up else np.linspace(hr - 0.10, 0.16, 5)
+            for zz in zs:
+                off = lean * (1 - (zz - 0.16) / (hr - 0.26)) * (1 if (k // 2) % 2 == 0 else -1)
+                pts.append([*(a + d * s0 + n * off), z + zz])
+            if k < 2 * N - 1:
+                sg = 1 if up else -1
+                for t in np.linspace(0, math.pi, 6)[1:-1]:
+                    q = a + d * (s0 + st / 2 - math.cos(t) * st / 2)
+                    zz = (hr - 0.10 + 0.10 * math.sin(t)) if up else (0.16 - 0.13 * math.sin(t))
+                    off = 0.0 if up else (lean * (1 if (k // 2) % 2 == 0 else -1)) * math.cos(t)
+                    pts.append([*(q + n * off), z + zz])
+        pts[0] = [pts[0][0], pts[0][1], z]
+        pts[-1] = [pts[-1][0], pts[-1][1], z]
+        v, f = tube(pts, 0.024, 8)
+        make_mesh(f"BikeRack_{i + 1}", v, f, ["white"], collection=c, mode="none", smooth_angle=60)
+        m = (a + b) / 2
+        v, f = box(m[0], m[1], z, L, 0.34, 0.80, math.atan2(d[1], d[0]))
+        make_mesh(f"BikeRack_{i + 1}_Collision", v, f, ["invisible"], collection=c, mode="hull")
+    # information boards: black frame on two posts, the rules on the park side
+    for i, (p, face) in enumerate(M["boards"]):
+        p, face = np.array(p, float), np.array(face, float)
+        face /= np.linalg.norm(face)
+        d = np.array([-face[1], face[0]])
+        z = gz(p)
+        rot = math.atan2(d[1], d[0])
+        parts = []
+        for s in (-1, 1):
+            q = p + d * s * 0.52
+            v, f = box(q[0], q[1], z - 0.05, 0.08, 0.08, 2.15, rot)
+            parts.append((v, f, 0))
+        v, f = box(p[0], p[1], z + 0.42, 0.98, 0.05, 1.62, rot)
+        parts.append((v, f, 0))
+        V, F, MM = merge(parts)
+        make_mesh(f"Board_{i + 1}_Frame", V, F, ["metal_dark"], MM, c, mode="convex_parts")
+        q = p + face * 0.029
+        l, h0, h1 = 0.46, z + 0.46, z + 2.00
+        V = np.array([[*(q + d * l), h0], [*(q - d * l), h0], [*(q - d * l), h1], [*(q + d * l), h1]])
+        f = (0, 1, 2, 3)
+        nn = np.cross(V[1] - V[0], V[2] - V[0])[:2]
+        uv = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float)
+        if nn @ face < 0:
+            f, uv = (3, 2, 1, 0), uv[::-1]
+            uv = np.column_stack([1 - uv[:, 0], uv[:, 1]])
+        make_mesh(f"Board_{i + 1}_Sheet", V, [f], ["board_rules"], [0], c, uv=uv, mode="none")
+    # lamp masts: black tube, three round floodlights at two levels (fk_29, fk_34)
+    for i, l in enumerate(M["lamp_masts"]):
+        p, H, a0 = np.array(l[:2]), l[2], l[3]
+        z = gz(p)
+        parts = []
+        v, f = tube([[*p, z - 0.1], [*p, z + H * 0.45]], 0.075, 12)
+        parts.append((v, f, 0))
+        v, f = tube([[*p, z + H * 0.45], [*p, z + H]], 0.05, 12)
+        parts.append((v, f, 0))
+        v, f = tube([[*p, z - 0.02], [*p, z + 0.03]], 0.17, 14)
+        parts.append((v, f, 0))
+        lens = []
+        for k, (da, dz) in enumerate(((0.0, 0.35), (2.2, 0.95), (-1.1, 0.95))):
+            u = np.array([math.cos(a0 + da), math.sin(a0 + da)])
+            q = np.array([*(p + u * 0.42), z + H - dz])
+            v, f = tube([[*p, z + H - dz + 0.10], [*(p + u * 0.34), z + H - dz + 0.10]], 0.018, 6)
+            parts.append((v, f, 0))
+            ax = np.array([*(u * 0.55), -0.83])
+            ax /= np.linalg.norm(ax)
+            v, f = tube([q - ax * 0.10, q + ax * 0.09], 0.15, 14)
+            parts.append((v, f, 0))
+            v, f = tube([q + ax * 0.0905, q + ax * 0.094], 0.125, 14)
+            parts.append((v, f, 1))
+        V, F, MM = merge(parts)
+        make_mesh(f"Lamp_{i + 1:02d}", V, F, ["metal_dark", "white"], MM, c, mode="none", smooth_angle=50)
+        v, f = tube([[*p, z - 0.1], [*p, z + 3.0]], 0.075, 8)
+        make_mesh(f"Lamp_{i + 1:02d}_Collision", v, f, ["invisible"], collection=c, mode="hull")
+
+
+# ---- trees -------------------------------------------------------------------------------------------------------------------
+def build_environment(res, G, c):
+    import trees
+    solid = shapely.union_all([res["polys"][n] for n in res["polys"] if n != "lawn"])
+    n = 0
+    for i, (x, y, H, sp) in enumerate(M["trees"]):
+        if solid.buffer(0.15).contains(Point(x, y)):
+            continue
+        z = float(np.nan_to_num(G.z([[x, y]])[0]))
+        place_tree(f"ENV_Tree_{i:02d}", sp, (x, y), z - 0.03, H, (i * 2.399) % (2 * math.pi), c, collide=True)
+        n += 1
+    # tree of the planter: seven stems from one stool (fk_30, v2_168)
+    pit = Polygon(np.array(M["pit"])[:, :2]).centroid
+    planter_tree((pit.x + 0.3, pit.y + 0.15), 0.18, c)
+    # belt behind the fence line for the horizon of the photos; no collision
+    rng = np.random.default_rng(16)
+    far = 0
+    x0, y0, x1, y1 = -30.0, -42.0, 72.0, 56.0
+    while far < 120:
+        side = far % 4
+        t, dp = rng.uniform(0, 1), rng.uniform(0, 26)
+        x, y = [(x0 + t * (x1 - x0), y0 - dp * 0.9), (x1 + dp, y0 + t * (y1 - y0)), (x0 + t * (x1 - x0), y1 + dp),
+                (x0 - dp, y0 + t * (y1 - y0))][side]
+        sp = "S" if rng.random() < 0.28 else "B"
+        H = float(rng.uniform(11, 19)) if sp == "B" else float(rng.uniform(8, 14))
+        place_tree(f"ENV_FarTree_{far:03d}", sp, (x, y), -0.05, H, float(rng.uniform(0, 6.28)), c, collide=False)
+        far += 1
+    print(f"  trees: {n} near, {far} in the far belt")
+
+
+def planter_tree(xy, z, c):
+    """Multi-stem willow: bare grey-brown stems spreading from one base, fresh leaves in the crown."""
+    rng = np.random.default_rng(7)
+    V, F, MM, UV = [], [], [], []
+    parts = []
+    tips = []
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + rng.uniform(-0.3, 0.3)
+        lean = rng.uniform(0.16, 0.42)
+        L = rng.uniform(3.6, 5.2)
+        p = np.array([xy[0] + 0.16 * math.cos(a), xy[1] + 0.13 * math.sin(a), z - 0.05])
+        pts = [p.copy()]
+        d = np.array([math.cos(a) * lean, math.sin(a) * lean, 1.0])
+        for i in range(7):
+            d = d + rng.normal(0, 0.05, 3) * [1, 1, 0]
+            d /= np.linalg.norm(d)
+            p = p + d * L / 7
+            pts.append(p.copy())
+        r0 = rng.uniform(0.045, 0.085)
+        tv, tf, tuv = tapered(pts, np.linspace(r0, 0.018, len(pts)), 8)
+        parts.append((tv, tf, tuv))
+        for i in range(3, len(pts)):
+            for b in range(3):
+                bd = np.array([rng.normal(), rng.normal(), abs(rng.normal()) * 0.8 + 0.5])
+                bd /= np.linalg.norm(bd)
+                bl = rng.uniform(0.5, 1.2)
+                q = pts[i] + bd * bl
+                tv, tf, tuv = tapered([pts[i], (pts[i] + q) / 2 + rng.normal(0, 0.05, 3), q], [0.014, 0.010, 0.005], 5)
+                parts.append((tv, tf, tuv))
+                tips.append((pts[i], q))
+    off = 0
+    for v, f, uv in parts:
+        V.append(v)
+        F += [tuple(i + off for i in g) for g in f]
+        UV.append(uv)
+        off += len(v)
+    ob = make_mesh("G4_Tree_Stems", np.vstack(V), F, ["bark"], collection=c, uv=np.vstack(UV), mode="none", smooth_angle=60)
+    # leaf cards from the birch texture
+    Q, FQ, UQ = [], [], []
+    for p, q in tips:
+        for k in range(5):
+            ctr = p + (q - p) * rng.uniform(0.35, 1.1) + rng.normal(0, 0.14, 3)
+            u = rng.normal(size=3)
+            u /= np.linalg.norm(u)
+            w = np.cross(u, rng.normal(size=3))
+            w /= np.linalg.norm(w)
+            s = rng.uniform(0.22, 0.38)
+            i0 = len(Q)
+            Q += [ctr - u * s - w * s, ctr + u * s - w * s, ctr + u * s + w * s, ctr - u * s + w * s]
+            FQ.append((i0, i0 + 1, i0 + 2, i0 + 3))
+            UQ += [(0, 0), (1, 0), (1, 1), (0, 1)]
+    make_mesh("G4_Tree_Leaves", np.array(Q), FQ, ["leaves_birch"], collection=c, uv=np.array(UQ, float), mode="none")
+    v, f = tube([[xy[0], xy[1], z - 0.1], [xy[0], xy[1], z + 2.2]], 0.32, 10)
+    make_mesh("G4_Tree_Collision", v, f, ["invisible"], collection=c, mode="hull")
+
+
+def tapered(pts, radii, sides):
+    P = np.asarray(pts, float)
+    V, F, UV = [], [], []
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    N = np.cross([0.3, 0.9, 0.1], T[0])
+    N /= np.linalg.norm(N)
+    for p, t, r in zip(P, T, radii):
+        N = N - (N @ t) * t
+        N /= np.linalg.norm(N)
+        B = np.cross(t, N)
+        for k in range(sides):
+            a = 2 * math.pi * k / sides
+            V.append(p + r * (math.cos(a) * N + math.sin(a) * B))
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    for i in range(len(P) - 1):
+        for k in range(sides):
+            a, b = i * sides + k, i * sides + (k + 1) % sides
+            F.append((a, b, b + sides, a + sides))
+            u0, u1 = k / sides, (k + 1) / sides
+            UV += [(u0, s[i]), (u1, s[i]), (u1, s[i + 1]), (u0, s[i + 1])]
+    F.append(tuple((len(P) - 1) * sides + k for k in range(sides)))
+    UV += [(0.5, s[-1])] * sides
+    return np.array(V), F, np.array(UV, float)
+
+
+def build_bounds(c):
+    x0, y0, x1, y1 = -34.0, -44.0, 74.0, 58.0
+    parts = []
+    for cx, cy, sx, sy in (((x0 + x1) / 2, y0, x1 - x0, 0.5), ((x0 + x1) / 2, y1, x1 - x0, 0.5),
+                           (x0, (y0 + y1) / 2, 0.5, y1 - y0), (x1, (y0 + y1) / 2, 0.5, y1 - y0)):
+        v, f = box(cx, cy, -2.0, sx, sy, 12.0)
+        parts.append((v, f, 0))
+    V, F, MM = merge(parts)
+    make_mesh("Bounds_Collision", V, F, ["invisible"], MM, c, mode="convex_parts", hide_pause=True)
+
+
+def build_spawn(G, c):
+    def put(name, x, y, yaw, marker, size):
+        z = float(G.z([[x, y]])[0])
+        e = bs.empty(name, (x, y, z + 0.02), math.radians(yaw - 90), c, size)
+        sysprop(e, "reskate_marker", marker)
+        return e
+    s = M["spawn"]
+    put("spawn", *s["main"], {"kind": 1}, 1.0)
+    for i, (x, y, yaw, nm) in enumerate(s["travel"]):
+        e = put(f"TravelPoint.{i + 1:03d}", x, y, yaw, {"kind": 2, "stop_name": nm, "shelter": 0}, 0.8)
+        e["bus_stop_name"] = nm
+
+
+def build(out: Path):
+    sc = bs.reset_scene()
+    print("terrain ...")
+    res = t16.build()
+    G = t16.Ground(res)
+    build_ground(res)
+    c = coll("20_Copings")
+    build_copings(c)
+    build_rails(G, coll("30_Rails"))
+    build_ledges(res, G, coll("40_Ledges"))
+    build_figures(G, coll("45_Court_Figures"))
+    c = coll("50_Court")
+    build_basket(c)
+    build_canopy(c)
+    build_fences(res, G, coll("60_Fences"))
+    c = coll("70_Furniture")
+    build_bench_d1(res, G, c)
+    build_furniture(res, G, c)
+    build_joints(res, G, coll("10_Terrain"))
+    c = coll("80_Environment")
+    build_environment(res, G, c)
+    build_bounds(c)
+    build_spawn(G, coll("00_Spawn"))
+    # people of 1.70 - 1.90 m and a board to check the scale; guides only, never exported
+    spots = [("R1", [(18.5, 29.4), (19.2, 29.4), (19.9, 29.4)], 90, (20.7, 29.3, 0)),
+             ("Bowl_Q2", [(14.4, 21.5), (15.1, 21.5), (15.8, 21.5)], 230, (16.5, 22.4, 40)),
+             ("Hoop", [(7.4, 11.0), (8.1, 10.8), (8.8, 11.0)], 60, (6.6, 11.4, 20)),
+             ("R4_R5", [(28.6, -7.8), (29.3, -7.8), (30.0, -7.8)], 90, (30.8, -7.9, 0)), ("Spawn", [(4.0, 32.0)], 0, "spawn")]
+    bs.SCALE_SPOTS = spots
+    cs = coll("96_Scale")
+
+    class _G:                                                     # the helper calls ground.z(points)
+        z = staticmethod(lambda P: np.nan_to_num(G.z(P)))
+    bs.scale_layer(_G, cs)
+    for ob in cs.objects:
+        ob["reskate_guide"] = True
+    bs.apply_manual_edits(coll("90_Manual"))
+    sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
+    sc["mytishchi_version"] = "QA16"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.file.make_paths_relative()
+    if "--pack" in sys.argv:
+        bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=str(out), compress=True, relative_remap=True)
+    print("saved", out, round(out.stat().st_size / 1e6, 1), "MB")
+    return res
+
+
+if __name__ == "__main__":
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    dst = ROOT / "map" / "Mytishchi_QA16.blend"
+    if "--out" in argv:
+        dst = Path(argv[argv.index("--out") + 1]).resolve()
+    build(dst)
