@@ -1,10 +1,9 @@
-Mytishchi_Blender.blend — карта скейтпарка ЦПКиО Мытищи для Blender 5.3+
-
-Собрано: 2026-12-16 из map/Mytishchi.blend (последний коммит перед сборкой: 83cf8b1 2026-12-16)
-Версия параметров: 1
-Объектов: 585, треугольников в видимых мешах: 307559
-Текстуры упакованы внутрь файла.
-Ручные правки из map/manual: нет
-
-Это файл для просмотра и правок в Blender. Мод для игры собирает ReSkate Studio из map/Mytishchi.blend
-(см. map/README.md). Правки, которые нужно сохранить, кладите в map/manual или в lesha/ (см. lesha/README.md).
+{
+  "version": "QA15",
+  "source": "Mytishchi_QA15.blend",
+  "meshes": 471,
+  "packed": 41,
+  "vertices_sha256": "4b4201c0bc75da42a778ac2043eba6c163033cf0f56e925624ea50e65c947834",
+  "sha256": "26105b63afce5aa6eb5dac994efa047581462cc3fe8a49ba8fbcc93c1898f492",
+  "bytes": 34116305
+}

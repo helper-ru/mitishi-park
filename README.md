@@ -1,13 +1,19 @@
 # Скейтпарк Мытищи — карта для skate.
 
-## ⬇ Скачать карту для Blender
+## [Скачать последнюю версию QA15 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
 
-**[Mytishchi_Blender.blend — последняя версия](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)**
-(около 24 МБ, Blender 5.3 или новее, все текстуры внутри файла) · [дата и состав сборки](download/VERSION.txt) ·
-[просмотр без Blender (GLB)](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/map/preview/Mytishchi_preview.glb)
+[Рабочая сцена QA15](map/Mytishchi_QA15.blend) · [Состав и SHA-256](download/VERSION.txt)
 
-Файл пересобирается вместе с картой командой `bash map/build.sh`, поэтому по ссылке всегда лежит последняя версия ветки `main`.
-Как собрать мод для игры, см. в [map/README.md](map/README.md).
+<!-- /latest-qa -->
+
+## [Скачать игровую сборку QA15 для ReSkate](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/MytishchiQA15-game.zip)
+
+Распакуйте папку `MytishchiQA15` в `Mods` рядом со `Skate.exe`. В игре откройте **Insert → Map → Travel → MytishchiQA15**.
+
+В QA15 добавлены 14 направляющих для гринда на перилах и коупингах и коллизии девяти металлических уголков. В обе сцены QA15 встроена 41 текстура. Проверка пакета ReSkate Studio прошла без ошибок. Загрузка QA15 в ReSkate подтверждена журналом игры. Проезд по каждой грани в игре пока не подтверждён.
+
+[SHA-256 игрового архива](download/MytishchiQA15-game.sha256)
+
 
 **Хочешь что-то поправить?** Читай [раздел Лёши](lesha/README.md): там объясняется, как прислать правку из Blender,
 поменять размер или просто сообщить, что не так.
@@ -16,10 +22,10 @@
 
 | Путь | Что там |
 |---|---|
-| [download/](download/) | Готовый файл карты для Blender с упакованными текстурами и [VERSION.txt](download/VERSION.txt). Собирается скриптом, вручную его не правят |
+| [download/](download/) | Готовый файл карты для Blender с упакованными текстурами и [VERSION.txt](download/VERSION.txt). При публикации нумерованной сцены GitHub Actions обновляет файл и обе ссылки в README этой ветки |
 | [lesha/](lesha/README.md) | **Раздел Лёши:** инструкция, [шаблон правки](lesha/shablon_pravki.md) и папка [inbox](lesha/inbox/) для его файлов |
 | [map/](map/README.md) | Проект карты: сцена, генератор, параметры, проверки, сборка мода |
-| ├ [map/Mytishchi.blend](map/Mytishchi.blend) | Рабочая сцена для ReSkate Studio, текстуры лежат рядом в [map/textures](map/textures/) |
+| ├ [map/Mytishchi.blend](map/Mytishchi.blend) | Базовая сцена генератора для ReSkate Studio, текстуры лежат рядом в [map/textures](map/textures/) |
 | ├ [map/parameters.json](map/parameters.json) | Все спорные размеры: высоты, диаметры, ширины. Здесь удобнее всего менять размеры |
 | ├ [map/generator/](map/generator/) | Скрипты, которые строят сцену из чертежей и параметров |
 | ├ [map/manual/](map/manual/README.md) | Ручные правки в Blender, которые сохраняются после пересборки |

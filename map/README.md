@@ -1,5 +1,22 @@
 # Карта «Скейтпарк ЦПКиО Мытищи» для skate. + ReSkate
 
+## [Скачать последнюю версию QA15 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
+
+[Рабочая сцена QA15](../map/Mytishchi_QA15.blend) · [Состав и SHA-256](../download/VERSION.txt)
+
+<!-- /latest-qa -->
+
+## [Скачать игровую сборку QA15 для ReSkate](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/MytishchiQA15-game.zip)
+
+Распакуйте папку `MytishchiQA15` в `Mods` рядом со `Skate.exe`. В игре откройте **Insert → Map → Travel → MytishchiQA15**.
+
+В QA15 добавлены 14 направляющих для гринда на перилах и коупингах и коллизии девяти металлических уголков. В обе сцены QA15 встроена 41 текстура. Проверка пакета ReSkate Studio прошла без ошибок. Загрузка QA15 в ReSkate подтверждена журналом игры. Проезд по каждой грани в игре пока не подтверждён.
+
+[SHA-256 игрового архива](../download/MytishchiQA15-game.sha256)
+
+
+## Базовая сцена генератора и история проверок
+
 Процедурная сцена Blender в реальном масштабе: обе зоны катания, корт с K1–K4, грани, перила,
 трубы, ограды, дорожки и окружение в границах плана. Геометрия строится из
 `drawings/current/*.csv` и `map/parameters.json`, ручные правки в генератор не нужны.
