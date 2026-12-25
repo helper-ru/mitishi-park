@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import contourpy
 import shapely
 import triangle as tr
 from scipy.interpolate import RBFInterpolator
@@ -203,7 +204,7 @@ class Model:
         z = self.plaza(P[:, 1]) * np.clip((P[:, 0] - xt) / 2.45, 0, 1)
         return np.where(P[:, 1] > self.lipL.xy[0, 1] - 0.3, z, 0.0)
 
-    def z_ne(self, P):
+    def z_ne(self, P, toe=False):
         P = np.asarray(P, float)
         X, Y = P[:, 0], P[:, 1]
         base = self.plaza(Y) * np.clip((X - self.plaza_x0) / 2.45, 0, 1)
@@ -221,12 +222,16 @@ class Model:
         dy = np.clip(ys - Y, 0, None)
         dx = np.where(Y < ys, np.clip(X - self.lipLo.xy[-4, 0], 0, None), dl)
         z = np.where(Y < ys, 1.58 - np.maximum(dy / 2.3, 0) * 1.03 - dx / 0.95 * 1.05, H - dl / 0.95 * 1.05)
+        if toe:
+            return z - base                         # zero line = foot of the back slope
         base = np.maximum(base, z)
         out = tilt(P, base)
         # west end of the L wall: the back slope turns into the bowl side without a step
         p0, p1 = self.lipLo.xy[0], arr("plaza_toe_W")[-1, :2]
         e = shapely.distance(shapely.points(P), LineString([p0, p1]))
         w = np.clip(1 - e / 0.8, 0, 1)
+        # fades with the angle towards the outer edge of the wall top, where the slope starts at full height
+        w = w * np.where(X > p0[0], np.clip(1 - (X - p0[0]) / np.maximum(Y - p0[1], 1e-3), 0, 1), 1.0)
         k = w > 0
         if k.any():
             out[k] += (self.z_bowl(P[k]) - out[k]) * (w[k] ** 2 * (3 - 2 * w[k]))
@@ -300,8 +305,10 @@ class Model:
                                           [[dw[1, 0], yb[1]]]])).buffer(0)
         self.P_Ldeck = Polygon(np.vstack([c["L"], c["L_out"][::-1]])).buffer(0)
         skt, skb = arr("skirt_top"), arr("skirt_toe")
-        self.skt, self.skb = Lip(skt), Lip(skb)
-        self.P_skirt = Polygon(np.vstack([skb[:, :2], skt[::-1, :2]])).buffer(0)
+        # west of the measured edge the slope runs out behind M3 together with the west bank of the plaza
+        top = np.vstack([[self.plaza_x0, skt[0, 1], 0.0], skt])
+        self.skt, self.skb = Lip(top), Lip(skb)
+        self.P_skirt = Polygon(np.vstack([skb[:, :2], top[::-1, :2]])).buffer(0)
         self.c1toe = Lip(M["C1_toe"])
         c1f = np.vstack([skt[3:12, :2]])
         i0, i1 = [int(np.argmin(np.linalg.norm(skt[:, :2] - self.c1toe.xy[j], axis=1))) for j in (0, -1)]
@@ -316,6 +323,8 @@ class Model:
         ne = np.vstack([[[x0, ytop]], skb[1:, :2], [[skb[-1, 0], min(yr1, ys)]], [[lo[-1, 0], min(yr1, ys)]],
                         lo[::-1], [[x0, yw]]])
         self.P_ne = Polygon(ne).buffer(0)
+        toe = arr("skirt_toe")[:4, :2]                  # nothing of the plaza north of the foot of its slope
+        self.P_ne = self.P_ne.difference(Polygon(np.vstack([toe + [0, -0.002], [[toe[-1, 0], 40.0], [toe[0, 0], 40.0]]]))).buffer(0)
         g, gl = arr("gap")[:, :2], arr("gap_land")[:, :2]
         self.P_gk, self.P_gl = Polygon(g), Polygon(gl)
         # street side
@@ -451,7 +460,7 @@ def build(m=None, verbose=True):
     regs = m.regions()
     paths, lawn = ground_polys(m)
     flat = lambda P: np.zeros(len(P))
-    vis = paths.difference(unary_union([r[1] for r in regs]).buffer(0.002))
+    vis = paths.difference(unary_union([r[1] for r in regs]))
     inner = vis.buffer(-CURB, join_style="mitre")
     regs += [("pathb", vis.difference(inner), lambda P: tilt(P, np.zeros(len(P))), "path_border"),
              ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
@@ -477,6 +486,12 @@ def build(m=None, verbose=True):
                    LineString([m.pl_toe[2], m.pl_top[2, :2]]), LineString([m.pl_toe[5], m.pl_top[5, :2]])],
         "deckD": [LineString([(0, M["D_bank_v"][0]), (12, M["D_bank_v"][0])])],
     }
+    # the foot of the back slope of the L wall as an exact mesh line
+    gx, gy = np.arange(29.4, 43.0, 0.05), np.arange(11.0, 31.0, 0.05)
+    f = m.z_ne(np.array(np.meshgrid(gx, gy)).reshape(2, -1).T, toe=True).reshape(len(gy), len(gx))
+    for l in contourpy.contour_generator(gx, gy, f).lines(0.0):
+        if len(l) > 8:
+            inner["ne"].append(LineString(l).simplify(0.012))
     lines = []
     for name, q, fn, mat in polys:
         lines.append(q.boundary)
@@ -498,10 +513,22 @@ def build(m=None, verbose=True):
 
     core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb")])
     corebuf = core.buffer(0.3)
-    for g in net.geoms if hasattr(net, "geoms") else [net]:
-        if g.length < 1e-3:
-            continue
-        c = np.array(g.coords)
+    parts = [np.array(g.coords) for g in (net.geoms if hasattr(net, "geoms") else [net]) if g.length >= 1e-3]
+    nodes = np.unique(np.vstack(parts), axis=0)
+    tree = shapely.STRtree(shapely.points(nodes))
+
+    def through(c):
+        """Split a line at every vertex that lies on it, so that two copies of one edge become the same edge."""
+        out = [c[0]]
+        for a, b in zip(c[:-1], c[1:]):
+            L = np.linalg.norm(b - a)
+            q = nodes[tree.query(LineString([a, b]), predicate="dwithin", distance=1e-3)]
+            t = (q - a) @ (b - a) / L ** 2
+            k = (t * L > 2e-3) & ((1 - t) * L > 2e-3)
+            out += list(q[k][np.argsort(t[k])]) + [b]
+        return np.array(out)
+
+    for c in map(through, parts):
         for a, b in zip(c[:-1], c[1:]):
             L = np.linalg.norm(b - a)
             near = corebuf.contains(Point((a + b) / 2))

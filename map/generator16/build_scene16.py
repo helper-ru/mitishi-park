@@ -367,7 +367,7 @@ def build_rails(G, c):
         pipe(f"{nm}_Grind", lin(a, b, 0.4), rr, "rail_dark", c)                     # v2_024, v2_144
         L = np.linalg.norm((b - a)[:2])
         items = [([*at(a, b, s)[:2], gz(*at(a, b, s)[:2])], at(a, b, s), rr) for s in (rr, L / 3, 2 * L / 3, L - rr)]
-        posts(f"{nm}_Posts", items, c, mat="rail_dark")
+        posts(f"{nm}_Posts", items, c)                                                # posts keep their paint (v2_024)
 
 
 # ---- ledges ----------------------------------------------------------------------------------------------------------------

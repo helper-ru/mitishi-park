@@ -5,11 +5,11 @@
  "warnings": [],
  "objects_total": 605,
  "mesh_objects_exported": 566,
- "triangles_total": 218601,
- "collision_triangles": 46501,
+ "triangles_total": 217717,
+ "collision_triangles": 45617,
  "objects": {
   "Bowl_Ground": {
-   "triangles": 13081,
+   "triangles": 13084,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -32,7 +32,7 @@
    ]
   },
   "Deck_D_Ground": {
-   "triangles": 425,
+   "triangles": 421,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -41,7 +41,7 @@
    ]
   },
   "L_Wall_Ground": {
-   "triangles": 548,
+   "triangles": 550,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -50,7 +50,7 @@
    ]
   },
   "Plaza_NE_Ground": {
-   "triangles": 3768,
+   "triangles": 3821,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -78,7 +78,7 @@
    ]
   },
   "Paths_Ground": {
-   "triangles": 1717,
+   "triangles": 785,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -87,7 +87,7 @@
    ]
   },
   "Lawn_Ground": {
-   "triangles": 757,
+   "triangles": 751,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -244,7 +244,7 @@
    "collision": "convex_parts",
    "round_rail": false,
    "materials": [
-    "rail_dark"
+    "rail_paint"
    ]
   },
   "R5_Grind": {
@@ -260,7 +260,7 @@
    "collision": "convex_parts",
    "round_rail": false,
    "materials": [
-    "rail_dark"
+    "rail_paint"
    ]
   },
   "M1_Ledge": {
@@ -4802,7 +4802,7 @@
   }
  },
  "ground_vertical_split_edges": 25,
- "ground_vertices_welded": 15493,
+ "ground_vertices_welded": 15051,
  "ground_open_edges_inside": 0,
  "ground_edges_shared_by_more_than_two": 1,
  "spawn": [
