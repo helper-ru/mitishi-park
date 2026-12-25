@@ -64,7 +64,14 @@ bs.MATS.update({
     "wood":            ("qa16_wood.jpg", 1.0, 0.75, 0.0, "wood", False),
     "bench_grey":      ("concrete_dark.png", 2.0, 0.9, 0.0, "concrete", False),
     "roof":            ("metal_galv.png", 1.0, 0.4, 0.5, "metal", False),
+    "house9":          ("qa16_house9.jpg", None, 0.9, 0.0, "default", False),
+    "house5":          ("qa16_house5.jpg", None, 0.9, 0.0, "default", False),
+    "road":            ("qa16_road.jpg", 8.0, 0.95, 0.0, "asphalt", False),
+    "hedge":           ("qa16_hedge.jpg", 1.6, 1.0, 0.0, "default", False),
+    "paint_white":     ("white.png", 1.0, 0.7, 0.0, "concrete", False),
+    "far_fence":       ("qa16_far_fence.png", None, 0.6, 0.0, "default", False),
 })
+bs.FOLIAGE.add("far_fence")                                      # alpha-tested, both sides visible
 bs.NORMAL_STRENGTH.update({"path_border": 1.0, "concrete": 0.5, "concrete_wall": 0.8})
 
 
@@ -191,7 +198,7 @@ def finish(ob):
 GROUPS = {"Bowl": ("bowl", "bowlS", "bowlE", "hump"), "Deck_West": ("deckW",), "Deck_D": ("deckD",),
           "L_Wall": ("Ldeck",), "Plaza_NE": ("ne", "skirt", "gapK", "gapL"),
           "Street": ("street", "streetS", "shelf", "plbank", "pltop", "pit"), "Court": ("court",),
-          "Paths": ("path", "pathb"), "Lawn": ("lawn",)}
+          "Paths": ("path", "pathb"), "Lawn": ("lawn", "walk", "road")}
 
 
 def wall_kind(label, low, c):
@@ -460,14 +467,14 @@ def build_rails(G, c):
     # R3: one pipe on the plaza, the south end bends down into the concrete
     A, B = np.array(R["R3"][0]), np.array(R["R3"][1])
     r3 = 0.024
-    za, zb = gz(*A[:2]) + 0.29 - r3, gz(*B[:2]) + 0.29 - r3
+    za, zb = gz(*A[:2]) + A[2] - r3, gz(*B[:2]) + B[2] - r3
     a, b = np.array([*A[:2], za]), np.array([*B[:2], zb])
     d = (b - a)[:2] / np.linalg.norm((b - a)[:2])
-    foot = np.array([*(b[:2] + d * 0.42), 0])
+    foot = np.array([*R["R3_foot"][0][:2], 0])
     foot[2] = gz(*foot[:2])
     pipe("R3_Grind", np.vstack([lin(a, b, 0.4), foot]), r3, "rail_dark", c)      # paint gone: v1_086, v1_100
     L = np.linalg.norm((b - a)[:2])
-    items = [([*at(a, b, s)[:2], gz(*at(a, b, s)[:2])], at(a, b, s), 0.022) for s in (0.024, L * 0.36, L * 0.74)]
+    items = [([*at(a, b, s)[:2], gz(*at(a, b, s)[:2])], at(a, b, s), 0.022) for s in R["R3_posts"]]
     posts("R3_Posts", items, c, mat="rail_dark")
     # R4 and R5 on the street, four posts each
     for nm, rr, hh in (("R4", 0.021, None), ("R5", 0.030, None)):
@@ -679,18 +686,35 @@ def build_ledges(res, G, c):
     # M5: low ledge along the east side of the plaza
     m5 = np.array(L["M5"], float)
     P = lin(m5[0], m5[3])
-    Q = lin(m5[1], m5[2])
-    for q in (P, Q):
-        q[:, 2] = gz(P) + 0.21
+    P[:, 2] = gz(P) + m5[0, 2]
+    t = np.linspace(0, 1, len(P))[:, None]
+    Q = np.column_stack([(m5[1] * (1 - t) + m5[2] * t)[:, :2], P[:, 2]])
     slab("M5", P, Q, c, G, edge="steel_worn")
     # E1: level on the plaza, bent down along the south ramp; blunt high south end
     e = np.array(L["E1"], float)
-    P, Q = dens(e[:3], 0.25), dens(e[[5, 4, 3]], 0.25)
-    for q in (P, Q):
-        q[:, 2] = np.interp(q[:, 1], [e[2, 1], e[1, 1], e[0, 1]], [0.40, 0.87, 0.90])
-    n0 = np.array([[*(P[0, :2] + [0, 0.42]), gz([[*(P[0, :2] + [0, 0.42])]])[0] + 0.012]])
-    n1 = np.array([[*(Q[0, :2] + [0, 0.42]), n0[0, 2]]])
+    P = dens(e[:3], 0.25)
+    k = [np.argmin(np.abs(P[:, 1] - e[i, 1])) for i in (2, 1, 0)]                      # heights over the concrete at the end, the break and the end
+    P[:, 2] = np.interp(P[:, 1], P[k, 1], gz(P[k]) + e[[2, 1, 0], 2])
+    Q = np.column_stack([np.interp(-P[:, 1], -e[[5, 4, 3], 1], e[[5, 4, 3], 0]), P[:, 1:]])
+    n0 = np.array([[*(P[0, :2] + [0, 0.18]), gz([[*(P[0, :2] + [0, 0.18])]])[0] + 0.012]])       # raked north end (fk_sajt_18)
+    n1 = np.array([[*(Q[0, :2] + [0, 0.18]), n0[0, 2]]])
     slab("E1", np.vstack([n0, P]), np.vstack([n1, Q]), c, G, edge="steel_yellow", ends=("e1",))
+    # white painted band inside the angle, along both sides and the south end (fk_sajt_23, v1_022, v1_100)
+    A, B = np.vstack([n0, P]), np.vstack([n1, Q])
+    w = (B - A)[:, :2] / np.linalg.norm((B - A)[:, :2], axis=1)[:, None]
+    row = lambda E, k, t: np.column_stack([E[:, :2] + w * k, E[:, 2] + t])
+    Vs, Fs = [], []
+    for o, i in ((row(A, 0.055, 0.002), row(A, 0.115, 0.002)), (row(B, -0.055, 0.002), row(B, -0.115, 0.002))):
+        k = len(Vs)
+        Vs += [*o, *i]
+        Fs += [(k + j, k + j + 1, k + len(o) + j + 1, k + len(o) + j) for j in range(len(o) - 1)]
+    a0, b0 = Vs[len(A) * 2 - 1], Vs[-1]                             # inner corners at the south end
+    f = np.array([0, 0.06, (P[-2, 2] - P[-1, 2]) / (P[-2, 1] - P[-1, 1]) * 0.06])
+    k = len(Vs)
+    Vs = [v if j not in (len(A) - 1, len(A) * 2 - 1, len(A) * 3 - 1, len(A) * 4 - 1) else v + f * 0.92 for j, v in enumerate(Vs)]
+    Vs += [a0 + f * 0.92, b0 + f * 0.92, b0 + f * 1.92, a0 + f * 1.92]
+    Fs.append((k, k + 1, k + 2, k + 3))
+    finish(make_mesh("E1_Paint", np.array(Vs), Fs, ["paint_white"], collection=c, mode="none"))
     # M6 and M7 on the street, black sides, angle all round
     for k, h in (("M6", 0.36), ("M7", 0.26)):
         q = np.array(L[k], float)
@@ -724,10 +748,10 @@ def build_ledges(res, G, c):
     # yellow angle of the gap kicker and its lettering
     g = np.array(M["gap"], float)
     P = lin(g[3], g[2], 0.3)
-    P[:, 2] = 0.66
+    P[:, 2] = g[2, 2]
     v, f = bs.angle_profile(P, (0, -1), leg=0.04)
     finish(make_mesh("E3_Edge_Steel", v, f, ["metal_dark"], collection=c, mode="none"))
-    p0, p1 = np.array([g[3, 0] + 0.45, g[3, 1], 0.64]), np.array([g[2, 0] - 0.45, g[2, 1], 0.64])
+    p0, p1 = np.array([g[3, 0] + 0.45, g[3, 1], g[3, 2] - 0.02]), np.array([g[2, 0] - 0.45, g[2, 1], g[2, 2] - 0.02])
     lettering("E3_Logo", p0, p1, np.array([0.0, -1.0]), 0.03, 0.14, c)
     # cap over the end of the spine is the concrete tongue itself; nothing to add
 
@@ -814,35 +838,33 @@ def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
 
 
 def build_figures(G, c):
-    K = M["K_px"]
-
+    """K1-K4 where they stand in the later videos (measure.json, K_later)."""
     def frame(k):
-        q = np.array(K[k], float)[:, :2]
-        d1, d2 = q[1] - q[0], q[2] - q[1]
-        lng = d2 if np.linalg.norm(d2) > np.linalg.norm(d1) else d1
-        return q.mean(axis=0), math.atan2(lng[1], lng[0]), max(np.linalg.norm(d1), np.linalg.norm(d2)), \
-            min(np.linalg.norm(d1), np.linalg.norm(d2))
+        x, y, a, L, w = M["K_later"][k]
+        return np.array([x, y]), math.radians(a), L, w
     # K1: thin board on two feet, narrower in the middle, one end bent up a little (fk_27, fk_29, top view)
     q, a, L, w = frame("K1")
     U = np.linspace(-L / 2, L / 2, 25)
     figure("K1", q, a, U, lambda u: 0.36 - 0.075 * math.cos(math.pi * u / L) ** 2,
            lambda u: 0.31 + 0.09 * (np.clip((u + 0.2) / (L / 2 + 0.2), 0, 1) ** 2), 0.085,
            [(-0.88, -0.50, 0.2, 0.8), (0.50, 0.88, 0.2, 0.8)], c, G)
-    # K2: level shelf on two feet, the other long side bends down to the ground (fk_29)
+    # K2: level shelf on two feet, the other long side bends down to the ground (fk_29, v2_033)
     q, a, L, w = frame("K2")
-    w = 1.22
     U = np.linspace(-L / 2, L / 2, 17)
     figure("K2", q, a, U, lambda u: w / 2, None, 0.10, [(-1.18, -0.78, 0.66, 0.88), (0.78, 1.18, 0.66, 0.88)], c, G,
            vprof=([0.0, 0.29, 0.55, 0.585, 0.62, 1.0], [0.02, 0.225, 0.40, 0.42, 0.43, 0.455]))
-    # K3: short figure, high at one end and rolled down to the ground at the other
+    # K3: rounded kicker, an arch open below: a long straight run-up, a round crest, the far end curls down to the ground
+    # (v2_033, v2_045, fk_07, fk_08)
     q, a, L, w = frame("K3")
-    U = np.linspace(-L / 2, L / 2, 25)
-    figure("K3", q, a, U, lambda u: w / 2, lambda u: 0.02 + 0.44 * math.sin(np.clip((L / 2 - u) / L, 0, 1) * math.pi / 2) ** 1.05,
-           0.09, [(-L / 2 + 0.22, -L / 2 + 0.42, 0.12, 0.88)], c, G)
-    # K4: long board, wider at one end, the end curls up (v2_168, v2_123)
+    from scipy.interpolate import PchipInterpolator
+    arch = PchipInterpolator([0, 0.06, 0.2, 0.4, 0.6, 0.72, 0.80, 0.88, 0.94, 1.0],
+                             [0.02, 0.055, 0.145, 0.27, 0.375, 0.42, 0.432, 0.40, 0.31, 0.105])
+    U = -L / 2 + L * (1 - np.concatenate([np.linspace(1, 0.7, 17), np.linspace(0.7, 0, 13)[1:]]))
+    figure("K3", q, a, U, lambda u: w / 2, lambda u: float(arch(np.clip((L / 2 - u) / L, 0, 1))), 0.085, [], c, G)
+    # K4: long board on two feet, the end over the court curls up (v2_207 straight from above, v2_168, v2_123)
     q, a, L, w = frame("K4")
     U = np.linspace(-L / 2, L / 2, 29)
-    figure("K4", q, a, U, lambda u: 0.34 + 0.085 * (u + L / 2) / L,
+    figure("K4", q, a, U, lambda u: w / 2 + 0.03 * u / L,
            lambda u: 0.29 + 0.17 * np.clip((u - 0.35) / (L / 2 - 0.35), 0, 1) ** 1.6, 0.09,
            [(-1.12, -0.74, 0.18, 0.82), (0.36, 0.74, 0.18, 0.82)], c, G)
 
@@ -1042,7 +1064,7 @@ def build_canopy(c):
     H = 2.28
     parts = []
     xb, xf = x1 - 0.42, x1 - 1.10                               # feet: back leg and front leg
-    for y in (y0 + 0.75, (y0 + y1) / 2, y1 - 0.75):
+    for y in (y0 + 0.45, (y0 + y1) / 2, y1 - 0.45):
         for xa, xt in ((xb, x1 - 0.18), (xf, x0 + 0.35)):
             d = np.array([[xa, y, 0.0], [xt, y, H]])
             V = []
@@ -1165,6 +1187,21 @@ def build_furniture(res, G, c):
         v, f = box(m[0], m[1], z, L, 0.34, 0.80, math.atan2(d[1], d[0]))
         make_mesh(f"BikeRack_{i + 1}_Collision", v, f, ["invisible"], collection=c, mode="hull")
     # information boards: black frame on two posts, the rules on the park side
+    # white notice board on two low legs at the lawn and the grey cabinet by the lamp (v2_045, v2_123, v1_112, v1_034)
+    for i, (p, face) in enumerate(M.get("signs", [])):
+        p, face = np.array(p, float), np.array(face, float)
+        face /= np.linalg.norm(face)
+        d = np.array([-face[1], face[0]])
+        z, rot = gz(p), math.atan2(d[1], d[0])
+        parts = [(*box(*(p + d * t), z - 0.05, 0.05, 0.05, 0.85, rot), 0) for t in (-0.2, 0.2)]
+        parts.append((*box(p[0], p[1], z + 0.72, 0.62, 0.05, 0.88, rot), 1))
+        V, F, MM = merge(parts)
+        make_mesh(f"Sign_{i + 1}", V, F, ["bench_grey", "white"], MM, c, mode="hull")
+    for i, p in enumerate(M.get("cabinets", [])):
+        z = gz(p)
+        parts = [(*box(p[0], p[1], z - 0.02, 0.46, 0.46, 0.62), 0), (*box(p[0], p[1], z + 0.60, 0.50, 0.50, 0.16), 1)]
+        V, F, MM = merge(parts)
+        make_mesh(f"Cabinet_{i + 1}", V, F, ["bench_grey", "white"], MM, c, mode="hull")
     for i, (p, face) in enumerate(M["boards"]):
         p, face = np.array(p, float), np.array(face, float)
         face /= np.linalg.norm(face)
@@ -1225,7 +1262,7 @@ def build_environment(res, G, c):
     solid = shapely.union_all([res["polys"][n] for n in res["polys"] if n != "lawn"])
     n = 0
     for i, (x, y, H, sp) in enumerate(M["trees"]):
-        if solid.buffer(0.15).contains(Point(x, y)):
+        if solid.buffer(0.15).contains(Point(x, y)) or np.dot(t16.STREET_N, (x, y)) > 77:
             continue
         z = float(np.nan_to_num(G.z([[x, y]])[0]))
         place_tree(f"ENV_Tree_{i:02d}", sp, (x, y), z - 0.03, H, (i * 2.399) % (2 * math.pi), c, collide=True)
@@ -1249,9 +1286,66 @@ def build_environment(res, G, c):
                 (x0 - dp, y0 + t * (y1 - y0))][side]
         sp = "S" if rng.random() < 0.28 else "B"
         H = float(rng.uniform(11, 19)) if sp == "B" else float(rng.uniform(8, 14))
+        if np.dot(t16.STREET_N, (x, y)) > 71:                     # the lawn along the path and the street are open
+            continue
         place_tree(f"ENV_FarTree_{far:03d}", sp, (x, y), -0.05, H, float(rng.uniform(0, 6.28)), c, collide=False)
         far += 1
-    print(f"  trees: {n} near, {far} in the far belt")
+    row = 0
+    for s in np.arange(-105, 100, 9.0):                           # trees in front of the houses
+        x, y = t16.street_xy(s + rng.uniform(-3, 3), rng.uniform(120.5, 123.5))
+        H = float(rng.uniform(8, 13))
+        if rng.random() < 0.75:
+            place_tree(f"ENV_StreetTree_{row:02d}", "B", (float(x), float(y)), -0.45, H, float(rng.uniform(0, 6.28)), c, collide=False)
+            row += 1
+    print(f"  trees: {n} near, {far} in the far belt, {row} along the street")
+    build_street(c)
+
+
+def build_street(c):
+    """What stands behind the park to the north-east: black fence, hedge and the houses across the street. Places from the
+    ground plans of fk_sajt_06-09 and from the directions in fk_sajt_18 and 20; never reached, so no collision."""
+    xy, z0 = t16.street_xy, -0.45
+    rng = np.random.default_rng(23)
+
+    def quads(name, Q, uv, mat):
+        V = np.array(Q, float).reshape(-1, 3)
+        F = [tuple(range(4 * i, 4 * i + 4)) for i in range(len(V) // 4)]
+        make_mesh(name, V, F, [mat], collection=c, uv=np.array(uv, float).reshape(-1, 2), mode="none")
+
+    Q, U = [], []
+    for s in np.arange(-108, 108, 3.0):                           # sections of 3 m
+        a, b = xy(s, 78.4), xy(s + 3.0, 78.4)
+        Q += [[*a, z0], [*b, z0], [*b, z0 + 2.2], [*a, z0 + 2.2]]
+        U += [(0, 0), (1, 0), (1, 1), (0, 1)]
+    quads("ENV_Park_Fence", Q, U, "far_fence")
+    S = np.arange(-108, 108.1, 1.5)
+    prof = [(79.6, 0.0), (79.5, 0.75), (79.9, 1.15), (80.7, 1.2), (81.2, 0.8), (81.2, 0.0)]
+    V = np.array([[*xy(s, d + rng.normal(0, .06) * (h > 0)), z0 + h + rng.normal(0, .07) * (h > 0)] for s in S for d, h in prof])
+    k = len(prof)
+    F = [(i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1) for i in range(len(S) - 1) for j in range(k - 1)]
+    finish(make_mesh("ENV_Hedge", V, F, ["hedge"], collection=c, mode="none", smooth_angle=60))
+
+    def house(name, s0, s1, d0, d1, h, mat, front, side, roof=0.0):
+        """front, side: u0, u1 of the texture for the street side and for the ends"""
+        A, B, C, D = xy(s0, d0), xy(s1, d0), xy(s1, d1), xy(s0, d1)
+        Q, U = [], []
+        for p, q, (u0, u1) in ((A, B, front), (B, C, side), (C, D, front), (D, A, side)):
+            Q += [[*p, z0], [*q, z0], [*q, z0 + h], [*p, z0 + h]]
+            U += [(u0, 0), (u1, 0), (u1, 1), (u0, 1)]
+        quads(name, Q, U, mat)
+        m0, m1 = (A + D) / 2, (B + C) / 2
+        t = z0 + h
+        if roof:
+            V = np.array([[*A, t], [*B, t], [*C, t], [*D, t], [*m0, t + roof], [*m1, t + roof]])
+            F = [(0, 1, 5, 4), (2, 3, 4, 5), (1, 2, 5), (3, 0, 4)]
+        else:
+            V, F = np.array([[*p, t] for p in (A, B, C, D)]), [(0, 1, 2, 3)]
+        make_mesh(name + "_Roof", V, F, ["roof"], collection=c, mode="none")
+
+    house("ENV_House9_A", -33.5, -13.0, 126.0, 141.0, 27.0, "house9", (0.0, 0.498), (0.34, 0.47))
+    house("ENV_House9_B", -13.0, 6.0, 129.5, 142.5, 27.0, "house9", (0.502, 1.0), (0.85, 0.98))
+    house("ENV_House5_R", 9.0, 73.0, 139.0, 151.0, 15.5, "house5", (0.0, 2.0), (0.0, 0.35), roof=2.5)
+    house("ENV_House5_L", -112.0, -44.0, 139.0, 151.0, 15.5, "house5", (0.0, 2.0), (0.0, 0.35), roof=3.5)
 
 
 def planter_tree(xy, z, c, name="G4_Tree", size=1.0, seed=7):

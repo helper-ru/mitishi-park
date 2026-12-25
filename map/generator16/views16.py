@@ -54,7 +54,7 @@ CURVES["W"] = np.vstack([dens(T["Q2"]), dens(T["S1"])])               # the whol
 CURVES["hump"] = ring([_t[0], _t[1] + 1.05], 2.26, 0.0)             # slab joint round the mound at the spine
 CURVES.update({
     "F1b": dens([[*p[:2], 0.0] for p in _f if p[0] < 19.2 and p[1] < 27]), "Q4": dens(T["Q4"]),
-    "cbase": dens([crt(2.62, 2.18), crt(17.62, 2.18)]), "cside1": dens([crt(17.62, 2.18), crt(17.62, 13.18)]),
+    "cbase": dens([crt(2.57, 2.08), crt(17.67, 2.08)]), "cside1": dens([crt(17.67, 2.08), crt(17.67, 13.58)]),
     "cedge": dens([crt(0, 0), crt(20.24, 0)]), "mast2": dens([[18.7, 5.8, 0], [18.7, 5.8, 8.5]]),
     "corner": dens([[-0.23, 26.33, 0.0], [-0.23, 26.33, 1.8]]),
     "mast1": dens([[1.55, 22.4, 0], [1.55, 22.4, 8.5]])})

@@ -3,13 +3,13 @@
  "blender": "5.3.1",
  "errors": [],
  "warnings": [],
- "objects_total": 603,
- "mesh_objects_exported": 564,
- "triangles_total": 199066,
- "collision_triangles": 46525,
+ "objects_total": 648,
+ "mesh_objects_exported": 609,
+ "triangles_total": 213693,
+ "collision_triangles": 47812,
  "objects": {
   "Bowl_Ground": {
-   "triangles": 13718,
+   "triangles": 13715,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -41,7 +41,7 @@
    ]
   },
   "L_Wall_Ground": {
-   "triangles": 522,
+   "triangles": 533,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -50,17 +50,17 @@
    ]
   },
   "Plaza_NE_Ground": {
-   "triangles": 3878,
+   "triangles": 3930,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
     "concrete",
-    "ledge_black",
-    "concrete_wall"
+    "concrete_wall",
+    "ledge_black"
    ]
   },
   "Street_Ground": {
-   "triangles": 7686,
+   "triangles": 7681,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -87,11 +87,13 @@
    ]
   },
   "Lawn_Ground": {
-   "triangles": 749,
+   "triangles": 1981,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
     "grass",
+    "path_border",
+    "road",
     "concrete_wall"
    ]
   },
@@ -256,7 +258,7 @@
    ]
   },
   "R3_Grind": {
-   "triangles": 512,
+   "triangles": 448,
    "collision": "none",
    "round_rail": true,
    "materials": [
@@ -414,6 +416,14 @@
     "steel_yellow"
    ]
   },
+  "E1_Paint": {
+   "triangles": 94,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "paint_white"
+   ]
+  },
   "M6_Ledge": {
    "triangles": 88,
    "collision": "triangle_mesh",
@@ -469,7 +479,7 @@
    ]
   },
   "L3_Edge_Steel": {
-   "triangles": 728,
+   "triangles": 752,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -485,7 +495,7 @@
    ]
   },
   "E3_Edge_Steel": {
-   "triangles": 92,
+   "triangles": 104,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -2873,20 +2883,20 @@
    ]
   },
   "ENV_FarTree_008_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_008_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_009_Trunk": {
@@ -2924,20 +2934,20 @@
    ]
   },
   "ENV_FarTree_011_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_011_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_012_Trunk": {
@@ -2958,54 +2968,54 @@
    ]
   },
   "ENV_FarTree_013_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_013_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_014_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_014_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_015_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_015_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_016_Trunk": {
@@ -3094,20 +3104,20 @@
    ]
   },
   "ENV_FarTree_021_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_021_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_022_Trunk": {
@@ -3162,37 +3172,37 @@
    ]
   },
   "ENV_FarTree_025_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_025_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_026_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_026_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_027_Trunk": {
@@ -3213,20 +3223,20 @@
    ]
   },
   "ENV_FarTree_028_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_028_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_029_Trunk": {
@@ -3264,20 +3274,20 @@
    ]
   },
   "ENV_FarTree_031_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_031_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_032_Trunk": {
@@ -3298,23 +3308,6 @@
    ]
   },
   "ENV_FarTree_033_Trunk": {
-   "triangles": 144,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch"
-   ]
-  },
-  "ENV_FarTree_033_Crown": {
-   "triangles": 402,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch",
-    "leaves_birch"
-   ]
-  },
-  "ENV_FarTree_034_Trunk": {
    "triangles": 70,
    "collision": "none",
    "round_rail": false,
@@ -3322,13 +3315,30 @@
     "bark"
    ]
   },
-  "ENV_FarTree_034_Crown": {
+  "ENV_FarTree_033_Crown": {
    "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
     "bark",
     "spruce_branch"
+   ]
+  },
+  "ENV_FarTree_034_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_FarTree_034_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_035_Trunk": {
@@ -3366,37 +3376,37 @@
    ]
   },
   "ENV_FarTree_037_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_037_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_038_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_038_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_039_Trunk": {
@@ -3417,37 +3427,37 @@
    ]
   },
   "ENV_FarTree_040_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_040_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_041_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_041_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_042_Trunk": {
@@ -3485,37 +3495,37 @@
    ]
   },
   "ENV_FarTree_044_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_044_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_045_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_045_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_046_Trunk": {
@@ -3536,20 +3546,20 @@
    ]
   },
   "ENV_FarTree_047_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_047_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_048_Trunk": {
@@ -3570,20 +3580,20 @@
    ]
   },
   "ENV_FarTree_049_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_049_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_050_Trunk": {
@@ -3655,20 +3665,20 @@
    ]
   },
   "ENV_FarTree_054_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_054_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_055_Trunk": {
@@ -3706,20 +3716,20 @@
    ]
   },
   "ENV_FarTree_057_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_057_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_058_Trunk": {
@@ -3808,37 +3818,37 @@
    ]
   },
   "ENV_FarTree_063_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_063_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_064_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_064_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_065_Trunk": {
@@ -3859,37 +3869,37 @@
    ]
   },
   "ENV_FarTree_066_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_066_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_067_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_067_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_068_Trunk": {
@@ -3910,20 +3920,20 @@
    ]
   },
   "ENV_FarTree_069_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_069_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_070_Trunk": {
@@ -3995,20 +4005,20 @@
    ]
   },
   "ENV_FarTree_074_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_074_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_075_Trunk": {
@@ -4046,23 +4056,6 @@
    ]
   },
   "ENV_FarTree_077_Trunk": {
-   "triangles": 144,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch"
-   ]
-  },
-  "ENV_FarTree_077_Crown": {
-   "triangles": 402,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch",
-    "leaves_birch"
-   ]
-  },
-  "ENV_FarTree_078_Trunk": {
    "triangles": 70,
    "collision": "none",
    "round_rail": false,
@@ -4070,13 +4063,30 @@
     "bark"
    ]
   },
-  "ENV_FarTree_078_Crown": {
+  "ENV_FarTree_077_Crown": {
    "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
     "bark",
     "spruce_branch"
+   ]
+  },
+  "ENV_FarTree_078_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_FarTree_078_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_079_Trunk": {
@@ -4097,57 +4107,23 @@
    ]
   },
   "ENV_FarTree_080_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_080_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_081_Trunk": {
-   "triangles": 144,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch"
-   ]
-  },
-  "ENV_FarTree_081_Crown": {
-   "triangles": 402,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch",
-    "leaves_birch"
-   ]
-  },
-  "ENV_FarTree_082_Trunk": {
-   "triangles": 144,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch"
-   ]
-  },
-  "ENV_FarTree_082_Crown": {
-   "triangles": 402,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch",
-    "leaves_birch"
-   ]
-  },
-  "ENV_FarTree_083_Trunk": {
    "triangles": 70,
    "collision": "none",
    "round_rail": false,
@@ -4155,13 +4131,47 @@
     "bark"
    ]
   },
-  "ENV_FarTree_083_Crown": {
+  "ENV_FarTree_081_Crown": {
    "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
     "bark",
     "spruce_branch"
+   ]
+  },
+  "ENV_FarTree_082_Trunk": {
+   "triangles": 70,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark"
+   ]
+  },
+  "ENV_FarTree_082_Crown": {
+   "triangles": 240,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark",
+    "spruce_branch"
+   ]
+  },
+  "ENV_FarTree_083_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_FarTree_083_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_084_Trunk": {
@@ -4182,20 +4192,20 @@
    ]
   },
   "ENV_FarTree_085_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_085_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_086_Trunk": {
@@ -4250,23 +4260,6 @@
    ]
   },
   "ENV_FarTree_089_Trunk": {
-   "triangles": 70,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark"
-   ]
-  },
-  "ENV_FarTree_089_Crown": {
-   "triangles": 240,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark",
-    "spruce_branch"
-   ]
-  },
-  "ENV_FarTree_090_Trunk": {
    "triangles": 144,
    "collision": "none",
    "round_rail": false,
@@ -4274,7 +4267,7 @@
     "bark_birch"
    ]
   },
-  "ENV_FarTree_090_Crown": {
+  "ENV_FarTree_089_Crown": {
    "triangles": 402,
    "collision": "none",
    "round_rail": false,
@@ -4283,7 +4276,7 @@
     "leaves_birch"
    ]
   },
-  "ENV_FarTree_091_Trunk": {
+  "ENV_FarTree_090_Trunk": {
    "triangles": 70,
    "collision": "none",
    "round_rail": false,
@@ -4291,13 +4284,30 @@
     "bark"
    ]
   },
-  "ENV_FarTree_091_Crown": {
+  "ENV_FarTree_090_Crown": {
    "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
     "bark",
     "spruce_branch"
+   ]
+  },
+  "ENV_FarTree_091_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_FarTree_091_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_092_Trunk": {
@@ -4420,20 +4430,20 @@
    ]
   },
   "ENV_FarTree_099_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_099_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_100_Trunk": {
@@ -4454,23 +4464,6 @@
    ]
   },
   "ENV_FarTree_101_Trunk": {
-   "triangles": 70,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark"
-   ]
-  },
-  "ENV_FarTree_101_Crown": {
-   "triangles": 240,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark",
-    "spruce_branch"
-   ]
-  },
-  "ENV_FarTree_102_Trunk": {
    "triangles": 144,
    "collision": "none",
    "round_rail": false,
@@ -4478,13 +4471,30 @@
     "bark_birch"
    ]
   },
-  "ENV_FarTree_102_Crown": {
+  "ENV_FarTree_101_Crown": {
    "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
     "bark_birch",
     "leaves_birch"
+   ]
+  },
+  "ENV_FarTree_102_Trunk": {
+   "triangles": 70,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark"
+   ]
+  },
+  "ENV_FarTree_102_Crown": {
+   "triangles": 240,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_103_Trunk": {
@@ -4539,37 +4549,37 @@
    ]
   },
   "ENV_FarTree_106_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_106_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_107_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_107_Crown": {
-   "triangles": 240,
+   "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark",
-    "spruce_branch"
+    "bark_birch",
+    "leaves_birch"
    ]
   },
   "ENV_FarTree_108_Trunk": {
@@ -4590,20 +4600,20 @@
    ]
   },
   "ENV_FarTree_109_Trunk": {
-   "triangles": 144,
+   "triangles": 70,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch"
+    "bark"
    ]
   },
   "ENV_FarTree_109_Crown": {
-   "triangles": 402,
+   "triangles": 240,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark_birch",
-    "leaves_birch"
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_110_Trunk": {
@@ -4624,31 +4634,14 @@
    ]
   },
   "ENV_FarTree_111_Trunk": {
-   "triangles": 70,
+   "triangles": 144,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "bark"
+    "bark_birch"
    ]
   },
   "ENV_FarTree_111_Crown": {
-   "triangles": 240,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark",
-    "spruce_branch"
-   ]
-  },
-  "ENV_FarTree_112_Trunk": {
-   "triangles": 144,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark_birch"
-   ]
-  },
-  "ENV_FarTree_112_Crown": {
    "triangles": 402,
    "collision": "none",
    "round_rail": false,
@@ -4657,7 +4650,7 @@
     "leaves_birch"
    ]
   },
-  "ENV_FarTree_113_Trunk": {
+  "ENV_FarTree_112_Trunk": {
    "triangles": 70,
    "collision": "none",
    "round_rail": false,
@@ -4665,7 +4658,7 @@
     "bark"
    ]
   },
-  "ENV_FarTree_113_Crown": {
+  "ENV_FarTree_112_Crown": {
    "triangles": 240,
    "collision": "none",
    "round_rail": false,
@@ -4674,7 +4667,7 @@
     "spruce_branch"
    ]
   },
-  "ENV_FarTree_114_Trunk": {
+  "ENV_FarTree_113_Trunk": {
    "triangles": 144,
    "collision": "none",
    "round_rail": false,
@@ -4682,13 +4675,30 @@
     "bark_birch"
    ]
   },
-  "ENV_FarTree_114_Crown": {
+  "ENV_FarTree_113_Crown": {
    "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
     "bark_birch",
     "leaves_birch"
+   ]
+  },
+  "ENV_FarTree_114_Trunk": {
+   "triangles": 70,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark"
+   ]
+  },
+  "ENV_FarTree_114_Crown": {
+   "triangles": 240,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_115_Trunk": {
@@ -4726,23 +4736,6 @@
    ]
   },
   "ENV_FarTree_117_Trunk": {
-   "triangles": 70,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark"
-   ]
-  },
-  "ENV_FarTree_117_Crown": {
-   "triangles": 240,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "bark",
-    "spruce_branch"
-   ]
-  },
-  "ENV_FarTree_118_Trunk": {
    "triangles": 144,
    "collision": "none",
    "round_rail": false,
@@ -4750,13 +4743,30 @@
     "bark_birch"
    ]
   },
-  "ENV_FarTree_118_Crown": {
+  "ENV_FarTree_117_Crown": {
    "triangles": 402,
    "collision": "none",
    "round_rail": false,
    "materials": [
     "bark_birch",
     "leaves_birch"
+   ]
+  },
+  "ENV_FarTree_118_Trunk": {
+   "triangles": 70,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark"
+   ]
+  },
+  "ENV_FarTree_118_Crown": {
+   "triangles": 240,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark",
+    "spruce_branch"
    ]
   },
   "ENV_FarTree_119_Trunk": {
@@ -4776,6 +4786,375 @@
     "leaves_birch"
    ]
   },
+  "ENV_StreetTree_00_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_00_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_01_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_01_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_02_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_02_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_03_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_03_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_04_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_04_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_05_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_05_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_06_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_06_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_07_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_07_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_08_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_08_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_09_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_09_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_10_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_10_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_11_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_11_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_12_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_12_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_13_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_13_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_14_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_14_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_15_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_15_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_StreetTree_16_Trunk": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch"
+   ]
+  },
+  "ENV_StreetTree_16_Crown": {
+   "triangles": 402,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "bark_birch",
+    "leaves_birch"
+   ]
+  },
+  "ENV_Park_Fence": {
+   "triangles": 144,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "far_fence"
+   ]
+  },
+  "ENV_Hedge": {
+   "triangles": 1440,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "hedge"
+   ]
+  },
+  "ENV_House9_A": {
+   "triangles": 8,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "house9"
+   ]
+  },
+  "ENV_House9_A_Roof": {
+   "triangles": 2,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "roof"
+   ]
+  },
+  "ENV_House9_B": {
+   "triangles": 8,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "house9"
+   ]
+  },
+  "ENV_House9_B_Roof": {
+   "triangles": 2,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "roof"
+   ]
+  },
+  "ENV_House5_R": {
+   "triangles": 8,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "house5"
+   ]
+  },
+  "ENV_House5_R_Roof": {
+   "triangles": 6,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "roof"
+   ]
+  },
+  "ENV_House5_L": {
+   "triangles": 8,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "house5"
+   ]
+  },
+  "ENV_House5_L_Roof": {
+   "triangles": 6,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "roof"
+   ]
+  },
   "Bounds_Collision": {
    "triangles": 48,
    "collision": "convex_parts",
@@ -4785,8 +5164,8 @@
    ]
   }
  },
- "ground_vertical_split_edges": 19,
- "ground_vertices_welded": 15621,
+ "ground_vertical_split_edges": 24,
+ "ground_vertices_welded": 16325,
  "ground_open_edges_inside": 0,
  "ground_edges_shared_by_more_than_two": 0,
  "spawn": [
@@ -4944,6 +5323,16 @@
    ],
    "bytes": 1950312
   },
+  "qa16_far_fence.png": {
+   "path": "//textures/qa16_far_fence.png",
+   "relative": true,
+   "exists": true,
+   "size": [
+    512,
+    512
+   ],
+   "bytes": 3690
+  },
   "qa16_grass.jpg": {
    "path": "//textures/qa16_grass.jpg",
    "relative": true,
@@ -4953,6 +5342,36 @@
     1024
    ],
    "bytes": 300680
+  },
+  "qa16_hedge.jpg": {
+   "path": "//textures/qa16_hedge.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    512,
+    512
+   ],
+   "bytes": 106790
+  },
+  "qa16_house5.jpg": {
+   "path": "//textures/qa16_house5.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    1024,
+    512
+   ],
+   "bytes": 128646
+  },
+  "qa16_house9.jpg": {
+   "path": "//textures/qa16_house9.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "bytes": 222275
   },
   "qa16_joint.jpg": {
    "path": "//textures/qa16_joint.jpg",
@@ -5094,6 +5513,16 @@
    ],
    "bytes": 17184
   },
+  "qa16_road.jpg": {
+   "path": "//textures/qa16_road.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    512,
+    512
+   ],
+   "bytes": 58083
+  },
   "qa16_wood.jpg": {
    "path": "//textures/qa16_wood.jpg",
    "relative": true,
@@ -5195,8 +5624,8 @@
    "bytes": 22021
   }
  },
- "texture_bytes": 18468652,
- "materials": 38,
+ "texture_bytes": 18988136,
+ "materials": 44,
  "round_rails": [
   "L_Coping_Grind",
   "Q1_Coping_Grind",

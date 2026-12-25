@@ -3839,7 +3839,18 @@
    900,
    502
   ],
-  "auto": "position found by matching with the solved frames; no traced lines"
+  "cam": [
+   13.92,
+   27.13,
+   8.57
+  ],
+  "target": [
+   -6,
+   17,
+   0
+  ],
+  "f": 665,
+  "solved": "position from the edges and markings of the court, the wall F1 and its corner"
  },
  "v2_081": {
   "file": "foto_druga/v2_081.jpg",
@@ -4074,5 +4085,94 @@
    476
   ],
   "auto": "position found by matching with the solved frames; no traced lines"
+ },
+ "fk_20": {
+  "file": "fk_ramps_sajt/fk_sajt_20.jpg",
+  "size": [
+   1280,
+   853
+  ],
+  "auto": "joint solution of fk_sajt_18, 20, 21 and 23 with the points of the euro gap, plumb lamp masts and the lip of Q3"
+ },
+ "fk_23": {
+  "file": "fk_ramps_sajt/fk_sajt_23.jpg",
+  "size": [
+   1280,
+   853
+  ],
+  "auto": "joint solution of fk_sajt_18, 20, 21 and 23 with the points of the euro gap, plumb lamp masts and the lip of Q3"
+ },
+ "fk_21": {
+  "file": "fk_ramps_sajt/fk_sajt_21.jpg",
+  "size": [
+   1280,
+   853
+  ],
+  "auto": "joint solution of fk_sajt_18, 20, 21 and 23 with the points of the euro gap, plumb lamp masts and the lip of Q3"
+ },
+ "fk_18": {
+  "file": "fk_ramps_sajt/fk_sajt_18.jpg",
+  "size": [
+   1280,
+   853
+  ],
+  "auto": "joint solution of fk_sajt_18, 20, 21 and 23 with the points of the euro gap, plumb lamp masts and the lip of Q3"
+ },
+ "v2_123": {
+  "file": "foto_druga/v2_123.jpg",
+  "size": [
+   900,
+   502
+  ],
+  "cam": [
+   26.0,
+   32.08,
+   15.14
+  ],
+  "target": [
+   -1,
+   3,
+   0
+  ],
+  "f": 680,
+  "solved": "position from the edges and markings of the court, the wall F1 and its corner"
+ },
+ "v2_168": {
+  "file": "foto_druga/v2_168.jpg",
+  "size": [
+   900,
+   502
+  ],
+  "cam": [
+   32.11,
+   9.62,
+   11.4
+  ],
+  "target": [
+   3,
+   -1,
+   0
+  ],
+  "f": 680,
+  "solved": "position from the edges and markings of the court, the wall F1 and its corner"
+ },
+ "v2_207": {
+  "file": "foto_druga/v2_207.jpg",
+  "size": [
+   900,
+   502
+  ],
+  "cam": [
+   16.6,
+   2.35,
+   7.95
+  ],
+  "target": [
+   9,
+   -1,
+   0
+  ],
+  "f": 680,
+  "solved": "straight down on the figure K4; position from the edges and markings of the court"
  }
 }

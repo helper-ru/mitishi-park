@@ -91,7 +91,8 @@ def concrete():
 
 
 def court():
-    """Blue-grey court 20.24 x 16.62 m: FIBA 3x3 half court 15 x 11 m, lines 5 cm (v2_123, v2_144, v2_168)."""
+    """Blue-grey court 20.24 x 16.62 m, half court marking 15.1 x 11.5 m, lines 5 cm (five frames solved together: v2_123, v2_126,
+    v2_168, v2_045, v2_144)."""
     LB, LD, OFF = 20.237, 16.625 + 0.9, 0.9                                # OFF: strip between the marked edge and the wall
     s = 4096 / LB
     W, H = 4096, int(LD * s)
@@ -103,7 +104,7 @@ def court():
     rgb = base * (1 + 0.030 * low + 0.020 * mid + 0.022 * hi - 0.10 * sc)[..., None] + dust[..., None] * np.array([5, 5, 4])
     im = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(im)
-    bl, x0, x1 = 2.18 + OFF, LB / 2 - 7.5, LB / 2 + 7.5                          # v = 0 at the wall
+    bl, x0, x1 = 2.08 + OFF, LB / 2 - 7.55, LB / 2 + 7.55                          # v = 0 at the wall
     X = lambda x: x * s
     Y = lambda y: H - y * s
     lw = 0.05 * s
@@ -121,7 +122,7 @@ def court():
         for a, b in zip(P[:-1], P[1:]):
             seg(a, b)
     cx = LB / 2
-    seg((x0, bl), (x1, bl)); seg((x0, bl + 11), (x1, bl + 11)); seg((x0, bl), (x0, bl + 11)); seg((x1, bl), (x1, bl + 11))
+    seg((x0, bl), (x1, bl)); seg((x0, bl + 11.5), (x1, bl + 11.5)); seg((x0, bl), (x0, bl + 11.5)); seg((x1, bl), (x1, bl + 11.5))
     ry = bl + 1.575
     seg((cx - 2.45, bl), (cx - 2.45, bl + 5.8)); seg((cx + 2.45, bl), (cx + 2.45, bl + 5.8)); seg((cx - 2.45, bl + 5.8), (cx + 2.45, bl + 5.8))
     arc((cx, bl + 5.8), 1.8, 0, 180)
@@ -259,6 +260,85 @@ def pavers():
                 save(dst[:-4] + e + ".jpg", np.asarray(Image.open(f).convert("RGB"), np.float32), 92)
 
 
+def houses():
+    """Fronts of the houses across the street, drawn from the layout seen in fk_sajt_14, 17, 18 and 20: the brick house of nine
+    storeys (left half of the image: the part that stands forward, right half: the part set back) and a five-storey house."""
+    rng = np.random.default_rng(5)
+    W, H = 1024, 1024
+    n = fnoise(1024, 1.0, 2, 300, 81)[..., None]
+    brick = np.array([176, 131, 109], np.float32) + n * 7
+    brick[::4] -= 9
+    im = Image.fromarray(np.clip(brick, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    top, st = 78, 100                                            # attic, storey of 2.65 m
+    glass = [(92, 104, 118), (120, 130, 140), (70, 78, 90), (150, 156, 160)]
+    skin = [(196, 196, 192), (206, 202, 190), (176, 184, 190), (150, 168, 140), (188, 180, 168), (214, 214, 212), (170, 134, 114)]
+
+    def window(x, y, w, h):
+        d.rectangle((x - 3, y - 3, x + w + 3, y + h + 3), fill=(214, 212, 206))
+        d.rectangle((x, y, x + w, y + h), fill=glass[rng.integers(0, 3)])
+        d.line((x + w * 0.55, y, x + w * 0.55, y + h), fill=(214, 212, 206), width=3)
+
+    def loggia(x, y, w):
+        s = skin[rng.choice(len(skin), p=[.24, .18, .16, .10, .10, .14, .08])]
+        d.rectangle((x, y, x + w, y + st - 6), fill=tuple(int(c * .8) for c in s))
+        d.rectangle((x, y + st - 46, x + w, y + st - 8), fill=s)
+        d.rectangle((x, y + st - 8, x + w, y + st - 2), fill=(120, 112, 104))
+        k = int(rng.integers(3, 6))
+        g = glass[rng.integers(0, 4)]
+        for i in range(k):
+            d.rectangle((x + 4 + i * (w - 6) / k, y + 8, x + (i + 1) * (w - 6) / k, y + st - 50), fill=g)
+
+    for x0, wins, logs in ((0, (28,), ((92, 112), (212, 120))), (512, (26, 64), ((120, 118), (246, 122)))):
+        for f in range(9):
+            y = top + f * st
+            for x in wins:
+                window(x0 + x, y + 26, 24, 40)
+            for x, w in logs:
+                if f == 8:                                       # ground floor: plain windows
+                    window(x0 + x + 12, y + 24, 34, 44)
+                    window(x0 + x + w - 50, y + 24, 34, 44)
+                else:
+                    loggia(x0 + x, y + 2, w)
+        for x in (150, 330, 440):
+            d.ellipse((x0 + x, 36, x0 + x + 9, 45), fill=(60, 44, 38))
+        d.rectangle((x0, 0, x0 + 512, 9), fill=(120, 104, 96))
+    d.rectangle((0, 980, W, H), fill=(128, 122, 116))
+    d.rectangle((505, 0, 512, H), fill=(120, 78, 60))
+    save("qa16_house9.jpg", np.asarray(im.filter(ImageFilter.GaussianBlur(0.7)), np.float32) + n * 3)
+    n = fnoise(1024, 1.0, 2, 300, 83, m=512)[..., None]
+    im = Image.fromarray(np.clip(np.array([204, 188, 162], np.float32) + n * 6, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    for f in range(5):
+        for i in range(12):
+            window(22 + i * 85, 62 + f * 88, 40, 50)
+    d.rectangle((0, 0, 1024, 14), fill=(150, 138, 124))
+    d.rectangle((0, 492, 1024, 512), fill=(138, 130, 122))
+    save("qa16_house5.jpg", np.asarray(im.filter(ImageFilter.GaussianBlur(0.6)), np.float32) + n * 3)
+
+
+def street():
+    """Asphalt of the street, the hedge and one section of the park fence, 3.0 x 2.2 m (fk_sajt_14, 18 and 20)."""
+    n, m = fnoise(512, 0.6, 2, 250, 91)[..., None], fnoise(512, 1.6, 1, 12, 92)[..., None]
+    save("qa16_road.jpg", np.array([112, 112, 113], np.float32) + n * 6 + m * 5)
+    n, m = fnoise(512, 0.4, 10, 200, 93)[..., None], fnoise(512, 1.2, 1, 40, 94)[..., None]
+    save("qa16_hedge.jpg", np.array([58, 70, 40], np.float32) + n * np.array([15, 17, 10]) + m * np.array([7, 9, 5]))
+    k = 4
+    im = Image.new("RGBA", (512 * k, 512 * k), (26, 27, 29, 0))
+    d = ImageDraw.Draw(im)
+    bar = (26, 27, 29, 255)
+    px, pz = 512 * k / 3.0, 512 * k / 2.2
+    for i in range(24):
+        x = (i + 0.5) * 0.125 * px
+        d.rectangle((x - 0.013 * px, 0.06 * pz, x + 0.013 * px, 512 * k), fill=bar)
+    for z in (0.20, 1.92):
+        d.rectangle((0, z * pz - 0.025 * pz, 512 * k, z * pz + 0.025 * pz), fill=bar)
+    d.rectangle((0, 0, 0.045 * px, 512 * k), fill=bar)
+    d.rectangle((512 * k - 0.045 * px, 0, 512 * k, 512 * k), fill=bar)
+    im.resize((512, 512), Image.LANCZOS).save(OUT / "qa16_far_fence.png", optimize=True)
+    print("qa16_far_fence.png")
+
+
 def placeholder():
     n = fnoise(1024, 1.0, 1, 200, 61)
     for nm, sz in (("qa16_mural_F1.jpg", (8192, 512)), ("qa16_mural_bowl.jpg", (1024, 1024))):
@@ -266,7 +346,7 @@ def placeholder():
             Image.fromarray(np.stack([(158 + 4 * n).clip(0, 255).astype(np.uint8)] * 3, -1)).resize(sz).save(OUT / nm, quality=85)
 
 
-ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "placeholder": placeholder}
+ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "houses": houses, "street": street, "placeholder": placeholder}
 if __name__ == "__main__":
     for k in (sys.argv[1:] or ALL):
         ALL[k]()

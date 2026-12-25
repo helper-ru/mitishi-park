@@ -25,7 +25,7 @@ from shapely.ops import polygonize, unary_union
 HERE = Path(__file__).resolve().parent
 COURT_TO_WALL = 0.9
 EAST_EDGE = 47.45                 # x of the concrete edge along the east path
-CURB = 0.34                       # width of the light border of the paths
+CURB = 0.37                       # width of the light border of the paths
 M = json.loads((HERE / "measure.json").read_text(encoding="utf-8"))
 R = 3.0                                     # radius of the transitions, m
 
@@ -99,10 +99,13 @@ class Lip:
         return self.p[:, :2]
 
 
+RAMP_K = 0.35
+
+
 def tilt(P, z):
-    """The bowl floor drains to the open east side: +12 cm at the funbox, -12 cm at the path (measured, about 1 %)."""
+    """The bowl floor drains to the open east side: +12 cm at the funbox, -9 cm at the path (measured, about 1 %)."""
     X, Y = P[:, 0], P[:, 1]
-    t = np.interp(X, [20, 24, 30, 36, 42, 50], [0.13, 0.095, 0.035, -0.025, -0.08, -0.13])
+    t = np.interp(X, [20, 24, 30, 36, 42, 50], [0.13, 0.095, 0.035, -0.025, -0.065, -0.095])
     k = np.clip((21 - Y) / 6, 0, 1) * np.clip((Y + 1) / 4, 0, 1)
     return z + t * k * k * (3 - 2 * k) * np.clip(1 - z, 0, 1)
 
@@ -184,6 +187,9 @@ def smooth_lips(T):
         if spec["dz"]:
             z = z + np.interp(s, *np.array(spec["dz"], float).T)
         z = np.convolve(np.pad(z, 3, mode="edge"), np.array([1, 2, 3, 4, 3, 2, 1]) / 16.0, mode="valid")
+        if spec.get("zy"):
+            t = np.array(spec["zy"], float)
+            z = np.where(xy[:, 1] <= t[-1, 0], np.interp(xy[:, 1], t[:, 0], t[:, 1]), z)
         Q = np.column_stack([xy, z])
         ix = near(Q, P)
         ix[0], ix[-1] = 0, len(Q) - 1
@@ -320,6 +326,15 @@ class Model:
         zz = np.array([0.45, 0.46, 0.48, 0.50, 0.54, 0.59, 0.63, 0.65, 0.65])
         return np.interp(Y, y0, zz)
 
+    @staticmethod
+    def ramp(Y):
+        """South ramp of the plaza, 0..1: a radius at the foot, then a straight slope up to a sharp break (fk_sajt_18, 20, 23)."""
+        y1, y0 = M["ramp_v"]
+        k = RAMP_K                                       # part of the radius in the length of the ramp
+        t = np.clip((Y - y0) / (y1 - y0), 0, 1)
+        g = 1 / (1 - k / 2)
+        return np.where(t < k, g * t * t / (2 * k), 1 - g * (1 - t))
+
     def z_toe_bank(self, P):
         """West edge of the plaza: a slope 2.5 m wide between M3 and the L radius."""
         xt = self.plaza_x0
@@ -330,8 +345,7 @@ class Model:
         P = np.asarray(P, float)
         X, Y = P[:, 0], P[:, 1]
         base = self.plaza(Y) * np.clip((X - self.plaza_x0) / 2.45, 0, 1)
-        yr0, yr1 = M["ramp_v"]
-        base = base * np.clip((Y - yr1) / (yr0 - yr1), 0, 1)
+        base = base * self.ramp(Y)
         # corner bank C1 under the fence: concave, from its toe up to the measured top edge, with sloped ends
         d, _, _, sd = self.c1toe.near(P)
         a, _, Ht, _ = self.skt.near(P)
@@ -368,21 +382,27 @@ class Model:
         ln = LineString(self.skt.xy)
         q = np.array([ln.interpolate(ln.project(Point(p))).coords[0] for p in P])
         Ht = self.z_ne(q + (np.array([44.0, 24.0]) - q) * 1e-4)
-        return Ht * np.clip(b / np.maximum(a + b, 1e-6), 0, 1)
+        w = np.clip(b / np.maximum(a + b, 1e-6), 0, 1)
+        return Ht * w + tilt(P, np.zeros(len(P))) * (1 - w)                    # flush with the pavers at the foot (fk_sajt_23)
 
     def in_c1(self, P):
         return shapely.contains_xy(self.P_c1, P[:, 0], P[:, 1])
 
     def z_gap_k(self, P):
+        P = np.asarray(P, float)
         g = arr("gap")
         t = np.clip((g[0, 1] - P[:, 1]) / (g[0, 1] - g[2, 1]), 0, 1)
-        z0 = self.plaza(np.full(len(P), g[0, 1]))
-        return z0 + (0.66 - z0) * t
+        z0 = self.z_ne(np.column_stack([P[:, 0], np.full(len(P), g[0, 1])]))
+        return z0 + (g[2, 2] - z0) * t
 
     def z_gap_l(self, P):
+        """Landing: an almost level floor sunk below the plaza; it runs out into the ramp about 1.2 m behind the kicker."""
+        P = np.asarray(P, float)
         g = arr("gap_land")
         t = np.clip((P[:, 1] - g[2, 1]) / (g[0, 1] - g[2, 1]), 0, 1)
-        return tilt(P, np.zeros(len(P))) * (1 - t) + 0.43 * t      # meets the drained floor at the toe
+        a, b = g[2, 2] * (1 - t) + g[0, 2] * t, self.z_ne(P)
+        h = np.clip(0.5 + 0.5 * (b - a) / 0.05, 0, 1)
+        return b * (1 - h) + a * h - 0.05 * h * (1 - h)
 
     # ---- street side ----------------------------------------------------------------------------------------
     def z_street(self, P):
@@ -480,7 +500,7 @@ class Model:
                         (f1[2, 0], y_path - 10)]).buffer(0)
         used = unary_union([self.P_deckW, self.P_deckD, self.P_Ldeck, self.P_ne, self.P_street, self.P_shelf])
         # south of the plaza the floor ends at the path (fk_01, v1_050)
-        hull = hull.difference(shapely.box(EAST_EDGE, -200, 200, skb[-1, 1]))
+        hull = hull.difference(shapely.box(EAST_EDGE, -200, 200, 11.12))
         b = hull.difference(used.buffer(1e-6))
         if isinstance(b, MultiPolygon):
             b = max(b.geoms, key=lambda q: q.area)
@@ -573,20 +593,43 @@ def ground_polys(m):
     big = pp[0]                                     # its inner side only has to reach under the concrete
     big[(big[:, 0] > 47.7) & (big[:, 0] < 48.0) & (big[:, 1] < 3), 0] = 47.2
     paths = unary_union([Polygon(p).buffer(0) for p in pp])
-    lawn = shapely.box(-70, -75, 112, 88)
-    return paths, lawn
+    lawn = shapely.box(-110, -110, 190, 175)
+    walks = unary_union([street_band(73.2, 75.6), street_band(90.5, 93.0)])
+    return paths, lawn, walks, street_band(95.6, 118.2)
+
+
+# the street runs past the park to the north-east; s along it, d from the origin F1 (ground plans of fk_sajt_06, 07, 08 and 09)
+STREET_E, STREET_N = np.array([0.4772, -0.8788]), np.array([0.8788, 0.4772])
+
+
+def street_xy(s, d):
+    return np.multiply.outer(np.asarray(s, float), STREET_E) + np.multiply.outer(np.asarray(d, float), STREET_N)
+
+
+def street_band(d0, d1, s0=-130.0, s1=130.0):
+    return Polygon([street_xy(s0, d0), street_xy(s1, d0), street_xy(s1, d1), street_xy(s0, d1)])
+
+
+def lawn_z(P):
+    """Lawn: follows the edge of the park, then falls 0.4 m towards the street (fk_sajt_18 and 20)."""
+    P = np.asarray(P, float)
+    t = np.clip((P[:, :2] @ STREET_N - 63) / 12, 0, 1)
+    k = np.clip((75 - P[:, 0]) / 15, 0, 1)
+    return tilt(P, np.zeros(len(P))) * k - 0.015 - 0.4 * t * t * (3 - 2 * t)
 
 
 def build(m=None, verbose=True):
     m = m or Model()
     regs = m.regions()
-    paths, lawn = ground_polys(m)
+    paths, lawn, walks, road = ground_polys(m)
     flat = lambda P: np.zeros(len(P))
     vis = paths.difference(unary_union([r[1] for r in regs]))
     inner = vis.buffer(-CURB, join_style="mitre")
     regs += [("pathb", vis.difference(inner), lambda P: tilt(P, np.zeros(len(P))), "path_border"),
              ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
-             ("lawn", lawn, lambda P: tilt(P, np.zeros(len(P))) - 0.015, "grass")]
+             ("walk", walks, lawn_z, "path_border"),
+             ("road", road, lambda P: lawn_z(P) - 0.12, "road"),
+             ("lawn", lawn, lawn_z, "grass")]
     used = None
     polys = []
     for name, pg, fn, mat in regs:
@@ -600,7 +643,8 @@ def build(m=None, verbose=True):
     x0 = m.plaza_x0
     lout = m.lipLo.xy
     inner = {
-        "ne": [LineString([(x0 + 2.45, 60), (x0 + 2.45, 20)]), LineString([(30, yr0), (60, yr0)]), LineString([(30, yr1), (60, yr1)]),
+        "ne": [LineString([(x0 + 2.45, 60), (x0 + 2.45, 20)]), LineString([(30, yr0), (60, yr0)]),
+               *[LineString([(30, yr1 + (yr0 - yr1) * RAMP_K * t), (60, yr1 + (yr0 - yr1) * RAMP_K * t)]) for t in (0, 0.3, 0.6, 1)],
                LineString(m.c1toe.xy), LineString(m.skt.xy), LineString([lout[0], lout[0] + [0, 0.98]]),
                LineString(shapely.offset_curve(LineString(lout[:10]), -0.60).coords) if False else LineString(lout[:m.ix["L_out"][9] + 1])],
         "bowl": [LineString([(x0, 60), (x0, 20)])],
@@ -633,7 +677,7 @@ def build(m=None, verbose=True):
             pts.append((float(p[0]), float(p[1])))
         return idx[k]
 
-    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb")])
+    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb", "walk", "road")])
     corebuf = core.buffer(0.3)
     parts = [np.array(g.coords) for g in (net.geoms if hasattr(net, "geoms") else [net]) if g.length >= 1e-3]
     nodes = np.unique(np.vstack(parts), axis=0)

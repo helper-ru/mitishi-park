@@ -39,13 +39,17 @@ def wall_uv(s, z):
 
 SRC = [  # frame, s range of full weight, excluded polygons
     ("thumb", (-2, 14.6), [[[892, 0], [955, 0], [955, 480], [880, 480]]]),
-    ("v2_000", (23.6, 33.6), [[[252, 0], [294, 0], [294, 502], [252, 502]]]),
+    ("v2_000", (23.6, 33.6), [[[267, 0], [289, 0], [294, 502], [271, 502]]]),
     ("v2_144", (14.6, 32), [[[502, 0], [536, 0], [522, 258], [506, 258]], [[118, 215], [148, 215], [152, 350], [126, 352]],
                             [[22, 372], [60, 362], [102, 366], [106, 392], [96, 384], [60, 372], [32, 384], [30, 404], [22, 398]]]),
     ("v2_015", (39.0, 46.7), []),
     ("t009", (32.5, 38.4), []),
     ("t012", (37.3, 46.0), []),
 ]
+
+
+# behind the lamp post of v2_000 the wall is taken from v2_144, laid onto the neighbouring paint: ds, dz = a + b (s - s0) + c (z - 1.1)
+BEHIND_MAST = {"frame": "v2_144", "s": (26.7, 28.0), "s0": 27.4, "ds": (0.0572, -0.0137, -0.0316), "dz": (-0.0703, 0.0091, 0.0074)}
 
 
 def main(dbg=None):
@@ -76,13 +80,27 @@ def main(dbg=None):
         cv2.rectangle(k, (x0, y0), (x1, y1), 255, -1)
         for p in ban:
             cv2.fillPoly(k, [np.array(p, np.int32)], 0)
-        q, w = v16.proj(cam, X[:, m].reshape(-1, 3))
+        Xm = X[:, m]
+        fix = (s[m] > BEHIND_MAST["s"][0]) & (s[m] < BEHIND_MAST["s"][1]) & (name == BEHIND_MAST["frame"])
+        if fix.any():
+            g = BEHIND_MAST
+            ss, zz = np.meshgrid(s[m][fix], z)
+            u, h = ss - g["s0"], zz - 1.1
+            ds, dz = [k[0] + k[1] * u + k[2] * h for k in (g["ds"], g["dz"])]
+            Xm = Xm.copy()
+            Xm[:, fix] = np.dstack([np.interp(ss + ds, S, f[:, 0]), np.interp(ss + ds, S, f[:, 1]), zz + dz])
+        q, w = v16.proj(cam, Xm.reshape(-1, 3))
         q = np.where((np.isfinite(q).all(axis=1) & (w > 0.2))[:, None], q, -99).reshape(len(z), -1, 2).astype(np.float32)
         c = cv2.remap(big, (q[..., 0] + 0.5) * up - 0.5, (q[..., 1] + 0.5) * up - 0.5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         al = cv2.remap(cv2.GaussianBlur(k, (0, 0), 1.2), q[..., 0], q[..., 1], cv2.INTER_LINEAR, borderValue=0).astype(np.float32) / 255
         al = np.clip(al * 2 - 1, 0, 1) * np.clip(np.minimum(s[m] - a, b - s[m]) / 0.5 + 1, 0, 1)
-        if name == "v2_144":                   # behind the lamp post of v2_000 this frame is too coarse
-            al = al * (1 - ((s[m] > 26.7) & (s[m] < 28.0)))
+        if fix.any():                          # colours of this frame -> colours of the sharp frame around the post
+            both = (wa[:, m] > 0.95) & fix[None, :]
+            c = c.astype(np.float32)
+            for j in range(3):
+                x, y = c[..., j][both], (acc[:, m][..., j] / np.maximum(wa[:, m], 1e-3))[both]
+                c[:, fix, j] = (c[:, fix, j] - x.mean()) * y.std() / max(x.std(), 1) + y.mean()
+            c = np.clip(c, 0, 255)
         t = al * (1 - wa[:, m])
         acc[:, m] += c.astype(np.float32) * t[..., None]
         wa[:, m] += t

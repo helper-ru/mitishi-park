@@ -2,11 +2,14 @@
 
 The pipe was tracked with sub-pixel accuracy in the unrolled 2021 aerial photos (fk_01 from above for the plan, fk_02 and
 fk_03 for the heights) and straight lines with bends were fitted to the track: residual 1-3 cm. Writes "lips" into
-measure.json: v = corners x, y, bend radius (0 = mitre); dz = corrections of the traced heights along the lip, metres."""
+measure.json: v = corners x, y, bend radius (0 = mitre); dz = corrections of the traced heights along the lip, metres;
+zy = exact heights by y where a pipe is straight between sharp breaks."""
 import json
 from pathlib import Path
 
 F = Path(__file__).resolve().parents[1] / "measure.json"
+# top of the L wall by y: a straight fall from a sharp break to the south end (fk_sajt_18, 20, 21 and 23)
+L_TOP = [[11.78, .62], [16.88, 1.52], [19.24, 1.58]]
 LIPS = {
     # pocket: from the end of the roll-in to the end of the spine
     "W": {"keys": ["Q2", "S1"], "v": [[7.85, 19.74, 0], [14.70, 13.05, 2.95], [20.47, 18.94, 2.4], [20.49, 25.24, 0]],
@@ -20,9 +23,9 @@ LIPS = {
     "Q4": {"keys": ["Q4"], "v": [[21.16, 4.92, 0], [20.64, 4.39, 0], [25.45, -0.34, 0], [45.36, -0.30, 4.7], [45.53, -4.97, 0]],
            "dz": []},
     "L": {"keys": ["L"], "v": [[31.57, 27.68, 0], [31.60, 26.90, 0], [35.62, 26.90, 3.9], [38.82, 23.56, 3.5], [38.80, 18.6, 0],
-                               [38.90, 11.78, 0]], "dz": []},
-    "Lo": {"keys": ["L_out"], "v": [[31.57, 27.68, 0], [35.72, 27.67, 0], [39.33, 24.67, .8], [39.40, 19.0, 0], [39.56, 11.78, 0]],
-           "dz": []},
+                               [38.825, 16.88, 0], [38.90, 11.78, 0]], "dz": [], "zy": L_TOP},
+    "Lo": {"keys": ["L_out"], "v": [[31.57, 27.68, 0], [35.72, 27.67, 0], [39.33, 24.67, .8], [39.40, 19.0, 0], [39.447, 16.88, 0],
+                                   [39.56, 11.78, 0]], "dz": [], "zy": L_TOP},
 }
 if __name__ == "__main__":
     M = json.loads(F.read_text(encoding="utf-8"))

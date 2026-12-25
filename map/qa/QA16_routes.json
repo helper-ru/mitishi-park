@@ -114,9 +114,9 @@
    "length_m": 14.0,
    "z": [
     -0.089,
-    0.659
+    0.64
    ],
-   "max_slope_deg": 78.3,
+   "max_slope_deg": 81.7,
    "steps": [],
    "obstacles": {}
   },
@@ -128,7 +128,7 @@
     -0.073,
     0.582
    ],
-   "max_slope_deg": 14.2,
+   "max_slope_deg": 15.2,
    "steps": [],
    "obstacles": {}
   },
@@ -140,7 +140,7 @@
     -0.104,
     0.582
    ],
-   "max_slope_deg": 14.6,
+   "max_slope_deg": 15.1,
    "steps": [],
    "obstacles": {}
   },
@@ -339,7 +339,7 @@
    "length_m": 20.96,
    "axis_to_pipe_max": 0.0294,
    "axis_above_ground": [
-    -0.023,
+    -0.021,
     -0.011
    ],
    "over_it": {}
@@ -409,11 +409,11 @@
    }
   },
   "Line_R3_Grind": {
-   "length_m": 4.93,
+   "length_m": 4.29,
    "axis_to_pipe_max": 0.0235,
    "axis_above_ground": [
     0.0,
-    0.266
+    0.276
    ],
    "over_it": {}
   },
