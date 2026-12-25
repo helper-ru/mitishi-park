@@ -1,5 +1,9 @@
 # Ведомость фигур и источники
 
+> Таблица ниже относится к старой базовой сцене по чертежам. Для QA16 источники такие: форма и размеры — десять
+> аэрофотографий 2021 года (`foto_parka/dron`, `foto_parka/fk_ramps_sajt`), росписи, цвета и детали — кадры друга
+> (`foto_parka/foto_druga`, список в [generator16/frames16.json](generator16/frames16.json)).
+
 Координаты XY взяты из [XY.csv](../drawings/current/XY.csv), профили — из
 [Profiles.csv](../drawings/current/Profiles.csv), виды K1–K4 — из [Details.csv](../drawings/current/Details.csv).
 Высоты и размеры с основаниями собраны в [parameters.json](parameters.json). Кадры нумеруются по
@@ -72,6 +76,10 @@
 |---|---|
 | [Dingo-Shenanigans/docs](https://github.com/Dingo-Shenanigans/docs) (коммит 3fecf9c): `studio/command-line.mdx`, `studio/maps.mdx`, `studio/blender-addon.mdx` | Команды `reskate_cli`: `compile-map`, `new-project`, `import`, `check`, `build --package/--install`, `verify-mod`, `inspect-mod`, `last-install`, `undo-install`. ID карты до 30 символов `[a-z0-9_]`. Одна карта на мод. Выбор в игре ReSkate → MAP → CUSTOM MAPS |
 | [devbyloki/studio-plus](https://github.com/devbyloki/studio-plus) (995c8b0), `blender/studio_map_import.py` 2.12.0, `blender/sk8_map_export.py` 2.20.0, `collision_surface_catalog.json` | Имена свойств: `spawn`, `TravelPoint*`, `sk8_object.collision_mode`, `round_rail`, `sk8_material.collision_material` и `invisible`, `sk8_guide`. Коды поверхностей: Concrete 96, Asphalt 160, Metal 352, Grass 608, Metal Rail 2976, Wood Thick Smooth 4000. Прочитано статически, код не запускался |
+| Видео парка [t.me/park_mytishchi/10745](https://t.me/park_mytishchi/10745), 13.05.2026 | Стена корта 2026 года от угла до 32 м: контуры двух картин, цвета, положение K4 у угла корта. По первому кадру рассчитана камера |
+| Видео [t.me/park_mytishchi/11604](https://t.me/park_mytishchi/11604), 25.08.2026 | Верх R1 вытерт, теги на L, аттракцион с шарами за кортом |
+| [regions.ru, роспись стены](https://regions.ru/mytischi/kultura/beton-ozhil-kak-tri-hudozhnika-raspisali-skejt-ploschadku-v-parke-mira), [regions.ru, жостовские цветы](https://regions.ru/mytischi/kultura/park-mira-v-mytischah-ukrasilo-novoe-graffiti-v-stile-zhostovskoj-rospisi) | Роспись за навесом, форма навеса и лавки |
+| [radiomyt.ru, «КАРДО»](https://radiomyt.ru/archives/98734), 30.08.2026 | Чаша 2026 года: рисунок на Q2, стёртые росписи, теги |
 | Сайт FK-Ramps (кадры в `foto_parka/fk_ramps_sajt`) | Вид парка на открытии: материалы, жёлтые уголки, чёрные грани, оранжевые трубы. Граффити тогда ещё не было |
 | `foto_parka/foto_druga`, `foto_parka/dron` | Кадры с видео райдеров и дрона более позднего срока: граффити на F1 и на спайне, привязка XY по дрону 000 |
 
@@ -79,6 +87,9 @@
 | [SenjuWoo/ReSkate-Forge](https://github.com/SenjuWoo/ReSkate-Forge) (7700939) `docs/RELEASE.md`, `reskateforge/validate.py` (прочитано статически) | Иконка мода — `icon.png` 256 × 256 в корне пакета |
 
 ## Права на материалы в моде
+
+**Росписи 2026 года (QA17).** Снимков друга с этими росписями нет, поэтому рисунок сделан заново своими фигурами и цветами.
+Кадры прессы и видео парка в репозиторий и в мод не входят, выше на них только ссылки.
 
 Ресурсы игры в мод не входят. Почти все текстуры процедурные (`generator/textures.py`), иконка —
 рендер собственной сцены, муралы на ней заменены бетоном.

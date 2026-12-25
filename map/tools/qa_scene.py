@@ -34,8 +34,19 @@ def mesh_arrays(ob):
     return co, tri, mi
 
 
+def sk8_props(ob):
+    """Add-on settings: Blender 5 keeps them in the system properties, older scenes in custom ones."""
+    try:
+        g = ob.bl_system_properties_get()
+        if g is not None and "sk8_object" in g:
+            return g["sk8_object"].to_dict()
+    except (AttributeError, TypeError):
+        pass
+    return ob.get("sk8_object")
+
+
 def mode_of(ob):
-    d = ob.get("sk8_object")
+    d = sk8_props(ob)
     if d is not None and "collision_mode" in d:
         return ("triangle_mesh", "convex_parts", "hull", "none", "water")[int(d["collision_mode"])]
     return ob.get("sk8_collision_mode", "triangle_mesh")
@@ -92,7 +103,7 @@ def main(blend):
         if opposed:
             rep["errors"].append(f"{ob.name}: {opposed} corner normals face through their own triangle")
         per_obj[ob.name] = {"triangles": n, "collision": mode,
-                            "round_rail": bool((ob.get("sk8_object") or {}).get("round_rail", 0)),
+                            "round_rail": bool((sk8_props(ob) or {}).get("round_rail", 0)),
                             "materials": [m.name for m in ob.data.materials if m]}
         if ob.name.endswith("_Ground"):
             nz = cr[:, 2] / np.maximum(2 * area, 1e-12)
@@ -142,6 +153,11 @@ def main(blend):
                     best, best_area = r, area
             border = comp == best
         inner = open_e[~border]
+        # vertical wall edges split at different heights on both sides leave no gap: every open edge there is
+        # vertical and stands on the same plan point
+        v = np.linalg.norm(uniq[inner[:, 0], :2] - uniq[inner[:, 1], :2], axis=1) < 1e-4 if len(inner) else np.zeros(0, bool)
+        rep["ground_vertical_split_edges"] = int(v.sum())
+        inner = inner[~v]
         rep["ground_vertices_welded"] = int(len(uniq))
         rep["ground_open_edges_inside"] = int(len(inner))
         rep["ground_edges_shared_by_more_than_two"] = int(len(over))

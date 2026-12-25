@@ -61,8 +61,19 @@ def bvh_of(objs):
     return BVHTree.FromPolygons(verts, polys, all_triangles=False) if polys else None
 
 
+def sk8_props(ob):
+    """Add-on settings: Blender 5 keeps them in the system properties, older scenes in custom ones."""
+    try:
+        g = ob.bl_system_properties_get()
+        if g is not None and "sk8_object" in g:
+            return g["sk8_object"].to_dict()
+    except (AttributeError, TypeError):
+        pass
+    return ob.get("sk8_object")
+
+
 def mode_of(ob):
-    d = ob.get("sk8_object")
+    d = sk8_props(ob)
     if d is not None and "collision_mode" in d:
         return ("triangle_mesh", "convex_parts", "hull", "none", "water")[int(d["collision_mode"])]
     return ob.get("sk8_collision_mode", "triangle_mesh")

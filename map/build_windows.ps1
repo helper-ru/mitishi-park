@@ -12,8 +12,9 @@
      <Title>.zip           package of the build (--package), e.g. Mytishchi_CPKiO_Skatepark.zip
      resources.json        external-resource check of the scene (tools\check_resources.py)
      summary.json          versions, steps, checksums and conversion-report findings
-  The full map is built as its own mod "Mytishchi CPKiO Skatepark v2" (map id mytishchi_cpkio_v2), so an
-  earlier installed build (mytishchi_cpkio) is not replaced. Every conversion-report.json is read even when
+  The newest numbered scene map\Mytishchi_QA<n>.blend is built as its own mod "Mytishchi CPKiO QA<n>" (map id
+  mytishchi_cpkio_qa<n>), so earlier installed builds are not replaced. -Base builds the older map\Mytishchi.blend
+  as "Mytishchi CPKiO Skatepark v2" (mytishchi_cpkio_v2). Every conversion-report.json is read even when
   the tools exit with 0: errors, a status other than ok and warnings about missing or failed resources stop
   the build; other warnings are listed in the log and in summary.json.
   Nothing is installed into the game unless -Install is given. An install is undone with
@@ -23,8 +24,9 @@
 .PARAMETER Game     skate. folder (the one with Skate.exe). Searched in usual Steam folders if empty.
 .PARAMETER Blender  blender.exe used by Studio for .blend scenes. Searched if empty.
 .PARAMETER Mini     Build the small chain test scene map\MytishchiMini.blend instead of the full map.
+.PARAMETER Base     Build the older base scene map\Mytishchi.blend instead of the newest numbered one.
 .PARAMETER Install  Install the built mod into <game>\Mods (close skate. first).
-.PARAMETER Regenerate  Rebuild map\Mytishchi.blend from the sources first (needs Python 3.13: py -3.13).
+.PARAMETER Regenerate  Rebuild the scene from the sources first (needs Python 3.13: py -3.13).
 .PARAMETER SkipStage   Skip the stand-alone compile-map step.
 
 .EXAMPLE
@@ -37,6 +39,7 @@ param(
   [string]$Game = "",
   [string]$Blender = "",
   [switch]$Mini,
+  [switch]$Base,
   [switch]$Install,
   [switch]$Regenerate,
   [switch]$SkipStage
@@ -126,10 +129,18 @@ if ($Regenerate) {
   if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) { Run "venv" "py" @("-3.13", "-m", "venv", $venv) | Out-Null }
   $vpy = Join-Path $venv "Scripts\python.exe"
   Run "pip install" $vpy @("-m", "pip", "install", "-r", (Join-Path $MapDir "requirements.txt")) | Out-Null
-  Run "generate scene" $vpy @((Join-Path $MapDir "generator\build_scene.py")) | Out-Null
+  if ($Base) { Run "generate scene" $vpy @((Join-Path $MapDir "generator\build_scene.py")) | Out-Null }
+  else { Run "generate scene" $vpy @((Join-Path $MapDir "generator16\build_scene16.py")) | Out-Null }
   Run "generate mini scene" $vpy @((Join-Path $MapDir "generator\build_mini.py")) | Out-Null
 }
 if ($Mini) { $Scene = Join-Path $MapDir "MytishchiMini.blend"; $MapName = "Mytishchi Mini Test"; $MapId = "mytishchi_mini"; $Title = "Mytishchi Mini Test"; $ModVersion = "1.0.0" }
+elseif (-not $Base) {
+  $newest = Get-ChildItem $MapDir -Filter "Mytishchi_QA*.blend" | Where-Object { $_.Name -match '^Mytishchi_QA([1-9][0-9]*)\.blend$' } |
+            Sort-Object { [int]([regex]::Match($_.Name, '[0-9]+').Value) } | Select-Object -Last 1
+  if (-not $newest) { Fail "нет нумерованной сцены map\Mytishchi_QA*.blend" }
+  $n = [regex]::Match($newest.Name, '[0-9]+').Value
+  $Scene = $newest.FullName; $MapName = "Mytishchi CPKiO QA$n"; $MapId = "mytishchi_cpkio_qa$n"; $Title = "Mytishchi CPKiO QA$n"; $ModVersion = "$n.0.0"
+}
 else       { $Scene = Join-Path $MapDir "Mytishchi.blend";     $MapName = "Mytishchi CPKiO v2";  $MapId = "mytishchi_cpkio_v2"; $Title = "Mytishchi CPKiO Skatepark v2"; $ModVersion = "2.0.0" }
 if (-not (Test-Path $Scene)) { Fail ("нет сцены " + $Scene) }
 $Summary.scene = [ordered]@{ file = $Scene; sha256 = (Get-FileHash $Scene -Algorithm SHA256).Hash; map_name = $MapName; map_id = $MapId; mod_version = $ModVersion }
