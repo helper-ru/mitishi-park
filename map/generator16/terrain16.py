@@ -492,7 +492,7 @@ class Model:
         self.pl_toe[3:5, 1] = ys_
         self.P_pl_toe = Polygon(self.pl_toe).buffer(0)
         self.P_pl_top = Polygon(self.pl_top[:, :2]).buffer(0)
-        self.P_pit = Polygon(arr("pit")[:, :2]).buffer(0.12).buffer(-0.12).buffer(0)
+        self.P_pit = Polygon(chaikin(arr("pit"), 2)).buffer(0.03).buffer(0)      # rounded outline (v2_207)
         # bowl floor: everything between the decks, the path and the plaza
         xe = skb[-1, 0]
         ye = q3e[-1, 1]
@@ -589,7 +589,7 @@ def _resample(L, step):
 
 def ground_polys(m):
     """Paths (pavers) and the lawn around the concrete."""
-    pp = [np.array(p)[:, :2] for p in M["paths"]]
+    pp = [np.array(p)[:, :2] for p in M["paths"][:6]]         # the last two are asphalt and gravel, see build()
     big = pp[0]                                     # its inner side only has to reach under the concrete
     big[(big[:, 0] > 47.7) & (big[:, 0] < 48.0) & (big[:, 1] < 3), 0] = 47.2
     paths = unary_union([Polygon(p).buffer(0) for p in pp])
@@ -610,6 +610,15 @@ def street_band(d0, d1, s0=-130.0, s1=130.0):
     return Polygon([street_xy(s0, d0), street_xy(s1, d0), street_xy(s1, d1), street_xy(s0, d1)])
 
 
+def chaikin(p, n):
+    """Closed polygon with its corners cut n times."""
+    p = np.asarray(p, float)[:, :2]
+    for _ in range(n):
+        q = np.roll(p, -1, axis=0)
+        p = np.stack([0.75 * p + 0.25 * q, 0.25 * p + 0.75 * q], 1).reshape(-1, 2)
+    return p
+
+
 def lawn_z(P):
     """Lawn: follows the edge of the park, then falls 0.4 m towards the street (fk_sajt_18 and 20)."""
     P = np.asarray(P, float)
@@ -627,6 +636,8 @@ def build(m=None, verbose=True):
     inner = vis.buffer(-CURB, join_style="mitre")
     regs += [("pathb", vis.difference(inner), lambda P: tilt(P, np.zeros(len(P))), "path_border"),
              ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
+             ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lambda P: lawn_z(P) + 0.015, "road"),
+             ("gravel", Polygon(chaikin(M["gravel"], 2)).buffer(0), lambda P: lawn_z(P) + 0.015, "gravel"),
              ("walk", walks, lawn_z, "path_border"),
              ("road", road, lambda P: lawn_z(P) - 0.12, "road"),
              ("lawn", lawn, lawn_z, "grass")]
@@ -677,7 +688,7 @@ def build(m=None, verbose=True):
             pts.append((float(p[0]), float(p[1])))
         return idx[k]
 
-    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb", "walk", "road")])
+    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb", "walk", "road", "asph", "gravel")])
     corebuf = core.buffer(0.3)
     parts = [np.array(g.coords) for g in (net.geoms if hasattr(net, "geoms") else [net]) if g.length >= 1e-3]
     nodes = np.unique(np.vstack(parts), axis=0)

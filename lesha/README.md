@@ -6,7 +6,7 @@
 
 ## 1. Скачать карту
 
-**[Mytishchi_Blender.blend](../download/Mytishchi_Blender.blend?raw=true)** — последняя сборка (около 20 МБ,
+**[Mytishchi_Blender.blend](../download/Mytishchi_Blender.blend?raw=true)** — последняя сборка (около 22 МБ,
 Blender 5.3 или новее, все текстуры внутри). Дата сборки и номер версии указаны в
 [download/VERSION.txt](../download/VERSION.txt).
 

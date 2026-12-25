@@ -339,6 +339,52 @@ def street():
     print("qa16_far_fence.png")
 
 
+def corner():
+    """Gravel strip, soil of the planter, spring leaves of the willows, bumper-car pavilion (v2_168, v2_198, v2_207)."""
+    a, b, m = fnoise(1024, 0.25, 40, 500, 101)[..., None], fnoise(1024, 0.3, 40, 500, 102)[..., None], fnoise(1024, 1.3, 1, 14, 103)[..., None]
+    save("qa16_gravel.jpg", np.array([146, 133, 127], np.float32) + a * 15 + b * np.array([7, 1, -5]) + m * np.array([6, 6, 5]), 85)
+    a, m = fnoise(1024, 0.6, 12, 400, 104)[..., None], fnoise(1024, 1.2, 1, 24, 105)[..., None]
+    g = np.clip(m - 0.4, 0, 1.4)
+    save("qa16_soil.jpg", np.array([78, 72, 61], np.float32) + a * 11 + m * 4 + g * np.array([-4, 9, -10]), 85)
+    l = np.asarray(Image.open(OUT / "leaves_birch.png").convert("RGBA"), np.float32)
+    c = l[..., :3].mean(axis=2, keepdims=True)
+    c = c / np.median(c[l[..., 3] > 128]) * np.array([158, 164, 84], np.float32)
+    Image.fromarray(np.dstack([np.clip(c, 0, 235), l[..., 3]]).astype(np.uint8)).save(OUT / "qa16_leaves_willow.png", optimize=True)
+    print("qa16_leaves_willow.png")
+    b = np.asarray(Image.open(OUT / "bark.png").convert("RGB"), np.float32)
+    save("qa16_bark_willow.jpg", np.array([116, 108, 94], np.float32) + (b - np.median(b.reshape(-1, 3), axis=0)) * 1.2, 85)
+    n = fnoise(256, 0.7, 2, 90, 107, aniso=(1, .12))[..., None]
+    k = np.array([166, 112, 64], np.float32) + n * 9
+    k[:, ::32] *= 0.62
+    save("qa16_kiosk.jpg", k, 85)
+    g, k = fnoise(512, 0.8, 2, 250, 108, aniso=(9, 1)), fnoise(512, 1.0, 2, 30, 109, aniso=(4, 1))
+    save("qa16_wood_light.jpg", np.array([172, 160, 144], np.float32) * (1 + 0.09 * g + 0.07 * k)[..., None], 85)
+    # upper half: striped roof; band below it: rainbow fascia; lower part: open dark front with posts
+    im = Image.new("RGB", (1024, 1024), (92, 158, 122))
+    d = ImageDraw.Draw(im)
+    rng = np.random.default_rng(9)
+    for i in range(20):
+        x = i * 1024 / 20
+        d.rectangle((x, 0, x + 26, 511), fill=[(110, 176, 138), (126, 182, 150), (84, 150, 110)][i % 3])
+        d.rectangle((x + 34, 0, x + 40, 511), fill=(214, 160, 92))
+    for y in range(0, 512, 128):
+        d.rectangle((0, y, 1024, y + 7), fill=(196, 170, 120))
+    d.rectangle((826, 40, 946, 470), fill=(226, 230, 228))
+    band = [(214, 72, 62), (222, 120, 70), (86, 156, 190), (62, 96, 160), (120, 72, 150), (196, 74, 120)]
+    for i in range(12):
+        d.rectangle((i * 1024 / 12, 512, (i + 1) * 1024 / 12, 620), fill=band[(i // 2) % 6])
+    d.rectangle((0, 620, 1024, 1024), fill=(48, 38, 62))
+    for i in range(60):
+        x, y = rng.uniform(0, 1024), rng.uniform(680, 960)
+        d.rectangle((x, y, x + rng.uniform(8, 40), y + rng.uniform(8, 40)), fill=band[rng.integers(0, 6)] if rng.random() < .35 else (70, 58, 84))
+    for i in range(8):
+        x = 20 + i * 140
+        d.rectangle((x, 620, x + 18, 1024), fill=(168, 178, 196))
+    d.rectangle((0, 1000, 1024, 1024), fill=(70, 82, 150))
+    n = fnoise(1024, 0.8, 3, 300, 106)[..., None]
+    save("qa16_funfair.jpg", np.asarray(im.filter(ImageFilter.GaussianBlur(1.2)), np.float32) + n * 6, 85)
+
+
 def placeholder():
     n = fnoise(1024, 1.0, 1, 200, 61)
     for nm, sz in (("qa16_mural_F1.jpg", (8192, 512)), ("qa16_mural_bowl.jpg", (1024, 1024))):
@@ -346,7 +392,7 @@ def placeholder():
             Image.fromarray(np.stack([(158 + 4 * n).clip(0, 255).astype(np.uint8)] * 3, -1)).resize(sz).save(OUT / nm, quality=85)
 
 
-ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "houses": houses, "street": street, "placeholder": placeholder}
+ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "houses": houses, "street": street, "corner": corner, "placeholder": placeholder}
 if __name__ == "__main__":
     for k in (sys.argv[1:] or ALL):
         ALL[k]()

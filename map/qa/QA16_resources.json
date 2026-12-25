@@ -82,6 +82,16 @@
    ]
   },
   {
+   "image": "qa16_bark_willow.jpg",
+   "path": "//textures/qa16_bark_willow.jpg",
+   "packed": false,
+   "bytes": 7191,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
    "image": "qa16_black.jpg",
    "path": "//textures/qa16_black.jpg",
    "packed": false,
@@ -135,10 +145,30 @@
    "image": "qa16_court.jpg",
    "path": "//textures/qa16_court.jpg",
    "packed": false,
-   "bytes": 1950312,
+   "bytes": 1952262,
    "size": [
     4096,
     3547
+   ]
+  },
+  {
+   "image": "qa16_far_fence.png",
+   "path": "//textures/qa16_far_fence.png",
+   "packed": false,
+   "bytes": 3690,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_funfair.jpg",
+   "path": "//textures/qa16_funfair.jpg",
+   "packed": false,
+   "bytes": 218922,
+   "size": [
+    1024,
+    1024
    ]
   },
   {
@@ -152,10 +182,60 @@
    ]
   },
   {
+   "image": "qa16_gravel.jpg",
+   "path": "//textures/qa16_gravel.jpg",
+   "packed": false,
+   "bytes": 449828,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_hedge.jpg",
+   "path": "//textures/qa16_hedge.jpg",
+   "packed": false,
+   "bytes": 106790,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_house5.jpg",
+   "path": "//textures/qa16_house5.jpg",
+   "packed": false,
+   "bytes": 123841,
+   "size": [
+    1024,
+    512
+   ]
+  },
+  {
+   "image": "qa16_house9.jpg",
+   "path": "//textures/qa16_house9.jpg",
+   "packed": false,
+   "bytes": 217322,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
    "image": "qa16_joint.jpg",
    "path": "//textures/qa16_joint.jpg",
    "packed": false,
    "bytes": 13005,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "qa16_kiosk.jpg",
+   "path": "//textures/qa16_kiosk.jpg",
+   "packed": false,
+   "bytes": 17781,
    "size": [
     256,
     256
@@ -182,6 +262,16 @@
    ]
   },
   {
+   "image": "qa16_leaves_willow.png",
+   "path": "//textures/qa16_leaves_willow.png",
+   "packed": false,
+   "bytes": 81185,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
    "image": "qa16_logo.png",
    "path": "//textures/qa16_logo.png",
    "packed": false,
@@ -195,7 +285,7 @@
    "image": "qa16_mural_bowl.jpg",
    "path": "//textures/qa16_mural_bowl.jpg",
    "packed": false,
-   "bytes": 2084099,
+   "bytes": 1989328,
    "size": [
     4096,
     4237
@@ -205,7 +295,7 @@
    "image": "qa16_mural_F1.jpg",
    "path": "//textures/qa16_mural_F1.jpg",
    "packed": false,
-   "bytes": 2920343,
+   "bytes": 2934782,
    "size": [
     4096,
     4032
@@ -292,6 +382,26 @@
    ]
   },
   {
+   "image": "qa16_road.jpg",
+   "path": "//textures/qa16_road.jpg",
+   "packed": false,
+   "bytes": 58083,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_soil.jpg",
+   "path": "//textures/qa16_soil.jpg",
+   "packed": false,
+   "bytes": 275859,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
    "image": "qa16_wood.jpg",
    "path": "//textures/qa16_wood.jpg",
    "packed": false,
@@ -312,6 +422,16 @@
    ]
   },
   {
+   "image": "qa16_wood_light.jpg",
+   "path": "//textures/qa16_wood_light.jpg",
+   "packed": false,
+   "bytes": 52442,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
    "image": "qa16_yellow.jpg",
    "path": "//textures/qa16_yellow.jpg",
    "packed": false,
@@ -329,16 +449,6 @@
    "size": [
     1024,
     1024
-   ]
-  },
-  {
-   "image": "soil.png",
-   "path": "//textures/soil.png",
-   "packed": false,
-   "bytes": 40266,
-   "size": [
-    256,
-    256
    ]
   },
   {
@@ -394,6 +504,6 @@
  ],
  "problems": [],
  "ok": true,
- "images_used": 39,
- "bytes_total": 18468652
+ "images_used": 50,
+ "bytes_total": 19962938
 }

@@ -71,6 +71,16 @@ bs.MATS.update({
     "paint_white":     ("white.png", 1.0, 0.7, 0.0, "concrete", False),
     "far_fence":       ("qa16_far_fence.png", None, 0.6, 0.0, "default", False),
 })
+bs.MATS.update({
+    "gravel":          ("qa16_gravel.jpg", 2.0, 1.0, 0.0, "earth", False),
+    "soil":            ("qa16_soil.jpg", 2.0, 1.0, 0.0, "earth", False),
+    "leaves_willow":   ("qa16_leaves_willow.png", 1.0, 0.8, 0.0, "default", False),
+    "bark_willow":     ("qa16_bark_willow.jpg", 1.0, 0.95, 0.0, "wood", False),
+    "wood_light":      ("qa16_wood_light.jpg", 1.0, 0.85, 0.0, "wood", False),
+    "kiosk":           ("qa16_kiosk.jpg", 2.4, 0.8, 0.0, "wood", False),
+    "funfair":         ("qa16_funfair.jpg", None, 0.8, 0.0, "default", False),
+})
+bs.FOLIAGE.add("leaves_willow")
 bs.FOLIAGE.add("far_fence")                                      # alpha-tested, both sides visible
 bs.NORMAL_STRENGTH.update({"path_border": 1.0, "concrete": 0.5, "concrete_wall": 0.8})
 
@@ -198,7 +208,7 @@ def finish(ob):
 GROUPS = {"Bowl": ("bowl", "bowlS", "bowlE", "hump"), "Deck_West": ("deckW",), "Deck_D": ("deckD",),
           "L_Wall": ("Ldeck",), "Plaza_NE": ("ne", "skirt", "gapK", "gapL"),
           "Street": ("street", "streetS", "shelf", "plbank", "pltop", "pit"), "Court": ("court",),
-          "Paths": ("path", "pathb"), "Lawn": ("lawn", "walk", "road")}
+          "Paths": ("path", "pathb"), "Lawn": ("lawn", "walk", "road", "asph", "gravel")}
 
 
 def wall_kind(label, low, c):
@@ -389,12 +399,13 @@ def pipe(name, P, r, mat, c, sides=16, curve=True, tile=1.0):
 
 def build_copings(c):
     """Bent steel pipes let into the lips: 9 mm proud of the deck and about as much over the transition. The lips are straight
-    runs and mitred corners already (terrain16.smooth_lips); red-brown paint worn on the top (v1_038, v1_006, v2_153), Q1 is black (v1_114)."""
+    runs and mitred corners already (terrain16.smooth_lips); red-brown paint worn on the top (v1_038, v1_006, v2_153), Q1 and the
+    L wall are bare dark steel (v1_114, v1_022, v1_100)."""
     T = M["top"]
     r = 0.030
     for name, key, mat in (("Q1_Coping_Grind", "Q1", "coping_steel"), ("Q2_Coping_Grind", "Q2", "coping_red"),
                            ("Q3_Coping_Grind", "Q3", "coping_red"), ("Q4_Coping_Grind", "Q4", "coping_red"),
-                           ("L_Coping_Grind", "L", "coping_red")):
+                           ("L_Coping_Grind", "L", "coping_steel")):
         P = np.array(T[key], float)
         if key == "Q4":                            # the pipe also runs along the short west side of the shelf
             pipe("Q4W_Coping_Grind", dens(P[:2] - [0, 0, r - 0.009], 0.16), r, mat, c, tile=4.0)
@@ -741,10 +752,10 @@ def build_ledges(res, G, c):
     par = []
     d = np.gradient(P[:, :2], axis=0)
     v, f = bs.angle_profile(P, (1.0, 0.0), leg=0.055)
-    finish(make_mesh("L3_Edge_Steel", v, f, ["steel_worn"], collection=c, mode="none"))
+    finish(make_mesh("L3_Edge_Steel", v, f, ["rail_dark"], collection=c, mode="none"))
     a, b = np.array(M["top"]["L"][-1], float), lo[-1]
     v, f = bs.angle_profile(lin([a[0] + 0.03, a[1], a[2]], b, 0.2), (0, -1), leg=0.055)
-    finish(make_mesh("L3_End_Steel", v, f, ["steel_worn"], collection=c, mode="none"))
+    finish(make_mesh("L3_End_Steel", v, f, ["coping_red"], collection=c, mode="none"))
     # yellow angle of the gap kicker and its lettering
     g = np.array(M["gap"], float)
     P = lin(g[3], g[2], 0.3)
@@ -859,7 +870,7 @@ def build_figures(G, c):
     from scipy.interpolate import PchipInterpolator
     arch = PchipInterpolator([0, 0.06, 0.2, 0.4, 0.6, 0.72, 0.80, 0.88, 0.94, 1.0],
                              [0.02, 0.055, 0.145, 0.27, 0.375, 0.42, 0.432, 0.40, 0.31, 0.105])
-    U = -L / 2 + L * (1 - np.concatenate([np.linspace(1, 0.7, 17), np.linspace(0.7, 0, 13)[1:]]))
+    U = -L / 2 + L * (1 - np.concatenate([np.linspace(1, 0.7, 12), np.linspace(0.7, 0, 13)[1:]]))
     figure("K3", q, a, U, lambda u: w / 2, lambda u: float(arch(np.clip((L / 2 - u) / L, 0, 1))), 0.085, [], c, G)
     # K4: long board on two feet, the end over the court curls up (v2_207 straight from above, v2_168, v2_123)
     q, a, L, w = frame("K4")
@@ -1144,6 +1155,29 @@ def build_furniture(res, G, c):
         make_mesh(f"Bench_{i + 1:02d}_Ends", V, F, ["bench_grey"], MM, c, mode="convex_parts")
         planks(f"Bench_{i + 1:02d}_Seat", [((*(mid + n * t), z + 0.40, L - 0.42, 0.10, 0.045, rot), 0) for t in (-0.18, -0.06, 0.06, 0.18)],
                "wood", c)
+    # benches at the court: seat and back rest of light weathered planks on dark steel feet
+    ctr = np.array(M["court"])[:, :2].mean(axis=0)
+    for i, (a, b) in enumerate(M["benches_back"]):
+        a, b = np.array(a, float), np.array(b, float)
+        mid, d = (a + b) / 2, (b - a) / np.linalg.norm(b - a)
+        z, L, rot = gz(mid), np.linalg.norm(b - a), math.atan2(d[1], d[0])
+        n = np.array([-d[1], d[0]])
+        n = -n if n @ (ctr - mid) > 0 else n                        # towards the back
+        parts = []
+        for s in (-1, 1):
+            p = mid + d * s * (L / 2 - 0.22)
+            for (o, w, h0, h) in ((0.0, 0.46, 0.0, 0.05), (0.0, 0.40, 0.38, 0.04), (-0.14, 0.06, 0.0, 0.40), (0.20, 0.06, 0.0, 0.86)):
+                q = p + n * o
+                v, f = box(q[0], q[1], z + h0 - (0.03 if h0 == 0 else 0), 0.06, w, h, rot)
+                parts.append((v, f, 0))
+        V, F, MM = merge(parts)
+        make_mesh(f"CourtBench_{i + 1}_Frame", V, F, ["metal_dark"], MM, c, mode="none")
+        planks(f"CourtBench_{i + 1}_Planks", [((*(mid + n * t), z + 0.42, L, 0.11, 0.04, rot), 0) for t in (-0.16, -0.03, 0.10)] +
+               [((*(mid + n * 0.155), z + h, L, 0.035, 0.12, rot), 0) for h in (0.56, 0.73)], "wood_light", c, mode="none")
+        for k, (o, w, h) in enumerate(((0.0, 0.46, 0.46), (0.19, 0.08, 0.86))):
+            q = mid + n * o
+            v, f = box(q[0], q[1], z, L, w, h, rot)
+            make_mesh(f"CourtBench_{i + 1}_Collision_{k + 1}", v, f, ["invisible"], collection=c, mode="hull")
     for i, p in enumerate(M["bins"]):
         z = gz(p)
         v, f = box(p[0], p[1], z - 0.02, 0.50, 0.50, 0.62)
@@ -1270,10 +1304,14 @@ def build_environment(res, G, c):
             for q, (kh, da) in enumerate(((0.96, 0.7), (0.90, 1.5))):
                 place_tree(f"ENV_Tree_{i:02d}_Fill{q}", sp, (x, y), z - 0.03, H * kh, (i * 2.399 + da) % (2 * math.pi), c,
                            collide=False, variant=q % 2)
+        if H < 4.5:                                           # young pines: round, not slender (v2_168, v2_198)
+            for ob in [o for o in c.objects if o.name.startswith(f"ENV_Tree_{i:02d}_")]:
+                ob.scale = (ob.scale[0] * 1.75, ob.scale[1] * 1.75, ob.scale[2])
         n += 1
     # tree of the planter: seven stems from one stool (fk_30, v2_168)
     pit = Polygon(np.array(M["pit"])[:, :2]).centroid
-    planter_tree((pit.x + 0.3, pit.y + 0.15), 0.18, c)
+    planter_tree((pit.x + 0.3, pit.y + 0.15), 0.18, c, size=1.15, tall=1.75)          # 9.5 m high next to the lamp (v2_168)
+    planter_tree((13.0, -30.0), -0.03, c, name="ENV_Willow_S", size=1.7, seed=19, collide=False)     # bush in front of the pavilion
     planter_tree((2.6, 41.3), -0.03, c, name="ENV_Willow_N", size=2.1, seed=11)       # big willow north of the deck (v1_118)
     # belt behind the fence line for the horizon of the photos; no collision
     rng = np.random.default_rng(16)
@@ -1288,6 +1326,9 @@ def build_environment(res, G, c):
         H = float(rng.uniform(11, 19)) if sp == "B" else float(rng.uniform(8, 14))
         if np.dot(t16.STREET_N, (x, y)) > 71:                     # the lawn along the path and the street are open
             continue
+        if solid.buffer(2.0).contains(Point(x, y)) or (-20 < x < 17 and -75 < y):    # path and pavilion are in open view
+            if y < 0:
+                continue
         place_tree(f"ENV_FarTree_{far:03d}", sp, (x, y), -0.05, H, float(rng.uniform(0, 6.28)), c, collide=False)
         far += 1
     row = 0
@@ -1299,6 +1340,7 @@ def build_environment(res, G, c):
             row += 1
     print(f"  trees: {n} near, {far} in the far belt, {row} along the street")
     build_street(c)
+    build_funfair(c)
 
 
 def build_street(c):
@@ -1348,7 +1390,50 @@ def build_street(c):
     house("ENV_House5_L", -112.0, -44.0, 139.0, 151.0, 15.5, "house5", (0.0, 2.0), (0.0, 0.35), roof=3.5)
 
 
-def planter_tree(xy, z, c, name="G4_Tree", size=1.0, seed=7):
+def build_funfair(c):
+    """Behind the corner of the plaza: bumper-car pavilion with the striped roof, brown kiosk and tents (v2_123, v2_168, v2_198).
+    Directions are right, distances about 5 m; never reached, so no collision."""
+    D = M["funfair"]
+
+    def quads(name, Q, uv, mats, mm):
+        V = np.array(Q, float).reshape(-1, 3)
+        F = [tuple(range(4 * i, 4 * i + 4)) for i in range(len(V) // 4)]
+        make_mesh(name, V, F, mats, mm, c, uv=np.array(uv, float).reshape(-1, 2), mode="none")
+
+    a = math.radians(D["ang"])
+    u, w = np.array([math.cos(a), math.sin(a)]), np.array([math.sin(a), -math.cos(a)])      # along the front, away from the park
+    o, L, W, H = np.array(D["corner"]), D["L"], D["W"], D["H"]
+    P = lambda s, t, z: [*(o + u * s + w * t), z - 0.05]
+    zf, zr, e = H - 1.0, H + 1.1, 0.5                                  # fascia, ridge, overhang
+    Q, U = [], []
+    front, band, roof, plain = ((0, 0), (1, .39)), ((0, .40), (1, .495)), ((0, .505), (1, 1)), ((.02, .30), (.10, .39))
+    for q, ((u0, v0), (u1, v1)) in (
+            ((P(L, 0, 0), P(0, 0, 0), P(0, 0, zf), P(L, 0, zf)), front), ((P(0, 0, 0), P(0, W, 0), P(0, W, zf), P(0, 0, zf)), front),
+            ((P(0, W, 0), P(L, W, 0), P(L, W, zf), P(0, W, zf)), plain), ((P(L, W, 0), P(L, 0, 0), P(L, 0, zf), P(L, W, zf)), front),
+            ((P(L + e, -e, zf), P(-e, -e, zf), P(-e, -e, H), P(L + e, -e, H)), band), ((P(-e, -e, zf), P(-e, W + e, zf), P(-e, W + e, H), P(-e, -e, H)), band),
+            ((P(L + e, W + e, zf), P(L + e, -e, zf), P(L + e, -e, H), P(L + e, W + e, H)), band),
+            ((P(-e, W + e, zf), P(L + e, W + e, zf), P(L + e, W + e, H), P(-e, W + e, H)), band),
+            ((P(L + e, -e, H), P(-e, -e, H), P(-e, W / 2, zr), P(L + e, W / 2, zr)), roof), ((P(-e, W + e, H), P(L + e, W + e, H), P(L + e, W / 2, zr), P(-e, W / 2, zr)), roof),
+            ((P(-e, -e, H), P(-e, W + e, H), P(-e, W / 2, zr), P(-e, W / 2, zr - .01)), band), ((P(L + e, W + e, H), P(L + e, -e, H), P(L + e, W / 2, zr - .01), P(L + e, W / 2, zr)), band)):
+        Q += list(q)
+        U += [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    quads("ENV_Funfair_Pavilion", Q, U, ["funfair"], [0] * (len(Q) // 4))
+    x, y, k = D["kiosk"]
+    v, f = box(x, y, -0.05, 5.6, 2.4, 2.65, math.radians(k))
+    make_mesh("ENV_Kiosk", v, f, ["kiosk"], collection=c, mode="none")
+    v, f = box(x, y, 2.60, 5.8, 2.6, 0.14, math.radians(k))
+    make_mesh("ENV_Kiosk_Roof", v, f, ["ring_red"], collection=c, mode="none")
+    Q, U = [], []
+    for i, (x, y, b, h) in enumerate(D["tents"]):                      # colour fields of the fascia
+        cx = ((1, 0, 2, 4)[i] * 2 + 1) / 12
+        r = [(x - b / 2, y - b / 2), (x + b / 2, y - b / 2), (x + b / 2, y + b / 2), (x - b / 2, y + b / 2)]
+        for p, q in zip(r, r[1:] + r[:1]):
+            Q += [(*p, -0.05), (*q, -0.05), (*q, h * .5), (*p, h * .5), (*p, h * .5), (*q, h * .5), (x, y, h), (x, y, h - .01)]
+            U += [(cx, .45)] * 8
+    quads("ENV_Funfair_Tents", Q, U, ["funfair"], [0] * (len(Q) // 4))
+
+
+def planter_tree(xy, z, c, name="G4_Tree", size=1.0, seed=7, tall=1.0, leaf="leaves_willow", collide=True):
     """Multi-stem willow: bare grey-brown stems spreading from one base, fresh leaves in the crown."""
     rng = np.random.default_rng(seed)
     V, F, MM, UV = [], [], [], []
@@ -1356,20 +1441,21 @@ def planter_tree(xy, z, c, name="G4_Tree", size=1.0, seed=7):
     tips = []
     for k in range(8):
         a = 2 * math.pi * k / 8 + rng.uniform(-0.3, 0.3)
-        lean = rng.uniform(0.16, 0.42)
-        L = rng.uniform(3.6, 5.2) * size
+        lean = rng.uniform(0.16, 0.42) / tall
+        L = rng.uniform(3.6, 5.2) * size * tall
+        n = int(round(7 * tall))
         p = np.array([xy[0] + 0.16 * size * math.cos(a), xy[1] + 0.13 * size * math.sin(a), z - 0.05])
         pts = [p.copy()]
         d = np.array([math.cos(a) * lean, math.sin(a) * lean, 1.0])
-        for i in range(7):
+        for i in range(n):
             d = d + rng.normal(0, 0.05, 3) * [1, 1, 0]
             d /= np.linalg.norm(d)
-            p = p + d * L / 7
+            p = p + d * L / n
             pts.append(p.copy())
         r0 = rng.uniform(0.045, 0.085) * size
         tv, tf, tuv = tapered(pts, np.linspace(r0, 0.018, len(pts)), 8)
         parts.append((tv, tf, tuv))
-        for i in range(3, len(pts)):
+        for i in range(3 * n // 7, len(pts)):
             for b in range(3):
                 bd = np.array([rng.normal(), rng.normal(), abs(rng.normal()) * 0.8 + 0.5])
                 bd /= np.linalg.norm(bd)
@@ -1384,22 +1470,24 @@ def planter_tree(xy, z, c, name="G4_Tree", size=1.0, seed=7):
         F += [tuple(i + off for i in g) for g in f]
         UV.append(uv)
         off += len(v)
-    ob = make_mesh(name + "_Stems", np.vstack(V), F, ["bark"], collection=c, uv=np.vstack(UV), mode="none", smooth_angle=60)
+    ob = make_mesh(name + "_Stems", np.vstack(V), F, ["bark_willow"], collection=c, uv=np.vstack(UV), mode="none", smooth_angle=60)
     # leaf cards from the birch texture
     Q, FQ, UQ = [], [], []
     for p, q in tips:
-        for k in range(5):
+        for k in range(8):
             ctr = p + (q - p) * rng.uniform(0.35, 1.1) + rng.normal(0, 0.14, 3)
             u = rng.normal(size=3)
             u /= np.linalg.norm(u)
             w = np.cross(u, rng.normal(size=3))
             w /= np.linalg.norm(w)
-            s = rng.uniform(0.22, 0.38)
+            s = rng.uniform(0.17, 0.32)
             i0 = len(Q)
             Q += [ctr - u * s - w * s, ctr + u * s - w * s, ctr + u * s + w * s, ctr - u * s + w * s]
             FQ.append((i0, i0 + 1, i0 + 2, i0 + 3))
             UQ += [(0, 0), (1, 0), (1, 1), (0, 1)]
-    make_mesh(name + "_Leaves", np.array(Q), FQ, ["leaves_birch"], collection=c, uv=np.array(UQ, float), mode="none")
+    make_mesh(name + "_Leaves", np.array(Q), FQ, [leaf], collection=c, uv=np.array(UQ, float), mode="none")
+    if not collide:
+        return
     v, f = tube([[xy[0], xy[1], z - 0.1], [xy[0], xy[1], z + 2.2]], 0.32, 10)
     make_mesh(name + "_Collision", v, f, ["invisible"], collection=c, mode="hull")
 

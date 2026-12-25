@@ -27,23 +27,23 @@ TILE = 8.0
 # name: outline of the painted zone, atlas position in px, sources in the order of priority with excluded image polygons
 # (and the largest y up to which the source is used: the spots of sun on the mound in v1_026 are not paint)
 PATCH = {
-    "Q3W": {"out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [26.9, 7.0], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0], "lip": 0.15, "graze": True,
-            "src": [["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_014", [[[262, 345], [285, 310], [380, 300], [380, 430], [285, 430], [268, 385]], [[180, 460], [275, 460], [275, 476], [180, 476]]]],
+    "Q3W": {"out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [26.9, 7.0], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0], "lip": 0.26, "graze": True, "over": ("v1_240",), "fill": 0.25,
+            "src": [["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_014", [[[262, 345], [285, 310], [380, 300], [380, 430], [285, 430], [268, 385]], [[180, 460], [275, 460], [275, 476], [180, 476]]]],
                     ["v1_070", [[[370, 275], [500, 275], [500, 400], [370, 400]], [[180, 440], [510, 440], [510, 476], [180, 476]]]],
-                    ["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_150", [[[345, 262], [470, 255], [470, 315], [345, 330]]]],
+                    ["v1_150", [[[345, 262], [470, 255], [470, 315], [345, 330]]]],
                     ["v2_051", []]]},
     "L": {"dl": 17, "out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 16.9], [37.2, 16.9], [36.9, 18.4], [36.4, 22.5]], "at": [2640, 0],
           "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["v1_078", []], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
-    "Q3E": {"out": [[32.0, 3.2], [32.0, 7.7], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2700], "lip": 0.12,
+    "Q3E": {"out": [[32.0, 3.2], [32.0, 7.7], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2700], "lip": 0.12, "fill": 0.9, "fill_in": [[32, 3.2], [32, 7.7], [38, 6.2], [44.5, 5.0], [47.1, 4.75], [47.1, 2.4]],
             "src": [["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_052", [[[180, 440], [270, 440], [270, 476], [180, 476]]]], ["v1_050", []], ["v1_134", []]]},
     "S2": {"out": [[20.0, 25.6], [20.0, 26.9], [22.6, 27.2], [23.6, 26.4], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3210, 2645], "xmin": 20.5,
            "cloud": [[20.66, 25.2], [20.66, 25.9], [21.0, 26.5], [22.0, 26.6], [22.5, 26.1], [22.4, 25.2]],
            "graze": True,
            "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]], 25.45], ["v1_112", [], 25.0], ["v2_126", []], ["v1_014", [], 25.45], ["v1_092", []], ["v2_060", []]]},
-    "Q1": {"out": [[9.3, 32.2], [9.3, 35.1], [11.3, 35.1], [11.3, 32.2]], "at": [4050, 2700], "xmin": 9.57, "sat": 2.8, "thr": 3,
+    "Q1": {"out": [[9.3, 32.2], [9.3, 35.1], [11.3, 35.1], [11.3, 32.2]], "at": [4050, 2700], "xmin": 9.57, "sat": 1.1,
            "src": [["v1_118", []]]},
 }
-SHOCK = {"v1_154": 2, "v1_150": 3, "v1_014": 3, "v1_134": 4, "v1_078": 5, "v1_118": 0}      # coarse frames get less edge sharpening
+SHOCK = {"v1_078": 1, "v1_154": 1, "v1_118": 0, "v1_240": 0}      # more turns the coarse frames into worm patterns (v1_240 against v1_006)
 ATLAS = (4640, 4800)
 
 
@@ -212,7 +212,7 @@ def bake(only, raw=None):
                 print(nm, sname, "aligned:", msg)
             if raw:
                 cv2.imwrite(f"{raw}/raw_{nm}_{sname}.jpg", np.clip(c * a[..., None], 0, 255).astype(np.uint8)[::-2, ::2])
-            c = shock(c, n=SHOCK.get(sname, 5))
+            c = shock(c, n=SHOCK.get(sname, 2))
             k = a * (1 - wr)
             ref += c * k[..., None]
             wr += k
@@ -223,9 +223,13 @@ def bake(only, raw=None):
                 g = np.clip(((v * nrm).sum(axis=2) / np.linalg.norm(v, axis=2) - 0.30) / 0.15, 0, 1).astype(np.float32)
                 spare.append((c, a))
                 a = a * g
-            k = a * (1 - wa)
-            acc += c * k[..., None]
-            wa += k
+            if sname in p.get("over", ()):                       # the close view replaces what the first frame gave
+                acc = acc * (1 - a[..., None]) + c * a[..., None]
+                wa = wa * (1 - a) + a
+            else:
+                k = a * (1 - wa)
+                acc += c * k[..., None]
+                wa += k
             print(nm, sname, "concrete", lv.round(0), "cover", round(float((a * bowl).sum() / bowl.sum()), 2), flush=True)
         for c, a in spare:
             k = a * (1 - wa)
@@ -234,11 +238,15 @@ def bake(only, raw=None):
         c = acc / np.maximum(wa, 1e-3)[..., None]
         # paint = saturated, or clearly darker / lighter than concrete at a coarse scale
         sm = cv2.GaussianBlur(c, (0, 0), 3)
-        if nm == "Q1":                                       # thin spray lines: only the pink counts, not the shadows
-            sm = np.repeat(np.clip(sm[..., 2:] - sm[..., 1:2], 0, 60), 3, axis=2) * np.array([0, 0, 1.0]) + tgt.mean()
         sat = sm.max(axis=2) - sm.min(axis=2)
         dl = np.abs(sm.mean(axis=2) - tgt.mean())
         m = np.clip(np.maximum((sat - p.get("thr", 20)) / (1.1 * p.get("thr", 20)), (dl - p.get("dl", 26)) / 22), 0, 1)
+        if nm == "Q1":                                       # thin spray lines, pink to violet: darker than the concrete beside them
+            gr_ = c[..., 1]
+            ln = cv2.GaussianBlur(gr_, (0, 0), 13) - cv2.GaussianBlur(gr_, (0, 0), 1.3)
+            hue = np.maximum(sm[..., 2], sm[..., 0]) - sm[..., 1]
+            hue = cv2.GaussianBlur(np.clip((hue - 3) / 4, 0, 1).astype(np.float32), (0, 0), 7)
+            m = np.clip((ln - 0.6) / 4.5, 0, 1) * np.clip(hue * 2.5, 0, 1) * np.clip((X[..., 1] - 32.28) / 0.05, 0, 1) * 0.72
         if "lip" in p:                                       # the photographed pipe and the lettering under it are real geometry here
             q = shapely.distance(shapely.points(X[::4, ::4, 0], X[::4, ::4, 1]), shapely.LineString(np.array(t16.M["top"]["Q3"])[:, :2]))
             q = cv2.resize(q.astype(np.float32), m.shape[::-1], interpolation=cv2.INTER_LINEAR)
@@ -250,9 +258,27 @@ def bake(only, raw=None):
             q = cv2.resize(np.clip(1 - q / 0.12, 0, 1).astype(np.float32), m.shape[::-1], interpolation=cv2.INTER_LINEAR)
             n_ = np.clip((X[..., 1] - 25.22) / 0.05, 0, 1)
             m = m * (1 - n_) + n_ * q * np.clip(np.maximum((sat - 9) / 9, (dl - 9) / 12), 0, 1)
-        m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 36) * 2.8 - 0.5, 0, 1))   # keep pale strokes inside the picture
-        m = cv2.GaussianBlur(m, (0, 0), 2.0) * np.clip(wa * 1.3, 0, 1) * edge * bowl
+        if "fill" in p:                                      # worn places between the painted ones: keep the photo, not clean concrete
+            q = (cv2.resize(m, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA) > 0.45).astype(np.uint8)
+            q = cv2.morphologyEx(q, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            n_ = int(p["fill"] / MM / 4) | 1
+            q = cv2.copyMakeBorder(q, n_, n_, n_, n_, cv2.BORDER_CONSTANT)
+            q = cv2.morphologyEx(q, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n_, n_)))[n_:-n_, n_:-n_]
+            q = cv2.GaussianBlur(q.astype(np.float32), (0, 0), 3)
+            if "fill_in" in p:
+                Y_, X_ = [cv2.resize(X[..., j].astype(np.float32), q.shape[::-1], interpolation=cv2.INTER_AREA) for j in (1, 0)]
+                q *= np.clip(1 - shapely.distance(shapely.points(X_, Y_), Polygon(p["fill_in"])) / 0.1, 0, 1).astype(np.float32)
+            m = np.maximum(m, 0.95 * cv2.resize(q, m.shape[::-1], interpolation=cv2.INTER_LINEAR))
+        if nm != "Q1":
+            m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 36) * 2.8 - 0.5, 0, 1))   # keep pale strokes inside the picture
+        m = cv2.GaussianBlur(m, (0, 0), 1.2 if nm == "Q1" else 2.0) * np.clip(wa * 1.3, 0, 1) * edge * bowl
         g = c.mean(axis=2, keepdims=True)
+        if nm == "Q1":                                       # the frame has washed the colour of the thin strokes out: pink to violet
+            t = cv2.GaussianBlur(c[..., 2] - c[..., 0], (0, 0), 7)
+            q = np.percentile(t[m > 0.3], [15, 80])
+            t = np.clip((t - q[0]) / (q[1] - q[0]), 0, 1)[..., None]
+            c = (np.array([142, 78, 116.0]) * (1 - t) + np.array([118, 84, 182.0]) * t).astype(np.float32)
+            g = c.mean(axis=2, keepdims=True)
         paint = np.clip(g + (c - g) * p.get("sat", 1.15), 0, 255) * (0.35 + 0.65 * gr[..., None])
         o = base * (1 - m[..., None]) + paint * m[..., None]
         ax, ay = p["at"]
