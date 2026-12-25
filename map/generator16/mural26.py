@@ -3,7 +3,7 @@
   python map/generator16/mural26.py              state of 2026 -> map/textures/qa17_mural_F1.jpg
   python map/generator16/mural26.py --paint 2023 state of 2023 -> map/textures/qa17_mural_F1_2023.jpg
 
-2026: walkway wall (mural21_walk), wall behind the canopy (mural26_canopy), Mari panel, Russian panel, geometric panel up to s = 30.9 m,
+2026: walkway wall (mural21_walk), wall behind the canopy (mural26_canopy), Mari panel, Russian panel, geometric panel up to s = 32.6 m,
 all drawn as own shapes. East of that no picture of 2026 was found: the paint of 2023 from the friend's photos (qa16_mural_F1.jpg) stays."""
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ TEX = HERE.parent / "textures"
 PX, GUT, ROW, W = w16.PX, w16.GUT, w16.ROW, w16.W
 S0, S1 = -24.6, w16.CORE * w16.N + w16.MARG       # the whole unrolled wall
 ORANGE, BLACK = "#e0860f", "#1a1c1f"
-SEAM = 30.93                                      # last metre seen in 2026
+SEAM = 32.6                                       # seen in 2026 up to 32.1
 
 
 def old_wall():

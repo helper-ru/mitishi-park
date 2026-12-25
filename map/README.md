@@ -1,10 +1,10 @@
 # Карта «Скейтпарк ЦПКиО Мытищи» для skate. + ReSkate
 
-## [Скачать последнюю версию QA16 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
+## [Скачать последнюю версию QA17 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
 
-[Рабочая сцена QA16](../map/Mytishchi_QA16.blend) · [Состав и SHA-256](../download/VERSION.txt)
+[Рабочая сцена QA17](../map/Mytishchi_QA17.blend) · [Состав и SHA-256](../download/VERSION.txt)
 
-QA16 построена заново по фотографиям парка: форма и размеры, металл, перила, ограды, росписи. Проверки геометрии прошли без ошибок, [сравнения с фото](qa/QA16/). В ReSkate Studio и в игре QA16 ещё не проверялась.
+QA17 показывает парк 2026 года: новые росписи стен и чаши, навес, ограды и фигуры по свежим фото. Проверки геометрии прошли без ошибок, [виды карты](qa/QA17/). В ReSkate Studio и в игре QA17 ещё не проверялась.
 
 <!-- /latest-qa -->
 
@@ -19,16 +19,22 @@ QA16 построена заново по фотографиям парка: ф�
 [SHA-256 игрового архива](../download/MytishchiQA15-game.sha256)
 
 
-## Сцена QA16
+## Сцена QA17
 
 | Статус | Состояние | Доказательство или причина |
 |---|---|---|
-| Сцена создана | да | [Mytishchi_QA16.blend](Mytishchi_QA16.blend), [отчёт](qa/Mytishchi_QA16_report.json): 0 ошибок, 0 предупреждений |
+| Сцена создана | да | [Mytishchi_QA17.blend](Mytishchi_QA17.blend), [отчёт](qa/Mytishchi_QA17_report.json): 0 ошибок, 0 предупреждений |
 | Экспорт проверен | нет | ReSkate Studio в среде сборки нет |
-| Мод скомпилирован | нет | Собирается на Windows: `map\build_windows.cmd`, отдельный мод `mytishchi_cpkio_qa16` |
+| Мод скомпилирован | нет | Собирается на Windows: `map\build_windows.cmd`, отдельный мод `mytishchi_cpkio_qa17` |
 | Запуск в игре подтверждён | нет | Игры в среде сборки нет |
 
 Генератор и размеры описаны в [generator16/README.md](generator16/README.md), проверки в [QA.md](QA.md).
+
+Сцена с росписями 2023 года собирается ключом `--paint 2023`:
+
+```bash
+python map/generator16/build_scene16.py --paint 2023 --out map/Mytishchi_2023.blend
+```
 
 ## Базовая сцена генератора и история проверок
 
@@ -69,7 +75,7 @@ QA16 построена заново по фотографиям парка: ф�
 bash map/build.sh
 ```
 
-Скрипт создаёт `map/build/venv`, ставит `map/requirements.txt`, строит сцену QA16 и
+Скрипт создаёт `map/build/venv`, ставит `map/requirements.txt`, строит сцену QA17 и
 прогоняет её проверки. Журнал пишется в `map/build/build.log`. Скрипт падает, если в отчёте сцены есть ошибки.
 С флагом `--base` собираются старая базовая сцена, мини-сцена и GLB-превью,
 с `--base --renders` ещё и перерисовываются `qa/renders/`.
@@ -82,7 +88,7 @@ bash map/build.sh --base --renders
 «3D Viewer» Windows, в Blender (File → Import → glTF 2.0) или в любом просмотрщике glTF. Это только
 превью: в нём нет коллизии и свойств ReSkate, мод собирается из `Mytishchi.blend`.
 
-Чтобы изменить размер в QA16, поправь `map/generator16/measure.json` и снова запусти `map/build.sh`.
+Чтобы изменить размер в QA17, поправь `map/generator16/measure.json` и снова запусти `map/build.sh`.
 Старая сцена использует `map/parameters.json` и собирается командой `bash map/build.sh --base`.
 Повторная сборка с теми же данными даёт ту же геометрию.
 
@@ -118,8 +124,8 @@ conversion-report.json), `project\` (проект Studio), `out\` (собран�
 - иконка `map\icon.png` 256 × 256 (делает `tools/make_icon.py`) передаётся через `--icon`, если CLI
   знает этот ключ, иначе кладётся в корень проекта как `icon.png`.
 
-По умолчанию берётся самая новая нумерованная сцена. QA16 собирается как отдельный мод «Mytishchi CPKiO QA16»
-(id карты `mytishchi_cpkio_qa16`), поэтому ранее установленные сборки не заменяются. Ключ `-Base` собирает старую
+По умолчанию берётся самая новая нумерованная сцена. QA17 собирается как отдельный мод «Mytishchi CPKiO QA17»
+(id карты `mytishchi_cpkio_qa17`), поэтому ранее установленные сборки не заменяются. Ключ `-Base` собирает старую
 сцену как `mytishchi_cpkio_v2`.
 
 Шаги скрипта вручную, на примере старой базовой сцены:

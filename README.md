@@ -1,10 +1,10 @@
 # Скейтпарк Мытищи — карта для skate.
 
-## [Скачать последнюю версию QA16 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
+## [Скачать последнюю версию QA17 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
 
-[Рабочая сцена QA16](map/Mytishchi_QA16.blend) · [Состав и SHA-256](download/VERSION.txt)
+[Рабочая сцена QA17](map/Mytishchi_QA17.blend) · [Состав и SHA-256](download/VERSION.txt)
 
-QA16 построена заново по фотографиям парка: форма и размеры, металл, перила, ограды, росписи. Проверки геометрии прошли без ошибок, [сравнения с фото](map/qa/QA16/). В ReSkate Studio и в игре QA16 ещё не проверялась.
+QA17 показывает парк 2026 года: новые росписи стен и чаши, навес, ограды и фигуры по свежим фото. Проверки геометрии прошли без ошибок, [виды карты](map/qa/QA17/). В ReSkate Studio и в игре QA17 ещё не проверялась.
 
 <!-- /latest-qa -->
 
@@ -29,11 +29,12 @@ QA16 построена заново по фотографиям парка: ф�
 | [download/](download/) | Готовый файл карты для Blender с упакованными текстурами и [VERSION.txt](download/VERSION.txt). При публикации нумерованной сцены GitHub Actions обновляет файл и обе ссылки в README этой ветки |
 | [lesha/](lesha/README.md) | **Раздел Лёши:** инструкция, [шаблон правки](lesha/shablon_pravki.md) и папка [inbox](lesha/inbox/) для его файлов |
 | [map/](map/README.md) | Проект карты: сцена, генератор, параметры, проверки, сборка мода |
-| ├ [map/Mytishchi_QA16.blend](map/Mytishchi_QA16.blend) | **Текущая сцена** для ReSkate Studio, текстуры лежат рядом в [map/textures](map/textures/) |
+| ├ [map/Mytishchi_QA17.blend](map/Mytishchi_QA17.blend) | **Текущая сцена** для ReSkate Studio, текстуры лежат рядом в [map/textures](map/textures/) |
+| ├ [map/Mytishchi_QA16.blend](map/Mytishchi_QA16.blend) | Прошлая сцена, с росписями 2023 года |
 | ├ [map/generator16/](map/generator16/README.md) | Скрипты текущей сцены. Размеры фигур — в [measure.json](map/generator16/measure.json) |
 | ├ [map/Mytishchi.blend](map/Mytishchi.blend) | Старая базовая сцена, построенная по чертежам |
-| ├ [map/parameters.json](map/parameters.json) | Размеры старой базовой сцены. На QA16 не влияют |
-| ├ [map/generator/](map/generator/) | Скрипты старой базовой сцены, часть функций использует и QA16 |
+| ├ [map/parameters.json](map/parameters.json) | Размеры старой базовой сцены. На QA17 не влияют |
+| ├ [map/generator/](map/generator/) | Скрипты старой базовой сцены, часть функций использует и QA17 |
 | ├ [map/manual/](map/manual/README.md) | Ручные правки в Blender, которые сохраняются после пересборки |
 | ├ [map/tools/](map/tools/) | Проверки геометрии, рендеры, сравнения с фото, сборка файла для скачивания |
 | ├ [map/qa/](map/qa/) | Результаты проверок: сечения, маршруты, аудит поверхности, сравнения с фото |
@@ -55,7 +56,7 @@ QA16 построена заново по фотографиям парка: ф�
 | Добавить новые фото парка | **Add file → Upload files** в [foto_parka](foto_parka/). Старые файлы оставляй на месте, иначе сломаются ссылки |
 
 После любой правки карта пересобирается одной командой `bash map/build.sh` (нужен Python 3.13). Команда обновляет
-`map/Mytishchi_QA16.blend`, файл для скачивания и проверки. Старая базовая сцена: `bash map/build.sh --base`.
+`map/Mytishchi_QA17.blend`, файл для скачивания и проверки. Старая базовая сцена: `bash map/build.sh --base`.
 
 ## Чертежи
 

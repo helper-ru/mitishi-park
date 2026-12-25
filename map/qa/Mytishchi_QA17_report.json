@@ -3,16 +3,17 @@
  "blender": "5.3.1",
  "errors": [],
  "warnings": [],
- "objects_total": 682,
- "mesh_objects_exported": 643,
- "triangles_total": 233435,
- "collision_triangles": 49681,
+ "objects_total": 690,
+ "mesh_objects_exported": 651,
+ "triangles_total": 242926,
+ "collision_triangles": 48913,
  "objects": {
   "Bowl_Ground": {
    "triangles": 13719,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
+    "mural_q2",
     "stains",
     "concrete",
     "mural_bowl",
@@ -51,7 +52,7 @@
    "materials": [
     "concrete",
     "stains",
-    "ledge_black"
+    "ledges26"
    ]
   },
   "Plaza_NE_Ground": {
@@ -61,7 +62,8 @@
    "materials": [
     "concrete",
     "stains",
-    "ledge_black"
+    "ledge_black",
+    "ledges26"
    ]
   },
   "Street_Ground": {
@@ -200,24 +202,8 @@
     "ledge_black"
    ]
   },
-  "Q2_FK_Text": {
-   "triangles": 119,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "ledge_black"
-   ]
-  },
   "Q3_FK_Mark": {
    "triangles": 43,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "ledge_black"
-   ]
-  },
-  "Q2_FK_Mark": {
-   "triangles": 47,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -245,7 +231,7 @@
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "rail_orange"
+    "rail_dark"
    ]
   },
   "R1_Lower_Grind": {
@@ -253,15 +239,15 @@
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "rail_paint"
+    "rail_worn"
    ]
   },
   "R1_Posts": {
-   "triangles": 440,
+   "triangles": 200,
    "collision": "convex_parts",
    "round_rail": false,
    "materials": [
-    "rail_paint"
+    "rail_worn"
    ]
   },
   "R2_Grind": {
@@ -526,12 +512,12 @@
     "steel_worn"
    ]
   },
-  "L3_Notice": {
-   "triangles": 8,
+  "Tags_2026": {
+   "triangles": 5299,
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "notice"
+    "tags"
    ]
   },
   "L3_End_Steel": {
@@ -626,7 +612,7 @@
    ]
   },
   "K4_Slab": {
-   "triangles": 344,
+   "triangles": 392,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -635,7 +621,7 @@
    ]
   },
   "K4_Frame_Steel": {
-   "triangles": 120,
+   "triangles": 136,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -707,7 +693,7 @@
    ]
   },
   "H5_Canopy_Beams": {
-   "triangles": 132,
+   "triangles": 60,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -719,15 +705,79 @@
    "collision": "hull",
    "round_rail": false,
    "materials": [
-    "roof"
+    "roof_beige"
+   ]
+  },
+  "H5_Canopy_Bolts": {
+   "triangles": 1152,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "metal_dark"
    ]
   },
   "H5_Bench_Wood": {
-   "triangles": 588,
+   "triangles": 504,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "wood_red"
+   ]
+  },
+  "H5_Bench_Collision": {
+   "triangles": 12,
    "collision": "hull",
    "round_rail": false,
    "materials": [
-    "wood"
+    "invisible"
+   ]
+  },
+  "H5_Bin_1_Frame": {
+   "triangles": 36,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "metal_dark"
+   ]
+  },
+  "H5_Bin_1_Slats": {
+   "triangles": 96,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "wood_red"
+   ]
+  },
+  "H5_Bin_1_Collision": {
+   "triangles": 12,
+   "collision": "hull",
+   "round_rail": false,
+   "materials": [
+    "invisible"
+   ]
+  },
+  "H5_Bin_2_Frame": {
+   "triangles": 66,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "metal_dark"
+   ]
+  },
+  "H5_Bin_2_Slats": {
+   "triangles": 96,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "wood_red"
+   ]
+  },
+  "H5_Bin_2_Collision": {
+   "triangles": 12,
+   "collision": "hull",
+   "round_rail": false,
+   "materials": [
+    "invisible"
    ]
   },
   "F1_Wall_Cap": {
@@ -881,6 +931,30 @@
    "round_rail": false,
    "materials": [
     "wood_dark"
+   ]
+  },
+  "ENV_Picket_Fence": {
+   "triangles": 1224,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "wood_red"
+   ]
+  },
+  "ENV_Picket_Rails": {
+   "triangles": 228,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "wood_red"
+   ]
+  },
+  "ENV_Balloon_Ride": {
+   "triangles": 1788,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "ride"
    ]
   },
   "Bench_01_Ends": {
@@ -1121,15 +1195,6 @@
    ]
   },
   "Bin_06": {
-   "triangles": 24,
-   "collision": "hull",
-   "round_rail": false,
-   "materials": [
-    "bench_grey",
-    "metal_dark"
-   ]
-  },
-  "Bin_07": {
    "triangles": 24,
    "collision": "hull",
    "round_rail": false,
@@ -5602,16 +5667,6 @@
    ],
    "bytes": 380215
   },
-  "qa16_coping.jpg": {
-   "path": "//textures/qa16_coping.jpg",
-   "relative": true,
-   "exists": true,
-   "size": [
-    2048,
-    256
-   ],
-   "bytes": 108779
-  },
   "qa16_court.jpg": {
    "path": "//textures/qa16_court.jpg",
    "relative": true,
@@ -5772,26 +5827,6 @@
    ],
    "bytes": 56320
   },
-  "qa16_mural_bowl.jpg": {
-   "path": "//textures/qa16_mural_bowl.jpg",
-   "relative": true,
-   "exists": true,
-   "size": [
-    4096,
-    4237
-   ],
-   "bytes": 2087952
-  },
-  "qa16_notice.jpg": {
-   "path": "//textures/qa16_notice.jpg",
-   "relative": true,
-   "exists": true,
-   "size": [
-    560,
-    400
-   ],
-   "bytes": 37947
-  },
   "qa16_path.jpg": {
    "path": "//textures/qa16_path.jpg",
    "relative": true,
@@ -5831,16 +5866,6 @@
     1024
    ],
    "bytes": 385117
-  },
-  "qa16_rail.jpg": {
-   "path": "//textures/qa16_rail.jpg",
-   "relative": true,
-   "exists": true,
-   "size": [
-    1024,
-    256
-   ],
-   "bytes": 136666
   },
   "qa16_rail_dark.jpg": {
    "path": "//textures/qa16_rail_dark.jpg",
@@ -5972,6 +5997,36 @@
    ],
    "bytes": 735122
   },
+  "qa17_coping.jpg": {
+   "path": "//textures/qa17_coping.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    2048,
+    256
+   ],
+   "bytes": 82841
+  },
+  "qa17_ledges.jpg": {
+   "path": "//textures/qa17_ledges.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    1720,
+    540
+   ],
+   "bytes": 191012
+  },
+  "qa17_mural_bowl.jpg": {
+   "path": "//textures/qa17_mural_bowl.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    4096,
+    4237
+   ],
+   "bytes": 1958590
+  },
   "qa17_mural_F1.jpg": {
    "path": "//textures/qa17_mural_F1.jpg",
    "relative": true,
@@ -5980,7 +6035,97 @@
     4096,
     5376
    ],
-   "bytes": 2789426
+   "bytes": 2723552
+  },
+  "qa17_mural_Q2.jpg": {
+   "path": "//textures/qa17_mural_Q2.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    3174,
+    1441
+   ],
+   "bytes": 524057
+  },
+  "qa17_railpaint.jpg": {
+   "path": "//textures/qa17_railpaint.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    512,
+    512
+   ],
+   "bytes": 156395
+  },
+  "qa17_ride.jpg": {
+   "path": "//textures/qa17_ride.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    128,
+    32
+   ],
+   "bytes": 824
+  },
+  "qa17_roof.jpg": {
+   "path": "//textures/qa17_roof.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    512,
+    512
+   ],
+   "bytes": 60569
+  },
+  "qa17_tags.jpg": {
+   "path": "//textures/qa17_tags.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    1792,
+    128
+   ],
+   "bytes": 41308
+  },
+  "qa17_wall.jpg": {
+   "path": "//textures/qa17_wall.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "bytes": 102481
+  },
+  "qa17_wall_n.jpg": {
+   "path": "//textures/qa17_wall_n.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "bytes": 313022
+  },
+  "qa17_wall_r.jpg": {
+   "path": "//textures/qa17_wall_r.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "bytes": 72096
+  },
+  "qa17_wood_red.jpg": {
+   "path": "//textures/qa17_wood_red.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    512,
+    512
+   ],
+   "bytes": 40700
   },
   "spruce_branch.png": {
    "path": "//textures/spruce_branch.png",
@@ -5991,36 +6136,6 @@
     256
    ],
    "bytes": 58407
-  },
-  "wall.png": {
-   "path": "//textures/wall.png",
-   "relative": true,
-   "exists": true,
-   "size": [
-    1024,
-    1024
-   ],
-   "bytes": 541866
-  },
-  "wall_n.png": {
-   "path": "//textures/wall_n.png",
-   "relative": true,
-   "exists": true,
-   "size": [
-    1024,
-    1024
-   ],
-   "bytes": 1112092
-  },
-  "wall_r.png": {
-   "path": "//textures/wall_r.png",
-   "relative": true,
-   "exists": true,
-   "size": [
-    1024,
-    1024
-   ],
-   "bytes": 188336
   },
   "white.png": {
    "path": "//textures/white.png",
@@ -6033,8 +6148,8 @@
    "bytes": 22021
   }
  },
- "texture_bytes": 21977481,
- "materials": 57,
+ "texture_bytes": 21241864,
+ "materials": 62,
  "round_rails": [
   "L_Coping_Grind",
   "Q1_Coping_Grind",

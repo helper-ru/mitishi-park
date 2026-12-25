@@ -176,6 +176,9 @@ def paints():
     red = np.array([112, 76, 68], np.float32) * (1 + 0.06 * a4 + 0.05 * fnoise(W, 0.5, 40, 400, 45, m=m))[..., None]
     bare = np.array([92, 82, 79], np.float32) * (1 + 0.10 * fnoise(W, 0.6, 10, 300, 46, m=m))[..., None] + np.clip(up - 0.95, 0, 1)[..., None] * 700
     save("qa16_coping.jpg", (red * (1 - t) + bare * t)[::-1])
+    # 2026 (video of 25.08.2026): the paint is gone, nearly black waxed steel with a little brown left
+    save("qa17_coping.jpg", ((red * np.array([.60, .72, .76], np.float32)) * (1 - t) + bare * .74 * t)[::-1])
+    save("qa17_railpaint.jpg", coat((116, 50, 38), 0.75, 47, 0.7)[:512, :512] * np.array([.94, .92, .92], np.float32))
     save("qa16_red.jpg", coat((176, 34, 44), 2.2, 40, 0.1)[:256, :256])
     save("qa16_joint.jpg", (np.array([104, 102, 98], np.float32) * (1 + 0.12 * c)[..., None])[:256, :256])
     # brown stained planks: fibres along u
@@ -470,6 +473,28 @@ def mark():
     save("qa16_fk_mark.jpg", cv2.inpaint(im, out, 5, cv2.INPAINT_TELEA)[:, :, ::-1].astype(np.float32) * 1.35)
 
 
+def wall17():
+    """The base wall concrete as JPEG: 1.4 MB less in the download, which has to stay under 25 MB."""
+    for sfx in ("", "_n", "_r"):
+        save(f"qa17_wall{sfx}.jpg", np.asarray(Image.open(OUT / f"wall{sfx}.png").convert("RGB"), np.float32), 90)
+
+
+def ride():
+    """Flat colours of the balloon ride: blue, red, white, orange."""
+    im = np.zeros((32, 128, 3), np.float32)
+    for i, c in enumerate(((22, 92, 178), (196, 34, 40), (222, 220, 214), (224, 92, 40))):
+        im[:, 32 * i:32 * i + 32] = c
+    save("qa17_ride.jpg", im, 95)
+
+
+def canopy():
+    """Clouded plastic roof of the shelter and its brown boards (press photos of 2026)."""
+    a, b = fnoise(512, 1.3, 1, 40, 71), fnoise(512, 0.6, 20, 200, 72)
+    save("qa17_roof.jpg", np.array([214, 205, 182], np.float32) * (1 + 0.05 * a + 0.03 * b)[..., None])
+    g, k = fnoise(512, 0.8, 2, 200, 73, aniso=(9, 1)), fnoise(512, 1.0, 2, 30, 74, aniso=(4, 1))
+    save("qa17_wood_red.jpg", np.array([84, 54, 45], np.float32) * (1 + 0.09 * g + 0.08 * k)[..., None])
+
+
 def placeholder():
     n = fnoise(1024, 1.0, 1, 200, 61)
     for nm, sz in (("qa16_mural_F1.jpg", (8192, 512)), ("qa16_mural_bowl.jpg", (1024, 1024))):
@@ -477,7 +502,7 @@ def placeholder():
             Image.fromarray(np.stack([(158 + 4 * n).clip(0, 255).astype(np.uint8)] * 3, -1)).resize(sz).save(OUT / nm, quality=85)
 
 
-ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "houses": houses, "street": street, "corner": corner, "spray": spray, "litter": litter, "mark": mark, "placeholder": placeholder}
+ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "houses": houses, "street": street, "corner": corner, "spray": spray, "litter": litter, "mark": mark, "canopy": canopy, "wall17": wall17, "ride": ride, "placeholder": placeholder}
 if __name__ == "__main__":
     for k in (sys.argv[1:] or ALL):
         ALL[k]()

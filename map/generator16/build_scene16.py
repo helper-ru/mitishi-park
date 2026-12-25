@@ -28,25 +28,33 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 
 import build_scene as bs  # noqa: E402
 import terrain16 as t16  # noqa: E402
+import mural26_q2  # noqa: E402
+import tags26  # noqa: E402
 import wall16  # noqa: E402
 from build_scene import box, merge, prism, tube  # noqa: E402
 
 M = t16.M
 MODES = ("triangle_mesh", "convex_parts", "hull", "none", "water")
 PAINT = sys.argv[sys.argv.index("--paint") + 1] if "--paint" in sys.argv else "2026"      # year of the murals
-WALL_TEX = {"2026": "qa17_mural_F1.jpg", "2023": "qa16_mural_F1.jpg"}[PAINT]
+WALL_TEX = {"2026": "qa17_mural_F1.jpg", "2023": "qa17_mural_F1_2023.jpg"}[PAINT]
+BOWL_TEX = {"2026": "qa17_mural_bowl.jpg", "2023": "qa16_mural_bowl.jpg"}[PAINT]
 TILE = 8.0                       # metres per repeat of the ground concrete
 
 # name -> (texture, metres per repeat, roughness, metallic, collision surface, invisible)
 bs.MATS.update({
     "concrete":        ("qa16_concrete.jpg", TILE, 0.82, 0.0, "concrete", False),
-    "concrete_wall":   ("wall.png", 3.0, 0.9, 0.0, "concrete", False),
+    "concrete_wall":   ("qa17_wall.jpg", 3.0, 0.9, 0.0, "concrete", False),
     "grass":           ("qa16_grass.jpg", 5.0, 1.0, 0.0, "grass", False),
     "leaves_birch":    ("qa16_leaves_birch.png", 1.0, 0.8, 0.0, "default", False),
     "wall_dark":       ("qa16_black.jpg", 1.5, 0.85, 0.0, "concrete", False),
     "wall_cap":        (WALL_TEX, None, 0.6, 0.0, "concrete", False),
     "mural_F1":        (WALL_TEX, None, 0.75, 0.0, "concrete", False),
-    "mural_bowl":      ("qa16_mural_bowl.jpg", None, 0.75, 0.0, "concrete", False),
+    "mural_bowl":      (BOWL_TEX, None, 0.75, 0.0, "concrete", False),
+    "mural_q2":        ("qa17_mural_Q2.jpg", None, 0.75, 0.0, "concrete", False),
+    "ledges26":        ("qa17_ledges.jpg", None, 0.6, 0.0, "concrete", False),
+    "tags":            ("qa17_tags.jpg", None, 0.7, 0.0, "concrete", False),
+    "roof_beige":      ("qa17_roof.jpg", 1.0, 0.55, 0.0, "metal", False),
+    "wood_red":        ("qa17_wood_red.jpg", 1.0, 0.7, 0.0, "wood", False),
     "stains":          ("qa16_stains.jpg", None, 0.82, 0.0, "concrete", False),
     "court":           ("qa16_court.jpg", None, 0.8, 0.0, "asphalt", False),
     "path":            ("qa16_path.jpg", 2.0, 0.9, 0.0, "concrete_rough", False),
@@ -59,8 +67,10 @@ bs.MATS.update({
     "k_top":           ("qa16_ktop.jpg", 1.0, 0.85, 0.0, "concrete", False),
     "rail_orange":     ("qa16_rail.jpg", 1.0, 0.5, 0.35, "metal_rail", False),
     "rail_dark":       ("qa16_rail_dark.jpg", 1.0, 0.45, 0.6, "metal_rail", False),
-    "coping_red":      ("qa16_coping.jpg", 1.0, 0.5, 0.35, "metal_rail", False),
+    "coping_red":      ({"2026": "qa17_coping.jpg", "2023": "qa16_coping.jpg"}[PAINT], 1.0, 0.5, 0.35, "metal_rail", False),
     "rail_paint":      ("qa16_railpaint.jpg", 1.0, 0.5, 0.2, "metal_rail", False),
+    "rail_worn":       ("qa17_railpaint.jpg", 1.0, 0.55, 0.3, "metal_rail", False),
+    "ride":            ("qa17_ride.jpg", None, 0.4, 0.0, "metal", False),
     "board_rules":     ("qa16_board_rules.png", None, 0.5, 0.0, "metal", False),
     "board_back":      ("metal_dark.png", 1.0, 0.5, 0.5, "metal", False),
     "ring_red":        ("qa16_red.jpg", 1.0, 0.4, 0.3, "metal", False),
@@ -183,7 +193,7 @@ def smooth_line(P, step=0.08, r=0.45):
 
 
 def planks(name, items, mat, c, mode="hull", tile=1.0):
-    """Wooden boards. items: (box arguments, axis) with axis 0 = the board runs along sx, 1 = along sy. The fibres follow
+    """Wooden boards. items: (box arguments, axis): 0 = the board runs along sx, 1 = along sy, 2 = upright. The fibres follow
     the length of every board, and every board shows its own piece of the texture."""
     V, F, UV = [], [], []
     for n, (a, ax) in enumerate(items):
@@ -192,7 +202,7 @@ def planks(name, items, mat, c, mode="hull", tile=1.0):
         rot = a[6] if len(a) > 6 else 0.0
         d = np.array([math.cos(rot), math.sin(rot), 0.0])
         e = np.array([-d[1], d[0], 0.0])
-        if ax:
+        if ax == 1:
             d, e = e, d
         o = np.array([(n * 0.6180) % 1.0, (n * 0.3819) % 1.0])
         base = sum(len(x) for x in V)
@@ -200,7 +210,9 @@ def planks(name, items, mat, c, mode="hull", tile=1.0):
             p = v[list(q)]
             m = np.cross(p[1] - p[0], p[2] - p[0])
             m = np.abs(m / max(np.linalg.norm(m), 1e-12))
-            if m @ np.abs(d) > 0.7:                                   # sawn end
+            if ax == 2:
+                uv = np.column_stack([p[:, 2], p @ (d if m @ np.abs(e) > 0.5 else e)])
+            elif m @ np.abs(d) > 0.7:                                 # sawn end
                 uv = np.column_stack([p[:, 2] * 0.3, p @ e])
             else:
                 uv = np.column_stack([p @ d, p[:, 2] if m[2] < 0.7 else p @ e])
@@ -263,6 +275,7 @@ def build_ground(res):
     off = t16.COURT_TO_WALL
     zone = coll("10_Terrain")
     out = {}
+    q2 = mural26_q2.Chart(res, t16.M["top"]) if PAINT == "2026" else None
     for gname, regs in GROUPS.items():
         f = np.nonzero(np.isin(lab, regs))[0]
         if len(f) == 0:
@@ -282,6 +295,8 @@ def build_ground(res):
                     s = np.array([fl.project(Point(p[:2])) for p in P]) + ws[0]
                     uv[i], ok = wall16.wall_uv(s, P[:, 2])
                     misfit += not ok
+                elif PAINT == "2026" and mn == "ledge_black" and tags26.face_uv(P, c) is not None:
+                    mn, uv[i] = "ledges26", tags26.face_uv(P, c)
                 else:
                     uv[i] = np.column_stack([a, P[:, 2]]) / (bs.MATS[mn][1] or 1.0)
             else:
@@ -291,6 +306,10 @@ def build_ground(res):
                     uv[i] = np.column_stack([q @ uB / LB, (q @ uD + off) / (LD + off)])
                 else:
                     uv[i] = P[:, :2] / (bs.MATS[mn][1] or 1.0)
+                    if q2 and mn == "concrete" and gname == "Bowl" and (5.5 < c[0] < 17.5 and 12.5 < c[1] < 23.5 or 16.5 < c[0] < 20.6 and 19.6 < c[1] < 25.5):
+                        q = q2.face(q2.aw(P))
+                        if q is not None:
+                            mn, uv[i] = "mural_q2", q
                     if mn == "concrete" and gname == "Bowl":
                         for nm, (pg, v) in patches.items():
                             if pg.contains(Point(c[:2])):
@@ -473,21 +492,23 @@ def build_rails(G, c):
     R = M["rails"]
     gz = lambda x, y: float(G.z([[x, y]])[0])
     at = lambda A, B, s: A + (B - A) * s / np.linalg.norm((B - A)[:2])
-    # R1: two pipes, posts at 0.1, 1.55, 3.05, 4.47, slanted east end down to the concrete
+    # R1: two pipes, posts at 0.1, 1.55, 3.05, 4.47, slanted east end down to the concrete; the posts go into the concrete without collars
+    # and by 2026 the top is worn black (video of 25.08.2026, one metre away)
+    top1, low1 = ("rail_dark", "rail_worn") if PAINT == "2026" else ("rail_orange", "rail_paint")
     r = 0.024
     A, B = np.array(R["R1"][0]), np.array(R["R1"][1])
     foot = np.array([*(B[:2] + (B - A)[:2] / np.linalg.norm((B - A)[:2]) * 0.34), 0])
     foot[2] = gz(*foot[:2])
     a, b = A - [0, 0, r], B - [0, 0, r]
-    pipe("R1_Grind", np.vstack([lin(a, b, 0.4), foot + [0, 0, 0.0]]), r, "rail_orange", c)
+    pipe("R1_Grind", np.vstack([lin(a, b, 0.4), foot + [0, 0, 0.0]]), r, top1, c)
     k = 0.2 / (b[2] - foot[2])
-    pipe("R1_Lower_Grind", lin(a - [0, 0, 0.2], b + (foot - b) * k, 0.4), 0.018, "rail_paint", c)
+    pipe("R1_Lower_Grind", lin(a - [0, 0, 0.2], b + (foot - b) * k, 0.4), r, low1, c)
     items = []
     for s in (0.024, 1.55, 3.05, 4.47):
         p = at(a, b, s)
         items.append(([p[0], p[1], gz(*p[:2])], p, 0.024))
     items.append((list(foot), list(foot + (b - foot) * 0.02 + [0, 0, 0.001]), 0.024))
-    posts("R1_Posts", items, c)
+    posts("R1_Posts", items, c, low1, flange=False)
     # R2: climbs the west bank of the plaza; slanted west end
     A, B = np.array(R["R2"][0]), np.array(R["R2"][1])
     a, b = A - [0, 0, r], B - [0, 0, r]
@@ -677,6 +698,8 @@ def coping_marks(c):
                                              ("Q3_FK_Mark", Q, sign, 2.02, 1.84, 0.045, 0.15), ("Q2_FK_Mark", W, sign, 6.72, 6.54, 0.045, 0.15),
                                              ("Q4_FK_Text", np.array(M["top"]["Q4"], float), site, 0.80, 1.72, 0.05, 0.12),
                                              ("L_FK_Text", np.array(M["top"]["L"], float), stencil("www.fk-ramps.ru", 2.9, 1.0), 12.56, 13.61, 0.05, 0.12)):
+        if PAINT == "2026" and name.startswith("Q2_FK"):                  # painted over by the big piece
+            continue
         sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(lip, axis=0), axis=1))]
         bx = shape.bounds
         V, F = [], []
@@ -738,6 +761,36 @@ def m1_tag(c):
         V += list(P if c_ @ n > 0 else P[::-1])
         F.append((i, i + 1, i + 2))
     make_mesh("M1_Tag", np.array(V), F, ["ledge_black"], collection=c, mode="none")
+
+
+def tags_2026(c):
+    """Spray and marker tags of 2026 on L, the hip and E3 (tags26.py): strokes thrown from the camera of the frame onto the ground."""
+    from mathutils.bvhtree import BVHTree
+    vv, ff = [], []
+    for ob in bpy.data.collections["10_Terrain"].all_objects:
+        if ob.type == "MESH":
+            k = len(vv)
+            vv += [ob.matrix_world @ v.co for v in ob.data.vertices]
+            ff += [[k + i for i in p.vertices] for p in ob.data.polygons]
+    tree = BVHTree.FromPolygons(vv, ff)
+
+    def cast(o, d):
+        h = tree.ray_cast(Vector(o), Vector(d))
+        return None if h[0] is None else (h[0], h[1])
+    T, lost = tags26.triangles(cast)
+    names = list(tags26.COLOURS)
+    V, F, uv = [], [], []
+    for col, P in T:
+        i = len(V)
+        V += list(P)
+        F.append((i, i + 1, i + 2))
+        j = names.index(col)
+        q = np.column_stack([P[:, 0] + P[:, 1], P[:, 2] * 1.3])
+        q = q - np.floor(q.min(axis=0))
+        q = 0.08 + 0.84 * np.clip(q, 0, 1.9) / 1.9
+        uv += [[(j + a) / len(names), b] for a, b in q]
+    make_mesh("Tags_2026", np.array(V), F, ["tags"], collection=c, uv=np.array(uv), mode="none")
+    print("  tags of 2026:", len(F), "triangles, off the surface:", lost)
 
 
 def small_details(G, c):
@@ -910,7 +963,10 @@ def build_ledges(res, G, c):
     x_ = np.interp(-yn, -lo[:, 1], lo[:, 0])
     zt_ = np.interp(-yn, -lo[:, 1], lo[:, 2]) - 0.09 - 0.06
     V = np.column_stack([np.full(len(q), x_ + 0.006), yn - 0.145 + 0.29 * q[:, 0], zt_ - 0.21 + 0.21 * q[:, 1]])
-    make_mesh("L3_Notice", V, [tuple(range(len(q)))], ["notice"], collection=c, uv=q, mode="none")
+    if PAINT == "2026":
+        tags_2026(c)                                             # by then only the silver underside of the notice is left
+    else:
+        make_mesh("L3_Notice", V, [tuple(range(len(q)))], ["notice"], collection=c, uv=q, mode="none")
     a, b = np.array(M["top"]["L"][-1], float), lo[-1]
     v, f = bs.angle_profile(lin([a[0] + 0.03, a[1], a[2] + 0.0015], b + [0, 0, 0.0015], 0.2), (0, -1), leg=0.09)
     finish(make_mesh("L3_End_Steel", v, f, ["steel_worn"], collection=c, mode="none"))
@@ -920,8 +976,8 @@ def build_ledges(res, G, c):
     P[:, 2] = g[2, 2]
     v, f = bs.angle_profile(P, (0, -1), leg=0.04)
     finish(make_mesh("E3_Edge_Steel", v, f, ["metal_dark"], collection=c, mode="none"))
-    p0, p1 = np.array([g[3, 0] + 0.45, g[3, 1], g[3, 2] - 0.02]), np.array([g[2, 0] - 0.45, g[2, 1], g[2, 2] - 0.02])
-    lettering("E3_Logo", p0, p1, np.array([0.0, -1.0]), 0.03, 0.14, c)
+    p0, p1 = np.array([43.21, g[3, 1], g[3, 2] - 0.02]), np.array([43.96, g[2, 1], g[2, 2] - 0.02])      # small, right under the edge
+    lettering("E3_Logo", p0, p1, np.array([0.0, -1.0]), 0.0, 0.082, c)
     # cap over the end of the spine is the concrete tongue itself; nothing to add
 
 
@@ -995,6 +1051,10 @@ def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
         zz = (top(um) if vprof is None else float(np.interp((v0 + v1) / 2, vs, vz))) - th + 0.004
         q = [W(u0, -h + 2 * h * v0), W(u1, -h + 2 * h * v0), W(u1, -h + 2 * h * v1), W(u0, -h + 2 * h * v1)]
         v, f = prism(q, zg - 0.01, zg + zz)
+        if vprof is None:                                      # the head of the foot follows the underside of the slab
+            v = np.array(v, float)
+            up = v[:, 2] > zg + 0.05
+            v[up, 2] = [zg + top(float((x - centre[0]) * ca + (y - centre[1]) * sa)) - th + 0.004 for x, y in v[up, :2]]
         parts.append((v, f, 0))
         q = np.array(q)
         cc = q.mean(axis=0)
@@ -1007,9 +1067,12 @@ def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
 
 
 def build_figures(G, c):
-    """K1-K4 where they stand in the later videos (measure.json, K_later)."""
+    """K1-K4 where they stand in the later videos (measure.json, K_later). They are moved around: in 2026 K4 stands at the corner of the court
+    (first frame of the park's video t.me/park_mytishchi/10745, camera solved on the fence posts, the court lines and the edges of the asphalt); the other three were not seen in 2026."""
+    where = {**M["K_later"], **(M["K_2026"] if PAINT == "2026" else {})}
+
     def frame(k):
-        x, y, a, L, w = M["K_later"][k]
+        x, y, a, L, w = where[k]
         return np.array([x, y]), math.radians(a), L, w
     # K1: thin board on two feet, narrower in the middle, one end bent up a little (fk_27, fk_29, top view)
     q, a, L, w = frame("K1")
@@ -1030,12 +1093,13 @@ def build_figures(G, c):
                              [0.02, 0.055, 0.145, 0.27, 0.375, 0.42, 0.432, 0.40, 0.31, 0.105])
     U = -L / 2 + L * (1 - np.concatenate([np.linspace(1, 0.7, 12), np.linspace(0.7, 0, 13)[1:]]))
     figure("K3", q, a, U, lambda u: w / 2, lambda u: float(arch(np.clip((L / 2 - u) / L, 0, 1))), 0.085, [], c, G)
-    # K4: long board on two feet, the end over the court curls up (v2_207 straight from above, v2_168, v2_123)
+    # K4: long board on two feet, the blunt end rises to 0.58 m (v2_207 straight from above, v2_168, v2_123; heights from
+    # the video of 2026)
     q, a, L, w = frame("K4")
-    U = np.linspace(-L / 2, L / 2, 29)
-    figure("K4", q, a, U, lambda u: w / 2 + 0.03 * u / L,
-           lambda u: 0.29 + 0.17 * np.clip((u - 0.35) / (L / 2 - 0.35), 0, 1) ** 1.6, 0.09,
-           [(-1.12, -0.74, 0.18, 0.82), (0.36, 0.74, 0.18, 0.82)], c, G)
+    U = np.linspace(-L / 2, L / 2, 33)
+    rise = PchipInterpolator([-1.6, -0.5, 0.3, 0.55, 0.765, 0.98, 1.24, 1.6], [0.30, 0.31, 0.322, 0.347, 0.388, 0.460, 0.542, 0.588])
+    figure("K4", q, a, U, lambda u: w / 2 + 0.03 * u / L, lambda u: float(rise(u)), 0.09,
+           [(-0.955, -0.625, 0.23, 0.77), (0.585, 0.915, 0.23, 0.77)], c, G)
 
 
 # ---- fences and wall cap ----------------------------------------------------------------------------------------------------
@@ -1290,45 +1354,60 @@ def build_basket(c):
 
 
 def build_canopy(c):
-    """Shelter by the wall: three frames of paired inclined legs, flat roof, one long wooden bench (fk_27)."""
-    q = np.array(M["canopy_px"], float)[:, :2]
-    x0, x1 = q[:, 0].min(), q[:, 0].max()
-    y0, y1 = q[:, 1].min(), q[:, 1].max()
-    H = 2.28
+    """Shelter by the wall, measured on six aerial photos (rest 1 px) and two press photos of 2026: three black frames with V-shaped legs,
+    three purlins, a thin flat sheet of clouded plastic with its upper side at 2.40 m, bolts, a brown-red slatted bench, a slatted bin at each end."""
+    x0, x1, y0, y1 = -3.10, -1.02, 26.48, 32.97                  # edges of the roof
+    zt = lambda x: 2.37 + 0.04 * (x - x0) / (x1 - x0)            # a little higher at the wall
+    frames = (26.53, 29.45, 32.38)
     parts = []
-    xb, xf = x1 - 0.42, x1 - 1.10                               # feet: back leg and front leg
-    for y in (y0 + 0.45, (y0 + y1) / 2, y1 - 0.45):
-        for xa, xt in ((xb, x1 - 0.18), (xf, x0 + 0.35)):
-            d = np.array([[xa, y, 0.0], [xt, y, H]])
-            V = []
-            for p in d:
-                for dx, dy in ((-0.06, -0.04), (0.06, -0.04), (0.06, 0.04), (-0.06, 0.04)):
-                    V.append([p[0] + dx, p[1] + dy, p[2]])
-            F = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
-            parts.append((np.array(V), F, 0))
-        v, f = box((x0 + x1) / 2, y, H, x1 - x0 - 0.05, 0.08, 0.12)
-        parts.append((v, f, 0))
-        v, f = box((xb + xf) / 2 + 0.05, y, 0.36, 0.62, 0.06, 0.06)
-        parts.append((v, f, 0))
+
+    def bar(p, q, wx, wy):
+        V = [[r[0] + dx, r[1] + dy, r[2]] for r in (p, q) for dx, dy in ((-wx, -wy), (wx, -wy), (wx, wy), (-wx, wy))]
+        parts.append((np.array(V), [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)], 0))
+    for y in frames:
+        bar((-1.75, y, -0.03), (-2.27, y, 2.27), 0.06, 0.05)          # front leg leans over the path, back leg to the wall
+        bar((-1.45, y, -0.03), (-1.08, y, 2.27), 0.06, 0.05)
+        parts.append((*box((x0 + x1) / 2, y, 2.26, x1 - x0 + 0.02, 0.10, 0.09), 0))
+        parts.append((*box(-1.60, y, 0.35, 0.50, 0.05, 0.06), 0))     # carrier of the bench
     V, F, MM = merge(parts)
     finish(make_mesh("H5_Canopy_Frame", V, F, ["metal_dark"], MM, c, mode="convex_parts"))
-    parts = []
-    for x in (x0 + 0.04, x1 - 0.04):
-        v, f = box(x, (y0 + y1) / 2, H + 0.10, 0.08, y1 - y0, 0.14)
-        parts.append((v, f, 0))
-    for y in (y0 + 0.04, y1 - 0.04):
-        v, f = box((x0 + x1) / 2, y, H + 0.10, x1 - x0, 0.08, 0.14)
-        parts.append((v, f, 0))
-    for x in np.linspace(x0 + 0.25, x1 - 0.25, 7):
-        v, f = box(x, (y0 + y1) / 2, H + 0.12, 0.05, y1 - y0 - 0.1, 0.06)
-        parts.append((v, f, 0))
+    parts = [(*box(x, (frames[0] + frames[2]) / 2, 2.262, 0.06, frames[2] - frames[0] - 0.1, 0.085), 0) for x in (-2.65, -1.90, -1.12)]
+    parts += [(*box(x, (frames[0] + frames[2]) / 2, 0.355, 0.05, frames[2] - frames[0] - 0.05, 0.05), 0) for x in (-1.78, -1.42)]
     V, F, MM = merge(parts)
     make_mesh("H5_Canopy_Beams", V, F, ["metal_dark"], MM, c, mode="none")
-    v, f = box((x0 + x1) / 2, (y0 + y1) / 2, H + 0.22, x1 - x0 + 0.06, y1 - y0 + 0.06, 0.03)
-    make_mesh("H5_Canopy_Roof", v, f, ["roof"], collection=c, mode="hull")
-    n = int((y1 - y0 - 1.2) / 0.11)
-    planks("H5_Bench_Wood", [(((xb + xf) / 2 + 0.05, y, 0.42, 0.56, 0.09, 0.035), 0)              # cross slats
-                             for y in np.linspace(y0 + 0.65, y1 - 0.65, n)], "wood", c)
+    V = np.array([[x, y, zt(x) - d] for d in (0.016, 0.0) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])      # flat plastic sheet
+    F = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+    make_mesh("H5_Canopy_Roof", V, F, ["roof_beige"], collection=c, mode="hull")
+    parts = []                                                   # bolts through the cross beams, four between the purlins
+    for y in frames:
+        for sd in (-1, 1):
+            for m in (-2.27, -1.51):
+                for dx in (-0.135, -0.045, 0.045, 0.135):
+                    parts.append((*tube([[m + dx, y + sd * 0.049, 2.325], [m + dx, y + sd * 0.064, 2.325]], 0.015, 6), 0))
+    V, F, MM = merge(parts)
+    make_mesh("H5_Canopy_Bolts", V, F, ["metal_dark"], MM, c, mode="none")
+    B = []
+    for a, b in zip(frames, frames[1:]):                         # 21 boards in each bay, laid across
+        t = np.linspace(a + 0.05, b - 0.05, 22)
+        B += [((-1.60, (p + q) / 2, 0.405, 0.52, q - p - 0.008, 0.045), 0) for p, q in zip(t, t[1:])]
+    planks("H5_Bench_Wood", B, "wood_red", c, mode="none")
+    v, f = box(-1.60, (frames[0] + frames[2]) / 2, 0.30, 0.52, frames[2] - frames[0], 0.15)
+    make_mesh("H5_Bench_Collision", v, f, ["invisible"], collection=c, mode="hull")
+    for i, (x, y, lid) in enumerate(((-1.55, 26.15, False), (-1.54, 32.88, True))):
+        parts = []
+        for dy in (-0.20, 0.20):                                # black cheeks to the south and the north
+            parts.append((*box(x, y + dy, 0.0, 0.42, 0.018, 0.72), 0))
+        parts.append((*box(x, y, 0.03, 0.34, 0.38, 0.56), 0))
+        if lid:
+            r = [(0.21 * math.cos(t), 0.72 + 0.12 * math.sin(t)) for t in np.linspace(math.pi, 0, 9)]
+            V = [[x + a, y + dy, z] for dy in (-0.20, 0.20) for a, z in r]
+            F = [(k, k + 1, k + 10, k + 9) for k in range(8)]
+            parts.append((np.array(V), F + [q[::-1] for q in F] + [tuple(range(8, -1, -1)), tuple(range(9, 18))], 0))
+        V, F, MM = merge(parts)
+        make_mesh(f"H5_Bin_{i + 1}_Frame", V, F, ["metal_dark"], MM, c, mode="none")
+        planks(f"H5_Bin_{i + 1}_Slats", [((x + dx, y + dy, 0.05, 0.022, 0.082, 0.57), 2) for dx in (-0.185, 0.185) for dy in np.linspace(-0.14, 0.14, 4)], "wood_red", c, mode="none")
+        v, f = box(x, y, 0.0, 0.42, 0.42, 0.72)
+        make_mesh(f"H5_Bin_{i + 1}_Collision", v, f, ["invisible"], collection=c, mode="hull")
 
 
 def build_bench_d1(res, G, c):
@@ -1401,6 +1480,8 @@ def build_furniture(res, G, c):
             v, f = box(q[0], q[1], z, L, w, h, rot)
             make_mesh(f"CourtBench_{i + 1}_Collision_{k + 1}", v, f, ["invisible"], collection=c, mode="hull")
     for i, p in enumerate(M["bins"]):
+        if np.hypot(p[0] + 2.42, p[1] - 26.45) < 0.1:              # stands with the shelter now (build_canopy)
+            continue
         z = gz(p)
         v, f = box(p[0], p[1], z - 0.02, 0.50, 0.50, 0.62)
         parts = [(v, f, 0)]
@@ -1563,6 +1644,61 @@ def build_environment(res, G, c):
     print(f"  trees: {n} near, {far} in the far belt, {row} along the street")
     build_street(c)
     build_funfair(c)
+
+
+def build_picket(G, c):
+    """Low brown picket fence on the lawn behind the court. Not there on the photos of 2023, seen on one frame of 2026 (z2): its direction
+    is measured, the distance (about 75 m from the shelter, +-5 m) follows from the height of the camera above the ground."""
+    a, b = np.array([45.6, -24.6]), np.array([36.6, -35.6])
+    L = float(np.linalg.norm(b - a))
+    u = (b - a) / L
+    rot = math.atan2(u[1], u[0])
+    nr = np.array([-u[1], u[0]])
+    zz = lambda t: float(G.z([a + u * t])[0])
+    B, rng = [], np.random.default_rng(31)
+    for t in np.arange(0.06, L, 0.14):
+        B.append(((*(a + u * t + nr * 0.03), zz(t) + 0.06, 0.095, 0.02, 1.10 + rng.normal(0, 0.012), rot), 2))
+    planks("ENV_Picket_Fence", B, "wood_red", c, mode="none")
+    R = []
+    n = int(round(L / 2.4))
+    for i in range(n):
+        t0, t1 = L * i / n, L * (i + 1) / n
+        m = a + u * (t0 + t1) / 2
+        for h in (0.30, 0.88):
+            R.append(((*m, min(zz(t0), zz(t1)) + h, t1 - t0, 0.04, 0.09, rot), 0))
+    for i in range(n + 1):
+        t = L * i / n
+        R.append(((*(a + u * t - nr * 0.05), zz(t) - 0.1, 0.09, 0.09, 1.25, rot), 0))
+    planks("ENV_Picket_Rails", R, "wood_red", c, mode="none")
+
+
+def build_ride(c):
+    """Balloon ride behind the court, new in 2026: a blue mast with a ball, two rings of balloons that travel up and down (frame of 25.08.2026: down,
+    of 30.08.2026: up). Both frames look at it from nearly the same side, so the direction is good; the shift against the backboard of the court puts it 60-90 m away, among the other rides (68 m taken)."""
+    x, y, z = 1.5, -32.4, -0.05
+    parts, U = [], []
+
+    def add(v, f, k):
+        parts.append((v, f, 0))
+        U.extend([((k + .5) / 4, .5)] * sum(len(q) for q in f))
+
+    def ball(cx, cy, cz, r, k, n=12, m=7, sz=1.0):
+        t, h = np.arange(n) * 2 * np.pi / n, np.linspace(-np.pi / 2, np.pi / 2, m + 1)[1:-1]
+        v = [(cx + r * np.cos(b) * np.cos(a), cy + r * np.cos(b) * np.sin(a), cz + sz * r * np.sin(b)) for b in h for a in t] + [(cx, cy, cz - r * sz), (cx, cy, cz + r * sz)]
+        f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 2) for j in range(n)]
+        f += [(n * (m - 1), (j + 1) % n, j) for j in range(n)] + [(n * (m - 1) + 1, n * (m - 2) + j, n * (m - 2) + (j + 1) % n) for j in range(n)]
+        add(np.array(v), f, k)
+    v, f = box(x, y, z, 0.62, 0.62, 9.75, 0.3)
+    add(v, f, 0)
+    v, f = tube([[x, y, z + 9.7], [x, y, z + 10.2]], 0.07, 8)
+    add(v, f, 0)
+    ball(x, y, z + 10.55, 0.44, 0)
+    for i in range(8):
+        a = i * math.pi / 4 + .2
+        for zz, k in ((3.2, (2, 3, 1, 1)[i % 4]), (1.2, (3, 2, 1, 3)[i % 4])):
+            ball(x + 2.1 * math.cos(a), y + 2.1 * math.sin(a), z + zz, 0.66, k, 10, 6, 1.12)
+    V, F, MM = merge(parts)
+    make_mesh("ENV_Balloon_Ride", V, F, ["ride"], MM, c, uv=np.array(U), mode="none", smooth_angle=40)
 
 
 def build_street(c):
@@ -1782,6 +1918,9 @@ def build(out: Path):
     c = coll("70_Furniture")
     build_bench_d1(res, G, c)
     small_details(G, c)
+    if PAINT == "2026":
+        build_picket(G, c)
+        build_ride(c)
     build_furniture(res, G, c)
     coping_marks(coll("20_Copings"))
     build_joints(res, G, coll("10_Terrain"))
@@ -1806,7 +1945,7 @@ def build(out: Path):
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
     sc["mytishchi_version"] = "QA17"
     sc["mytishchi_paint"] = PAINT
-    sc["QA16"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA17"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
