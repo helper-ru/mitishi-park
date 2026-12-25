@@ -157,13 +157,13 @@ def paints():
     dust = np.clip(c - 1.0, 0, 2)[..., None]
     save("qa16_black.png", blk + dust * np.array([16, 15, 13]) + scr[..., None] * 22)
     save("qa16_ktop.png", np.array([104, 106, 110], np.float32) * (1 + 0.05 * a + 0.06 * b)[..., None] + dust * 12 - scr[..., None] * 18)
-    save("qa16_railpaint.png", coat((190, 72, 40), 1.35, 37, 0.4)[:512, :512])
+    save("qa16_railpaint.png", coat((142, 50, 36), 1.35, 37, 0.4)[:512, :512])
     # rails: v = 0.25 is the top of the tube, ground down to dark steel, orange-red paint below (v1_114, v2_060)
     m, w = 256, 1024
     v = (np.arange(m) + 0.5) / m
     up = np.cos((v - 0.25) * 2 * np.pi)[:, None] + 0.22 * fnoise(1024, 1.0, 4, 90, 38)[:m] + 0.10 * b[:m]
     t = np.clip((up - 0.30) * 5, 0, 1)[..., None]
-    paint = coat((190, 72, 40), 1.45, 39, 0.3)[:m]
+    paint = coat((142, 50, 36), 1.45, 39, 0.3)[:m]
     st = np.array([92, 88, 84], np.float32) * (1 + 0.10 * a[:m] + 0.08 * b[:m])[..., None] + np.clip(up - 0.93, 0, 1)[..., None] * 380
     save("qa16_rail.png", (paint * (1 - t) + st * t)[::-1])
     save("qa16_red.png", coat((176, 34, 44), 2.2, 40, 0.1)[:256, :256])

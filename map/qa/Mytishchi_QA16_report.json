@@ -3,13 +3,13 @@
  "blender": "5.3.1",
  "errors": [],
  "warnings": [],
- "objects_total": 602,
- "mesh_objects_exported": 564,
- "triangles_total": 217795,
- "collision_triangles": 46431,
+ "objects_total": 605,
+ "mesh_objects_exported": 566,
+ "triangles_total": 218601,
+ "collision_triangles": 46501,
  "objects": {
   "Bowl_Ground": {
-   "triangles": 13071,
+   "triangles": 13081,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -41,7 +41,7 @@
    ]
   },
   "L_Wall_Ground": {
-   "triangles": 544,
+   "triangles": 548,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -50,7 +50,7 @@
    ]
   },
   "Plaza_NE_Ground": {
-   "triangles": 3772,
+   "triangles": 3768,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -60,7 +60,7 @@
    ]
   },
   "Street_Ground": {
-   "triangles": 7410,
+   "triangles": 7464,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -96,7 +96,7 @@
    ]
   },
   "Joints_Render": {
-   "triangles": 3868,
+   "triangles": 4236,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -121,6 +121,14 @@
   },
   "Q3_Coping_Grind": {
    "triangles": 11104,
+   "collision": "none",
+   "round_rail": true,
+   "materials": [
+    "coping_steel"
+   ]
+  },
+  "Q4W_Coping_Grind": {
+   "triangles": 288,
    "collision": "none",
    "round_rail": true,
    "materials": [
@@ -294,7 +302,7 @@
    ]
   },
   "M3_Ledge": {
-   "triangles": 82,
+   "triangles": 88,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -305,7 +313,7 @@
    ]
   },
   "M3_Edge_Steel": {
-   "triangles": 348,
+   "triangles": 372,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -414,6 +422,14 @@
   },
   "L3_Edge_Steel": {
    "triangles": 524,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "steel_worn"
+   ]
+  },
+  "L3_End_Steel": {
+   "triangles": 56,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -4786,7 +4802,7 @@
   }
  },
  "ground_vertical_split_edges": 25,
- "ground_vertices_welded": 15461,
+ "ground_vertices_welded": 15493,
  "ground_open_edges_inside": 0,
  "ground_edges_shared_by_more_than_two": 1,
  "spawn": [
@@ -5000,9 +5016,9 @@
    "exists": true,
    "size": [
     4096,
-    3778
+    4061
    ],
-   "bytes": 1895345
+   "bytes": 1977379
   },
   "qa16_mural_F1.jpg": {
    "path": "//textures/qa16_mural_F1.jpg",
@@ -5062,7 +5078,7 @@
     1024,
     256
    ],
-   "bytes": 508628
+   "bytes": 490796
   },
   "qa16_rail_dark.png": {
    "path": "//textures/qa16_rail_dark.png",
@@ -5082,7 +5098,7 @@
     512,
     512
    ],
-   "bytes": 432255
+   "bytes": 403685
   },
   "qa16_red.png": {
    "path": "//textures/qa16_red.png",
@@ -5195,13 +5211,14 @@
    "bytes": 22021
   }
  },
- "texture_bytes": 31778459,
+ "texture_bytes": 31814091,
  "materials": 38,
  "round_rails": [
   "L_Coping_Grind",
   "Q1_Coping_Grind",
   "Q2_Coping_Grind",
   "Q3_Coping_Grind",
+  "Q4W_Coping_Grind",
   "Q4_Coping_Grind",
   "R1_Grind",
   "R1_Lower_Grind",

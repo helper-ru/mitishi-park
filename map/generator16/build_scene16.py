@@ -143,6 +143,8 @@ def wall_kind(label, low, c):
         return "ledge_black"
     if label == "Ldeck":
         return "ledge_black"
+    if low == "bowlS" and 34.5 < c[0] < 39.9 and abs(c[1] - M["top"]["L"][-1][1]) < 0.06:
+        return "ledge_black"                       # the whole south end of the L wall (v2_015)
     if label == "deckW" and low == "hump":
         return "ledge_black"
     if label == "deckW" and low in ("street", "court", "shelf", "lawn", "path", "pathb") and c[0] > -0.6:
@@ -219,7 +221,10 @@ def build_joints(res, G, c):
     w = 0.007
     fn = res["fn"]
     core = shapely.union_all([res["polys"][n] for n in ("bowl", "bowlS", "bowlE", "street", "streetS", "ne", "deckW")])
-    for a, b in M.get("joints", []):
+    # round slab under the volcano (v1_154, v1_078): the part east of the ridge
+    vc = np.array(M["volcano"]["c"])
+    ring = [vc + 3.25 * np.array([math.cos(t), math.sin(t)]) for t in np.radians(np.arange(-172, 151, 7))]
+    for a, b in list(M.get("joints", [])) + [(p, q) for p, q in zip(ring[:-1], ring[1:])]:
         P = lin(a, b, 0.12)
         d = (P[-1] - P[0]) / np.linalg.norm(P[-1] - P[0])
         nrm = np.array([-d[1], d[0]]) * w / 2
@@ -273,8 +278,10 @@ def build_copings(c):
                            ("Q3_Coping_Grind", "Q3", T["Q3"]), ("Q4_Coping_Grind", "Q4", T["Q4"]),
                            ("L_Coping_Grind", "L", T["L"])):
         P = np.array(src, float)
-        if key == "Q4":
-            P = P[1:] if len(P) > 2 else P
+        if key == "Q4":                            # the pipe also runs along the short west side of the shelf
+            W4 = dens(P[:2] - [0, 0, r - 0.009], 0.10)
+            pipe("Q4W_Coping_Grind", W4, r, "coping_steel", c)
+            P = P[1:]
         P = dens(P, 0.10)
         P[:, 2] += 0.009 - r
         pipe(name, P, r, "coping_steel", c)
@@ -461,11 +468,13 @@ def build_ledges(res, G, c):
     m3 = np.array(L["M3"], float)
     ya, yb = m3[:3, 1].mean(), m3[3:, 1].mean()
     x0, x1, x2 = m3[0, 0], m3[1, 0], m3[2, 0]
-    foot = x0 - 0.52
-    X = np.array([foot, x0, *np.linspace(x0, x1, 6)[1:-1], x1, *np.linspace(x1, x2, 8)[1:]])
-    zt = np.interp(X, [foot, x0, x1, x2], [0.012, 0.45, 1.02, 1.03])
+    # the west end is cut upright, the east end falls to the plaza over 25 cm (fk_sajt_07, _08, _09, v1_078)
+    foot = x2 + 0.25
+    zf = float(G.z([[foot, ya]])[0]) + 0.012
+    X = np.array([x0, *np.linspace(x0, x1, 7)[1:-1], x1, *np.linspace(x1, x2, 8)[1:], foot])
+    zt = np.interp(X, [x0, x1, x2, foot], [0.45, 1.02, 1.03, zf])
     slab("M3", np.column_stack([X, np.full(len(X), ya), zt]), np.column_stack([X, np.full(len(X), yb), zt]), c, G,
-         edge="steel_worn", ends=("e1",), logo=("a", 3.4, 5.35, 0.24))
+         edge="steel_worn", ends=("e0",), logo=("a", 0.10, 1.62, 0.20))
     # M5: low ledge along the east side of the plaza
     m5 = np.array(L["M5"], float)
     P = lin(m5[0], m5[3])
@@ -507,7 +516,10 @@ def build_ledges(res, G, c):
     par = []
     d = np.gradient(P[:, :2], axis=0)
     v, f = bs.angle_profile(P, (1.0, 0.0), leg=0.055)
-    finish(make_mesh("L3_Edge_Steel", v, f, ["steel_yellow"], collection=c, mode="none"))
+    finish(make_mesh("L3_Edge_Steel", v, f, ["steel_worn"], collection=c, mode="none"))
+    a, b = np.array(M["top"]["L"][-1], float), lo[-1]
+    v, f = bs.angle_profile(lin([a[0] + 0.03, a[1], a[2]], b, 0.2), (0, -1), leg=0.055)
+    finish(make_mesh("L3_End_Steel", v, f, ["steel_yellow"], collection=c, mode="none"))
     # yellow angle of the gap kicker and its lettering
     g = np.array(M["gap"], float)
     P = lin(g[3], g[2], 0.3)

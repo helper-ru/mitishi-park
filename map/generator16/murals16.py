@@ -5,6 +5,7 @@ to the concrete tile and mixed over it. Output: map/textures/qa16_mural_bowl.jpg
 from __future__ import annotations
 
 import json
+from concurrent.futures import ProcessPoolExecutor
 import sys
 from pathlib import Path
 
@@ -28,17 +29,17 @@ PATCH = {
     "Q3W": {"out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [26.9, 7.0], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0],
             "src": [["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_150", [[[345, 262], [470, 255], [470, 315], [345, 330]]]],
                     ["v2_051", []]]},
-    "L": {"out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 18.4], [36.9, 18.4], [36.4, 22.5]], "at": [2640, 0],
-          "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
-    "Q3E": {"out": [[32.7, 2.4], [32.7, 7.4], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2360],
-            "src": [["v1_050", []], ["v1_134", []]]},
-    "S2": {"out": [[20.6, 26.1], [23.0, 26.1], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3060, 2360],
+    "L": {"dl": 17, "out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 16.9], [37.2, 16.9], [36.9, 18.4], [36.4, 22.5]], "at": [2640, 0],
+          "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["v1_078", []], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
+    "Q3E": {"out": [[32.7, 2.4], [32.7, 7.4], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2700],
+            "src": [["v1_052", [[[180, 440], [270, 440], [270, 476], [180, 476]]]], ["v1_050", []], ["v1_134", []]]},
+    "S2": {"out": [[20.6, 26.1], [23.0, 26.1], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3060, 2700],
            "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]]], ["v1_014", []]]},
-    "Q1": {"out": [[9.5, 32.2], [9.5, 34.6], [11.5, 34.6], [11.5, 32.2]], "at": [4050, 2360], "sat": 2.4, "thr": 5,
+    "Q1": {"out": [[9.5, 32.2], [9.5, 34.6], [11.5, 34.6], [11.5, 32.2]], "at": [4050, 2700], "sat": 2.4, "thr": 5,
            "src": [["v1_118", []]]},
 }
-SHOCK = {"v1_154": 2, "v1_150": 3, "v1_014": 3, "v1_134": 4, "v1_118": 0}      # coarse frames get less edge sharpening
-ATLAS = (4640, 4280)
+SHOCK = {"v1_154": 2, "v1_150": 3, "v1_014": 3, "v1_134": 4, "v1_078": 5, "v1_118": 0}      # coarse frames get less edge sharpening
+ATLAS = (4640, 4600)
 
 
 def tile():
@@ -103,6 +104,48 @@ def sample(name, cam, X, bans, up=4):
     return c.astype(np.float32), np.where(ok, a, 0)
 
 
+def register(ref, wr, c, a, st=4, limit=0.45):
+    """Shift of a second photo onto the first one in the overlap (removes the last centimetres of pose error)."""
+    g = [cv2.resize(cv2.cvtColor(np.clip(v, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY), None, fx=1 / st, fy=1 / st,
+                    interpolation=cv2.INTER_AREA) for v in (ref, c)]
+    mk = [(cv2.resize(v, g[0].shape[::-1]) > 0.6).astype(np.uint8) * 255 for v in (wr, a)]
+    sift = cv2.SIFT_create(4000, contrastThreshold=0.02)
+    (k0, d0), (k1, d1) = [sift.detectAndCompute(x, m) for x, m in zip(g, mk)]
+    if d0 is None or d1 is None or len(k0) < 20 or len(k1) < 20:
+        return c, a, "no texture"
+    lim = limit / MM / st
+    p0, p1 = np.array([k.pt for k in k0]), np.array([k.pt for k in k1])
+    A, B = [], []
+    for i in range(len(p1)):                                       # the pose is known: search only close by
+        j = np.nonzero(np.hypot(*(p0 - p1[i]).T) < lim)[0]
+        if len(j) < 2:
+            continue
+        e = np.linalg.norm(d0[j] - d1[i], axis=1)
+        o = np.argsort(e)
+        if e[o[0]] < 0.8 * e[o[1]]:
+            A.append(p1[i])
+            B.append(p0[j[o[0]]])
+    if len(A) < 15:
+        return c, a, f"{len(A)} matches"
+    A, B = np.array(A), np.array(B)
+    H, ok = cv2.estimateAffine2D(A, B, method=cv2.RANSAC, ransacReprojThreshold=5.0)
+    if H is None or ok.sum() < 15:
+        return c, a, "no fit"
+    k = ok.ravel() > 0
+    A, B = A[k], B[k]
+    h, w = c.shape[:2]                                             # local shift, fading out away from the matches
+    g = 8
+    X, Y = np.meshgrid(np.arange(0, w // st + g, g), np.arange(0, h // st + g, g))
+    Q = np.exp(-((X[..., None] - B[:, 0]) ** 2 + (Y[..., None] - B[:, 1]) ** 2) / (2 * (0.45 / MM / st) ** 2))
+    den = Q.sum(-1) + 0.6
+    up = lambda v: cv2.resize((v / den).astype(np.float32), None, fx=g * st, fy=g * st, interpolation=cv2.INTER_LINEAR)[:h, :w] * st
+    dx, dy = up((Q * (A - B)[:, 0]).sum(-1)), up((Q * (A - B)[:, 1]).sum(-1))
+    X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    mv = np.median(np.hypot(*(A - B).T)) * st * MM
+    return (cv2.remap(c, X + dx, Y + dy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), cv2.remap(a, X + dx, Y + dy, cv2.INTER_LINEAR),
+            f"{int(k.sum())} matches, moved {mv * 100:.0f} cm")
+
+
 def concrete_level(c, m):
     """Colour of bare concrete in a sampled patch: median of the light unsaturated texels."""
     p = c[m][::37]
@@ -113,6 +156,28 @@ def concrete_level(c, m):
 
 
 def main(only=None, raw=None):
+    """All patches, three at a time in separate processes."""
+    names = [n for n in PATCH if not only or n in only]
+    atlas, J = None, {}
+    with ProcessPoolExecutor(3) as ex:
+        for at, j in ex.map(bake, names, [raw] * len(names)):
+            for k, v in j.items():
+                ax, ay = PATCH[k]["at"]
+                W, H = [int(round(q / MM)) for q in v["rect"][2:]]
+                if atlas is None:
+                    atlas = at
+                atlas[ay:ay + H, ax:ax + W] = at[ay:ay + H, ax:ax + W]
+                J[k] = v
+    if not only:
+        im = cv2.resize(np.clip(atlas, 0, 255).astype(np.uint8), (4096, 4061), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(str(TEX / "qa16_mural_bowl.jpg"), im, [1, 90])
+        (HERE / "murals.json").write_text(json.dumps({"bowl": J}, indent=1))
+    return atlas
+
+
+def bake(only, raw=None):
+    cv2.setNumThreads(1)
+    only = [only]
     res = t16.build(verbose=False)
     T = tile()
     tgt = T.reshape(-1, 3).mean(axis=0)
@@ -132,8 +197,11 @@ def main(only=None, raw=None):
             c, a = sample(sname, v16.load(sname), X, bans)
             lv = concrete_level(c, (a > 0.9) & bowl & (edge > 0.1))
             c = c * (tgt / lv)
+            if wa.max() > 0:
+                c, a, msg = register(acc / np.maximum(wa, 1e-3)[..., None], wa, c, a)
+                print(nm, sname, "aligned:", msg)
             if raw:
-                cv2.imwrite(f"{raw}/raw_{nm}_{sname}.jpg", np.clip(c * a[..., None], 0, 255)[::-2, ::2])
+                cv2.imwrite(f"{raw}/raw_{nm}_{sname}.jpg", np.clip(c * a[..., None], 0, 255).astype(np.uint8)[::-2, ::2])
             c = shock(c, n=SHOCK.get(sname, 5))
             k = a * (1 - wa)
             acc += c * k[..., None]
@@ -146,7 +214,7 @@ def main(only=None, raw=None):
             sm = np.repeat(np.clip(sm[..., 2:] - sm[..., 1:2], 0, 60), 3, axis=2) * np.array([0, 0, 1.0]) + tgt.mean()
         sat = sm.max(axis=2) - sm.min(axis=2)
         dl = np.abs(sm.mean(axis=2) - tgt.mean())
-        m = np.clip(np.maximum((sat - p.get("thr", 20)) / (1.1 * p.get("thr", 20)), (dl - 26) / 22), 0, 1)
+        m = np.clip(np.maximum((sat - p.get("thr", 20)) / (1.1 * p.get("thr", 20)), (dl - p.get("dl", 26)) / 22), 0, 1)
         m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 36) * 2.8 - 0.5, 0, 1))   # keep pale strokes inside the picture
         m = cv2.GaussianBlur(m, (0, 0), 2.0) * np.clip(wa * 1.3, 0, 1) * edge * bowl
         g = c.mean(axis=2, keepdims=True)
@@ -158,11 +226,7 @@ def main(only=None, raw=None):
         J[nm] = {"outline": p["out"], "rect": [x0, y0, W * MM, H * MM],
                  "atlas": [ax / ATLAS[0], 1 - (ay + H) / ATLAS[1], W / ATLAS[0], H / ATLAS[1]]}
         print(nm, W, H, "painted", round(float((m > 0.5).sum() * MM * MM), 1), "m2 in plan")
-    if not only:
-        im = cv2.resize(np.clip(atlas, 0, 255).astype(np.uint8), (4096, 3778), interpolation=cv2.INTER_AREA)
-        cv2.imwrite(str(TEX / "qa16_mural_bowl.jpg"), im, [1, 90])
-        (HERE / "murals.json").write_text(json.dumps({"bowl": J}, indent=1))
-    return atlas
+    return atlas.astype(np.float32), J
 
 
 if __name__ == "__main__":

@@ -122,7 +122,7 @@ class Model:
         self.lipW, self.lipE = Lip(W), Lip(E)
         self.lipL = Lip(T["L"])
         self.lipLo = Lip(T["L_out"])
-        self.lipQ4 = Lip(np.vstack([arr("Q4", T)[1:], arr("N4", T)[1:]]))
+        self.lipQ4 = Lip(np.vstack([arr("Q4", T), arr("N4", T)[1:]]))      # with the short west side (fk_sajt_07, _08)
         self.sQ1 = self.L["Q1"].s0[-1]
         self.sA = self.sQ1 + self.L["A"].s0[-1]
         self.sS2 = self.L["S2"].s0[-1]
@@ -222,7 +222,15 @@ class Model:
         dx = np.where(Y < ys, np.clip(X - self.lipLo.xy[-4, 0], 0, None), dl)
         z = np.where(Y < ys, 1.58 - np.maximum(dy / 2.3, 0) * 1.03 - dx / 0.95 * 1.05, H - dl / 0.95 * 1.05)
         base = np.maximum(base, z)
-        return tilt(P, base)
+        out = tilt(P, base)
+        # west end of the L wall: the back slope turns into the bowl side without a step
+        p0, p1 = self.lipLo.xy[0], arr("plaza_toe_W")[-1, :2]
+        e = shapely.distance(shapely.points(P), LineString([p0, p1]))
+        w = np.clip(1 - e / 0.8, 0, 1)
+        k = w > 0
+        if k.any():
+            out[k] += (self.z_bowl(P[k]) - out[k]) * (w[k] ** 2 * (3 - 2 * w[k]))
+        return out
 
     def z_skirt(self, P):
         """Outer slope of the plaza down to the path."""

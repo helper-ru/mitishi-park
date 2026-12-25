@@ -1,0 +1,399 @@
+{
+ "scene": "Mytishchi_QA16.blend",
+ "images": [
+  {
+   "image": "bark.png",
+   "path": "//textures/bark.png",
+   "packed": false,
+   "bytes": 42433,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "bark_birch.png",
+   "path": "//textures/bark_birch.png",
+   "packed": false,
+   "bytes": 151374,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "concrete_dark.png",
+   "path": "//textures/concrete_dark.png",
+   "packed": false,
+   "bytes": 337862,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "metal_coping.png",
+   "path": "//textures/metal_coping.png",
+   "packed": false,
+   "bytes": 40579,
+   "size": [
+    1024,
+    256
+   ]
+  },
+  {
+   "image": "metal_coping_n.png",
+   "path": "//textures/metal_coping_n.png",
+   "packed": false,
+   "bytes": 45911,
+   "size": [
+    1024,
+    256
+   ]
+  },
+  {
+   "image": "metal_coping_r.png",
+   "path": "//textures/metal_coping_r.png",
+   "packed": false,
+   "bytes": 28913,
+   "size": [
+    1024,
+    256
+   ]
+  },
+  {
+   "image": "metal_dark.png",
+   "path": "//textures/metal_dark.png",
+   "packed": false,
+   "bytes": 21585,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "metal_galv.png",
+   "path": "//textures/metal_galv.png",
+   "packed": false,
+   "bytes": 35540,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "qa16_black.png",
+   "path": "//textures/qa16_black.png",
+   "packed": false,
+   "bytes": 1239648,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_board_rules.png",
+   "path": "//textures/qa16_board_rules.png",
+   "packed": false,
+   "bytes": 24173,
+   "size": [
+    700,
+    1172
+   ]
+  },
+  {
+   "image": "qa16_concrete.jpg",
+   "path": "//textures/qa16_concrete.jpg",
+   "packed": false,
+   "bytes": 2323104,
+   "size": [
+    4096,
+    4096
+   ]
+  },
+  {
+   "image": "qa16_concrete_n.png",
+   "path": "//textures/qa16_concrete_n.png",
+   "packed": false,
+   "bytes": 7177348,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "image": "qa16_concrete_r.png",
+   "path": "//textures/qa16_concrete_r.png",
+   "packed": false,
+   "bytes": 380215,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_court.jpg",
+   "path": "//textures/qa16_court.jpg",
+   "packed": false,
+   "bytes": 1950312,
+   "size": [
+    4096,
+    3547
+   ]
+  },
+  {
+   "image": "qa16_grass.jpg",
+   "path": "//textures/qa16_grass.jpg",
+   "packed": false,
+   "bytes": 300680,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_joint.png",
+   "path": "//textures/qa16_joint.png",
+   "packed": false,
+   "bytes": 65553,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "qa16_ktop.png",
+   "path": "//textures/qa16_ktop.png",
+   "packed": false,
+   "bytes": 1431119,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_leaves_birch.png",
+   "path": "//textures/qa16_leaves_birch.png",
+   "packed": false,
+   "bytes": 81267,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_logo.png",
+   "path": "//textures/qa16_logo.png",
+   "packed": false,
+   "bytes": 56320,
+   "size": [
+    1024,
+    160
+   ]
+  },
+  {
+   "image": "qa16_mural_bowl.jpg",
+   "path": "//textures/qa16_mural_bowl.jpg",
+   "packed": false,
+   "bytes": 1977379,
+   "size": [
+    4096,
+    4061
+   ]
+  },
+  {
+   "image": "qa16_mural_F1.jpg",
+   "path": "//textures/qa16_mural_F1.jpg",
+   "packed": false,
+   "bytes": 2920343,
+   "size": [
+    4096,
+    4032
+   ]
+  },
+  {
+   "image": "qa16_path.jpg",
+   "path": "//textures/qa16_path.jpg",
+   "packed": false,
+   "bytes": 150785,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_path_edge.jpg",
+   "path": "//textures/qa16_path_edge.jpg",
+   "packed": false,
+   "bytes": 189531,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_path_n.png",
+   "path": "//textures/qa16_path_n.png",
+   "packed": false,
+   "bytes": 1875399,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_path_r.png",
+   "path": "//textures/qa16_path_r.png",
+   "packed": false,
+   "bytes": 948901,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_rail.png",
+   "path": "//textures/qa16_rail.png",
+   "packed": false,
+   "bytes": 490796,
+   "size": [
+    1024,
+    256
+   ]
+  },
+  {
+   "image": "qa16_rail_dark.png",
+   "path": "//textures/qa16_rail_dark.png",
+   "packed": false,
+   "bytes": 406127,
+   "size": [
+    1024,
+    256
+   ]
+  },
+  {
+   "image": "qa16_railpaint.png",
+   "path": "//textures/qa16_railpaint.png",
+   "packed": false,
+   "bytes": 403685,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_red.png",
+   "path": "//textures/qa16_red.png",
+   "packed": false,
+   "bytes": 84158,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "qa16_wood.png",
+   "path": "//textures/qa16_wood.png",
+   "packed": false,
+   "bytes": 568401,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_wood_dark.png",
+   "path": "//textures/qa16_wood_dark.png",
+   "packed": false,
+   "bytes": 549046,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_yellow.png",
+   "path": "//textures/qa16_yellow.png",
+   "packed": false,
+   "bytes": 1723694,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_yellow_worn.png",
+   "path": "//textures/qa16_yellow_worn.png",
+   "packed": false,
+   "bytes": 1828922,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "soil.png",
+   "path": "//textures/soil.png",
+   "packed": false,
+   "bytes": 40266,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "spruce_branch.png",
+   "path": "//textures/spruce_branch.png",
+   "packed": false,
+   "bytes": 58407,
+   "size": [
+    512,
+    256
+   ]
+  },
+  {
+   "image": "wall.png",
+   "path": "//textures/wall.png",
+   "packed": false,
+   "bytes": 541866,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "wall_n.png",
+   "path": "//textures/wall_n.png",
+   "packed": false,
+   "bytes": 1112092,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "wall_r.png",
+   "path": "//textures/wall_r.png",
+   "packed": false,
+   "bytes": 188336,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "white.png",
+   "path": "//textures/white.png",
+   "packed": false,
+   "bytes": 22021,
+   "size": [
+    256,
+    256
+   ]
+  }
+ ],
+ "problems": [],
+ "ok": true,
+ "images_used": 39,
+ "bytes_total": 31814091
+}
