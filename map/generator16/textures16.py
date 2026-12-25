@@ -85,7 +85,7 @@ def concrete():
     dx, dy = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2, (np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2
     N = np.stack([-dx * 0.018, dy * 0.018, np.ones_like(H)], -1)
     N /= np.linalg.norm(N, axis=2, keepdims=True)
-    save("qa16_concrete_n.png", N * 127.5 + 127.5)
+    save("qa16_concrete_n.jpg", N * 127.5 + 127.5, 90)
     r = np.asarray(Image.fromarray((205 + 6 * low - 40 * marks - 14 * blot - 20 * sw).clip(0, 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS))
     save("qa16_concrete_r.png", np.stack([r] * 3, -1))
 
@@ -151,13 +151,13 @@ def paints():
         p = np.array(col, np.float32) * (1 + 0.035 * a + 0.02 * b)[..., None]
         s = steel * (1 + 0.10 * a + 0.05 * b)[..., None]
         return p * (1 - w[..., None]) + s * w[..., None]
-    save("qa16_yellow.png", coat((205, 178, 38), 1.55, 35, 0.35))
-    save("qa16_yellow_worn.png", coat((176, 156, 62), -1.15, 36, 0.9))
+    save("qa16_yellow.jpg", coat((205, 178, 38), 1.55, 35, 0.35))
+    save("qa16_yellow_worn.jpg", coat((176, 156, 62), -1.15, 36, 0.9))
     blk = np.array([44, 46, 49], np.float32) * (1 + 0.07 * a + 0.05 * b)[..., None]
     dust = np.clip(c - 1.0, 0, 2)[..., None]
-    save("qa16_black.png", blk + dust * np.array([16, 15, 13]) + scr[..., None] * 22)
-    save("qa16_ktop.png", np.array([104, 106, 110], np.float32) * (1 + 0.05 * a + 0.06 * b)[..., None] + dust * 12 - scr[..., None] * 18)
-    save("qa16_railpaint.png", coat((142, 50, 36), 1.35, 37, 0.4)[:512, :512])
+    save("qa16_black.jpg", blk + dust * np.array([16, 15, 13]) + scr[..., None] * 22)
+    save("qa16_ktop.jpg", np.array([104, 106, 110], np.float32) * (1 + 0.05 * a + 0.06 * b)[..., None] + dust * 12 - scr[..., None] * 18)
+    save("qa16_railpaint.jpg", coat((142, 50, 36), 1.35, 37, 0.4)[:512, :512])
     # rails: v = 0.25 is the top of the tube, ground down to dark steel, orange-red paint below (v1_114, v2_060)
     m, w = 256, 1024
     v = (np.arange(m) + 0.5) / m
@@ -165,16 +165,16 @@ def paints():
     t = np.clip((up - 0.30) * 5, 0, 1)[..., None]
     paint = coat((142, 50, 36), 1.45, 39, 0.3)[:m]
     st = np.array([92, 88, 84], np.float32) * (1 + 0.10 * a[:m] + 0.08 * b[:m])[..., None] + np.clip(up - 0.93, 0, 1)[..., None] * 380
-    save("qa16_rail.png", (paint * (1 - t) + st * t)[::-1])
-    save("qa16_red.png", coat((176, 34, 44), 2.2, 40, 0.1)[:256, :256])
-    save("qa16_joint.png", (np.array([86, 84, 80], np.float32) * (1 + 0.12 * c)[..., None])[:256, :256])
+    save("qa16_rail.jpg", (paint * (1 - t) + st * t)[::-1])
+    save("qa16_red.jpg", coat((176, 34, 44), 2.2, 40, 0.1)[:256, :256])
+    save("qa16_joint.jpg", (np.array([86, 84, 80], np.float32) * (1 + 0.12 * c)[..., None])[:256, :256])
     # brown stained planks: fibres along u
     g = fnoise(n, 0.8, 2, 400, 41, aniso=(9, 1))
     k = fnoise(n, 1.0, 2, 30, 42, aniso=(4, 1))
-    save("qa16_wood.png", np.array([118, 104, 90], np.float32) * (1 + 0.10 * g + 0.08 * k)[..., None])
-    save("qa16_wood_dark.png", np.array([84, 74, 68], np.float32) * (1 + 0.12 * g + 0.10 * k)[..., None])
+    save("qa16_wood.jpg", np.array([118, 104, 90], np.float32) * (1 + 0.10 * g + 0.08 * k)[..., None])
+    save("qa16_wood_dark.jpg", np.array([84, 74, 68], np.float32) * (1 + 0.12 * g + 0.10 * k)[..., None])
     top = np.clip(np.cos((v[::-1] - 0.75) * 2 * np.pi)[:, None] * 1.2 - 0.3 + 0.2 * b[:m], 0, 1)[..., None]
-    save("qa16_rail_dark.png", np.array([50, 47, 45], np.float32) * (1 + 0.10 * a[:m] + 0.10 * b[:m])[..., None] * (1 - top)
+    save("qa16_rail_dark.jpg", np.array([50, 47, 45], np.float32) * (1 + 0.10 * a[:m] + 0.10 * b[:m])[..., None] * (1 - top)
          + np.array([98, 94, 90], np.float32) * (1 + 0.08 * b[:m])[..., None] * top)
 
 
@@ -248,7 +248,7 @@ def pavers():
         for e in ("_n", "_r"):
             f = OUT / (src[:-4] + e + ".png")
             if f.exists():
-                Image.open(f).save(OUT / (dst[:-4] + e + ".png"), optimize=True)
+                save(dst[:-4] + e + ".jpg", np.asarray(Image.open(f).convert("RGB"), np.float32), 92)
 
 
 def placeholder():

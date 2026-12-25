@@ -1,5 +1,9 @@
 # Ведомость фигур и источники
 
+> Таблица ниже относится к старой базовой сцене по чертежам. Для QA16 источники такие: форма и размеры — десять
+> аэрофотографий 2021 года (`foto_parka/dron`, `foto_parka/fk_ramps_sajt`), росписи, цвета и детали — кадры друга
+> (`foto_parka/foto_druga`, список в [generator16/frames16.json](generator16/frames16.json)).
+
 Координаты XY взяты из [XY.csv](../drawings/current/XY.csv), профили — из
 [Profiles.csv](../drawings/current/Profiles.csv), виды K1–K4 — из [Details.csv](../drawings/current/Details.csv).
 Высоты и размеры с основаниями собраны в [parameters.json](parameters.json). Кадры нумеруются по

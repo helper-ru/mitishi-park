@@ -82,10 +82,10 @@
    ]
   },
   {
-   "image": "qa16_black.png",
-   "path": "//textures/qa16_black.png",
+   "image": "qa16_black.jpg",
+   "path": "//textures/qa16_black.jpg",
    "packed": false,
-   "bytes": 1239648,
+   "bytes": 194001,
    "size": [
     1024,
     1024
@@ -112,10 +112,10 @@
    ]
   },
   {
-   "image": "qa16_concrete_n.png",
-   "path": "//textures/qa16_concrete_n.png",
+   "image": "qa16_concrete_n.jpg",
+   "path": "//textures/qa16_concrete_n.jpg",
    "packed": false,
-   "bytes": 7177348,
+   "bytes": 1846407,
    "size": [
     2048,
     2048
@@ -152,20 +152,20 @@
    ]
   },
   {
-   "image": "qa16_joint.png",
-   "path": "//textures/qa16_joint.png",
+   "image": "qa16_joint.jpg",
+   "path": "//textures/qa16_joint.jpg",
    "packed": false,
-   "bytes": 65553,
+   "bytes": 12083,
    "size": [
     256,
     256
    ]
   },
   {
-   "image": "qa16_ktop.png",
-   "path": "//textures/qa16_ktop.png",
+   "image": "qa16_ktop.jpg",
+   "path": "//textures/qa16_ktop.jpg",
    "packed": false,
-   "bytes": 1431119,
+   "bytes": 279319,
    "size": [
     1024,
     1024
@@ -232,100 +232,100 @@
    ]
   },
   {
-   "image": "qa16_path_n.png",
-   "path": "//textures/qa16_path_n.png",
+   "image": "qa16_path_n.jpg",
+   "path": "//textures/qa16_path_n.jpg",
    "packed": false,
-   "bytes": 1875399,
+   "bytes": 558236,
    "size": [
     1024,
     1024
    ]
   },
   {
-   "image": "qa16_path_r.png",
-   "path": "//textures/qa16_path_r.png",
+   "image": "qa16_path_r.jpg",
+   "path": "//textures/qa16_path_r.jpg",
    "packed": false,
-   "bytes": 948901,
+   "bytes": 385117,
    "size": [
     1024,
     1024
    ]
   },
   {
-   "image": "qa16_rail.png",
-   "path": "//textures/qa16_rail.png",
+   "image": "qa16_rail.jpg",
+   "path": "//textures/qa16_rail.jpg",
    "packed": false,
-   "bytes": 490796,
+   "bytes": 136666,
    "size": [
     1024,
     256
    ]
   },
   {
-   "image": "qa16_rail_dark.png",
-   "path": "//textures/qa16_rail_dark.png",
+   "image": "qa16_rail_dark.jpg",
+   "path": "//textures/qa16_rail_dark.jpg",
    "packed": false,
-   "bytes": 406127,
+   "bytes": 76400,
    "size": [
     1024,
     256
    ]
   },
   {
-   "image": "qa16_railpaint.png",
-   "path": "//textures/qa16_railpaint.png",
+   "image": "qa16_railpaint.jpg",
+   "path": "//textures/qa16_railpaint.jpg",
    "packed": false,
-   "bytes": 403685,
+   "bytes": 129151,
    "size": [
     512,
     512
    ]
   },
   {
-   "image": "qa16_red.png",
-   "path": "//textures/qa16_red.png",
+   "image": "qa16_red.jpg",
+   "path": "//textures/qa16_red.jpg",
    "packed": false,
-   "bytes": 84158,
+   "bytes": 17184,
    "size": [
     256,
     256
    ]
   },
   {
-   "image": "qa16_wood.png",
-   "path": "//textures/qa16_wood.png",
+   "image": "qa16_wood.jpg",
+   "path": "//textures/qa16_wood.jpg",
    "packed": false,
-   "bytes": 568401,
+   "bytes": 185782,
    "size": [
     1024,
     1024
    ]
   },
   {
-   "image": "qa16_wood_dark.png",
-   "path": "//textures/qa16_wood_dark.png",
+   "image": "qa16_wood_dark.jpg",
+   "path": "//textures/qa16_wood_dark.jpg",
    "packed": false,
-   "bytes": 549046,
+   "bytes": 171091,
    "size": [
     1024,
     1024
    ]
   },
   {
-   "image": "qa16_yellow.png",
-   "path": "//textures/qa16_yellow.png",
+   "image": "qa16_yellow.jpg",
+   "path": "//textures/qa16_yellow.jpg",
    "packed": false,
-   "bytes": 1723694,
+   "bytes": 524067,
    "size": [
     1024,
     1024
    ]
   },
   {
-   "image": "qa16_yellow_worn.png",
-   "path": "//textures/qa16_yellow_worn.png",
+   "image": "qa16_yellow_worn.jpg",
+   "path": "//textures/qa16_yellow_worn.jpg",
    "packed": false,
-   "bytes": 1828922,
+   "bytes": 527839,
    "size": [
     1024,
     1024
@@ -395,5 +395,5 @@
  "problems": [],
  "ok": true,
  "images_used": 39,
- "bytes_total": 31814091
+ "bytes_total": 18064637
 }

@@ -1,7 +1,7 @@
 from wframe import *
 import cv2,json
 from PIL import Image
-root='/home/user/mytishchi-skatepark/foto_parka/'
+root=str(ROOT/'foto_parka')+'/'
 out={}
 rng=np.random.default_rng(0); Pw=np.column_stack([rng.uniform(-16,48,6000),rng.uniform(-20,36,6000),rng.uniform(0,3,6000)])
 for n,c in cB.items():
@@ -11,4 +11,4 @@ for n,c in cB.items():
     e,K,D,r,t=cv2.calibrateCamera([A],[B],(w,h),K,None,flags=fl)
     R=cv2.Rodrigues(r[0])[0]; C=-R.T@t[0][:,0]; print(n,(w,h),m.sum(),'rms',round(e,2),'f',round(K[0,0],1),'D',D.ravel().round(4)[:2],'C',C.round(2))
     out[q]={'size':[w,h],'f':K[0,0],'c':[K[0,2],K[1,2]],'k':D.ravel()[:2].tolist(),'R':R.tolist(),'t':t[0][:,0].tolist()}
-json.dump(out,open('/home/user/mytishchi-skatepark/map/generator16/cameras.json','w'),indent=1)
+json.dump(out,open(HERE.parent/'cameras.json','w'),indent=1)

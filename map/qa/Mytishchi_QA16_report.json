@@ -3,9 +3,9 @@
  "blender": "5.3.1",
  "errors": [],
  "warnings": [],
- "objects_total": 605,
- "mesh_objects_exported": 566,
- "triangles_total": 217717,
+ "objects_total": 606,
+ "mesh_objects_exported": 567,
+ "triangles_total": 217766,
  "collision_triangles": 45617,
  "objects": {
   "Bowl_Ground": {
@@ -261,6 +261,14 @@
    "round_rail": false,
    "materials": [
     "rail_paint"
+   ]
+  },
+  "S3_FK_Mark": {
+   "triangles": 49,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "concrete"
    ]
   },
   "M1_Ledge": {
@@ -4900,15 +4908,15 @@
    ],
    "bytes": 35540
   },
-  "qa16_black.png": {
-   "path": "//textures/qa16_black.png",
+  "qa16_black.jpg": {
+   "path": "//textures/qa16_black.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 1239648
+   "bytes": 194001
   },
   "qa16_board_rules.png": {
    "path": "//textures/qa16_board_rules.png",
@@ -4930,15 +4938,15 @@
    ],
    "bytes": 2323104
   },
-  "qa16_concrete_n.png": {
-   "path": "//textures/qa16_concrete_n.png",
+  "qa16_concrete_n.jpg": {
+   "path": "//textures/qa16_concrete_n.jpg",
    "relative": true,
    "exists": true,
    "size": [
     2048,
     2048
    ],
-   "bytes": 7177348
+   "bytes": 1846407
   },
   "qa16_concrete_r.png": {
    "path": "//textures/qa16_concrete_r.png",
@@ -4970,25 +4978,25 @@
    ],
    "bytes": 300680
   },
-  "qa16_joint.png": {
-   "path": "//textures/qa16_joint.png",
+  "qa16_joint.jpg": {
+   "path": "//textures/qa16_joint.jpg",
    "relative": true,
    "exists": true,
    "size": [
     256,
     256
    ],
-   "bytes": 65553
+   "bytes": 12083
   },
-  "qa16_ktop.png": {
-   "path": "//textures/qa16_ktop.png",
+  "qa16_ktop.jpg": {
+   "path": "//textures/qa16_ktop.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 1431119
+   "bytes": 279319
   },
   "qa16_leaves_birch.png": {
    "path": "//textures/qa16_leaves_birch.png",
@@ -5050,105 +5058,105 @@
    ],
    "bytes": 189531
   },
-  "qa16_path_n.png": {
-   "path": "//textures/qa16_path_n.png",
+  "qa16_path_n.jpg": {
+   "path": "//textures/qa16_path_n.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 1875399
+   "bytes": 558236
   },
-  "qa16_path_r.png": {
-   "path": "//textures/qa16_path_r.png",
+  "qa16_path_r.jpg": {
+   "path": "//textures/qa16_path_r.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 948901
+   "bytes": 385117
   },
-  "qa16_rail.png": {
-   "path": "//textures/qa16_rail.png",
+  "qa16_rail.jpg": {
+   "path": "//textures/qa16_rail.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     256
    ],
-   "bytes": 490796
+   "bytes": 136666
   },
-  "qa16_rail_dark.png": {
-   "path": "//textures/qa16_rail_dark.png",
+  "qa16_rail_dark.jpg": {
+   "path": "//textures/qa16_rail_dark.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     256
    ],
-   "bytes": 406127
+   "bytes": 76400
   },
-  "qa16_railpaint.png": {
-   "path": "//textures/qa16_railpaint.png",
+  "qa16_railpaint.jpg": {
+   "path": "//textures/qa16_railpaint.jpg",
    "relative": true,
    "exists": true,
    "size": [
     512,
     512
    ],
-   "bytes": 403685
+   "bytes": 129151
   },
-  "qa16_red.png": {
-   "path": "//textures/qa16_red.png",
+  "qa16_red.jpg": {
+   "path": "//textures/qa16_red.jpg",
    "relative": true,
    "exists": true,
    "size": [
     256,
     256
    ],
-   "bytes": 84158
+   "bytes": 17184
   },
-  "qa16_wood.png": {
-   "path": "//textures/qa16_wood.png",
+  "qa16_wood.jpg": {
+   "path": "//textures/qa16_wood.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 568401
+   "bytes": 185782
   },
-  "qa16_wood_dark.png": {
-   "path": "//textures/qa16_wood_dark.png",
+  "qa16_wood_dark.jpg": {
+   "path": "//textures/qa16_wood_dark.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 549046
+   "bytes": 171091
   },
-  "qa16_yellow.png": {
-   "path": "//textures/qa16_yellow.png",
+  "qa16_yellow.jpg": {
+   "path": "//textures/qa16_yellow.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 1723694
+   "bytes": 524067
   },
-  "qa16_yellow_worn.png": {
-   "path": "//textures/qa16_yellow_worn.png",
+  "qa16_yellow_worn.jpg": {
+   "path": "//textures/qa16_yellow_worn.jpg",
    "relative": true,
    "exists": true,
    "size": [
     1024,
     1024
    ],
-   "bytes": 1828922
+   "bytes": 527839
   },
   "soil.png": {
    "path": "//textures/soil.png",
@@ -5211,7 +5219,7 @@
    "bytes": 22021
   }
  },
- "texture_bytes": 31814091,
+ "texture_bytes": 18064637,
  "materials": 38,
  "round_rails": [
   "L_Coping_Grind",

@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -38,26 +39,26 @@ bs.MATS.update({
     "concrete_wall":   ("wall.png", 3.0, 0.9, 0.0, "concrete", False),
     "grass":           ("qa16_grass.jpg", 5.0, 1.0, 0.0, "grass", False),
     "leaves_birch":    ("qa16_leaves_birch.png", 1.0, 0.8, 0.0, "default", False),
-    "wall_dark":       ("qa16_black.png", 1.5, 0.85, 0.0, "concrete", False),
+    "wall_dark":       ("qa16_black.jpg", 1.5, 0.85, 0.0, "concrete", False),
     "mural_F1":        ("qa16_mural_F1.jpg", None, 0.75, 0.0, "concrete", False),
     "mural_bowl":      ("qa16_mural_bowl.jpg", None, 0.75, 0.0, "concrete", False),
     "court":           ("qa16_court.jpg", None, 0.8, 0.0, "asphalt", False),
     "path":            ("qa16_path.jpg", 2.0, 0.9, 0.0, "concrete_rough", False),
     "path_border":     ("qa16_path_edge.jpg", 2.0, 0.9, 0.0, "concrete_rough", False),
-    "joint":           ("qa16_joint.png", 1.0, 1.0, 0.0, "concrete", False),
-    "steel_yellow":    ("qa16_yellow.png", 1.0, 0.5, 0.2, "metal", False),
-    "steel_worn":      ("qa16_yellow_worn.png", 1.0, 0.45, 0.6, "metal", False),
-    "ledge_black":     ("qa16_black.png", 1.0, 0.6, 0.0, "concrete", False),
+    "joint":           ("qa16_joint.jpg", 1.0, 1.0, 0.0, "concrete", False),
+    "steel_yellow":    ("qa16_yellow.jpg", 1.0, 0.5, 0.2, "metal", False),
+    "steel_worn":      ("qa16_yellow_worn.jpg", 1.0, 0.45, 0.6, "metal", False),
+    "ledge_black":     ("qa16_black.jpg", 1.0, 0.6, 0.0, "concrete", False),
     "ledge_logo":      ("qa16_logo.png", None, 0.6, 0.0, "concrete", False),
-    "k_top":           ("qa16_ktop.png", 1.0, 0.85, 0.0, "concrete", False),
-    "rail_orange":     ("qa16_rail.png", 1.0, 0.5, 0.35, "metal_rail", False),
-    "rail_dark":       ("qa16_rail_dark.png", 1.0, 0.45, 0.6, "metal_rail", False),
-    "rail_paint":      ("qa16_railpaint.png", 1.0, 0.5, 0.2, "metal_rail", False),
+    "k_top":           ("qa16_ktop.jpg", 1.0, 0.85, 0.0, "concrete", False),
+    "rail_orange":     ("qa16_rail.jpg", 1.0, 0.5, 0.35, "metal_rail", False),
+    "rail_dark":       ("qa16_rail_dark.jpg", 1.0, 0.45, 0.6, "metal_rail", False),
+    "rail_paint":      ("qa16_railpaint.jpg", 1.0, 0.5, 0.2, "metal_rail", False),
     "board_rules":     ("qa16_board_rules.png", None, 0.5, 0.0, "metal", False),
     "board_back":      ("metal_dark.png", 1.0, 0.5, 0.5, "metal", False),
-    "ring_red":        ("qa16_red.png", 1.0, 0.4, 0.3, "metal", False),
-    "wood_dark":       ("qa16_wood_dark.png", 1.0, 0.8, 0.0, "wood", False),
-    "wood":            ("qa16_wood.png", 1.0, 0.75, 0.0, "wood", False),
+    "ring_red":        ("qa16_red.jpg", 1.0, 0.4, 0.3, "metal", False),
+    "wood_dark":       ("qa16_wood_dark.jpg", 1.0, 0.8, 0.0, "wood", False),
+    "wood":            ("qa16_wood.jpg", 1.0, 0.75, 0.0, "wood", False),
     "bench_grey":      ("concrete_dark.png", 2.0, 0.9, 0.0, "concrete", False),
     "roof":            ("metal_galv.png", 1.0, 0.4, 0.5, "metal", False),
 })
@@ -91,7 +92,32 @@ def material(name):
         d = dict(m["sk8_material"])
         del m["sk8_material"]
         sysprop(m, "sk8_material", d)
+        relief_jpg(name, m)
     return m
+
+
+def relief_jpg(name, m):
+    """The base generator links <stem>_n.png and <stem>_r.png; the large QA16 maps are JPEG to keep the
+    download under the 25 MB upload limit of the GitHub site."""
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    for suffix, y in (("_r", -150), ("_n", -450)):
+        fp = bs.TEX_DIR / (bs.MATS[name][0][:-4] + suffix + ".jpg")
+        if not fp.exists():
+            continue
+        im = bpy.data.images.get(fp.name) or bpy.data.images.load(str(fp), check_existing=True)
+        im.filepath = "//textures/" + fp.name
+        im.colorspace_settings.name = "Non-Color"
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image, tn.location = im, (-400, y)
+        if suffix == "_r":
+            nt.links.new(tn.outputs["Color"], bsdf.inputs["Roughness"])
+        else:
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nm.location = (-150, y)
+            nm.inputs["Strength"].default_value = bs.NORMAL_STRENGTH.get(name, 1.0)
+            nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
 bs.material = material
@@ -196,7 +222,7 @@ def build_ground(res):
                     uv[i] = np.column_stack([q @ uB / LB, (q @ uD + off) / (LD + off)])
                 else:
                     uv[i] = P[:, :2] / (bs.MATS[mn][1] or 1.0)
-                    if mn == "concrete" and gname in ("Bowl",):
+                    if mn == "concrete" and gname == "Bowl" and lab[k] != "hump":        # no paint on the hump (tr_t063s)
                         for nm, (pg, v) in patches.items():
                             if pg.contains(Point(c[:2])):
                                 x0, y0, w, h = v["rect"]
@@ -448,7 +474,31 @@ def lettering(name, p0, p1, nr, drop, h, c):
     make_mesh(name, V, [f], ["ledge_logo"], [0], c, uv=uv, mode="none")
 
 
+def spine_mark(c):
+    """The light FK mark on the black end of the spine, traced from tr_t063s; 1 px of the enlarged crop = 1 mm."""
+    a, b = np.array(M["top"]["S1"][-1], float), np.array(M["top"]["S2"][0], float)
+    lines = [[(465, 610), (425, 622), (392, 648), (373, 690), (378, 762)], [(390, 706), (445, 683), (500, 685), (545, 712), (572, 768)],
+             [(580, 605), (556, 655), (500, 685)]]
+    q = shapely.unary_union([shapely.LineString(l).buffer(17, quad_segs=3) for l in lines]).simplify(1.0)
+    tr = [t for t in shapely.constrained_delaunay_triangles(q).geoms]
+    V, F = [], []
+    for t in tr:
+        i = len(V)
+        xy = np.array(t.exterior.coords)[:3]
+        (ux, uy), (vx, vy) = xy[1] - xy[0], xy[2] - xy[0]
+        if ux * vy - uy * vx < 0:
+            xy = xy[::-1]
+        V += [((a[0] + b[0]) / 2 - (x - 475) / 1000, a[1] + 0.004, a[2] - (y - 250) / 1000) for x, y in xy]
+        F.append((i, i + 1, i + 2))
+    V = np.array(V)
+    n = np.cross(V[1] - V[0], V[2] - V[0])
+    if n[1] < 0:
+        F = [f[::-1] for f in F]
+    make_mesh("S3_FK_Mark", V, F, ["concrete"], collection=c, mode="none")
+
+
 def build_ledges(res, G, c):
+    spine_mark(c)
     L = M["ledges"]
     gz = lambda P: G.z(np.asarray(P, float)[:, :2])
     # M1: black hubba with both ends sloped to the ground; the south long edge and the ends carry the angle
@@ -1213,6 +1263,7 @@ def build(out: Path):
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
     sc["mytishchi_version"] = "QA16"
+    sc["QA16"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()

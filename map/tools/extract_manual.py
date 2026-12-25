@@ -1,18 +1,20 @@
 """Turn an edited copy of the map into a small manual-edit file for map/manual/.
 
     python map/tools/extract_manual.py lesha/inbox/2026-12-20_bench.blend
-    python map/tools/extract_manual.py lesha/inbox/2026-12-20_bench.blend --name 20_lesha_bench --ref map/Mytishchi.blend
+    python map/tools/extract_manual.py lesha/inbox/2026-12-20_bench.blend --name 20_lesha_bench --ref map/Mytishchi_QA16.blend
 
-The edited file is a copy of download/Mytishchi_Blender.blend (or map/Mytishchi.blend) changed in Blender.
+The edited file is a copy of download/Mytishchi_Blender.blend changed in Blender. The reference is found by itself:
+the scene map/Mytishchi_QA<n>.blend of the same version (or map/Mytishchi.blend for the older base scene).
 Every object is compared with the reference scene by name: transform, mesh or curve points, materials,
 modifiers and ReSkate settings (sk8_*). The result map/manual/<name>.blend keeps only
   * changed objects (same name: they replace the generated ones on the next build),
   * new objects (added to the collection 90_Manual),
   * an empty DELETE_<name> for every generated object missing from the edited copy.
 Nothing else is changed. The list of findings is printed and written next to the result as <name>.txt.
-Then rebuild: map/build.sh (or python map/generator/build_scene.py).
+Then rebuild: map/build.sh (or python map/generator16/build_scene16.py).
 """
 import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -30,6 +32,12 @@ def signature(ob):
     h.update(repr([(m.type, m.name) for m in ob.modifiers]).encode())
     h.update(repr(sorted((k, repr(ob[k].to_dict() if hasattr(ob[k], "to_dict") else ob[k]))
                          for k in ob.keys() if not k.startswith("_"))).encode())
+    # Blender 5 keeps the settings of add-ons (sk8_object: collision mode, rail) apart from the custom properties
+    if hasattr(ob, "bl_system_properties_get"):
+        sp = ob.bl_system_properties_get()
+        if sp is not None:
+            h.update(repr(sorted((k, repr(v.to_dict() if hasattr(v, "to_dict") else v)) for k, v in sp.items()
+                                 if k.startswith("sk8"))).encode())
     h.update(repr(ob.hide_render).encode())
     d = ob.data
     if ob.type == "MESH":
@@ -50,8 +58,20 @@ def signature(ob):
     return h.hexdigest()
 
 
+def reference_for(edited):
+    """The untouched scene the edited copy was made from, by the version mark inside the file."""
+    bpy.ops.wm.open_mainfile(filepath=str(edited), use_scripts=False)
+    marks = [int(m[1]) for k in bpy.context.scene.keys() if (m := re.fullmatch(r"QA([1-9][0-9]*)", k))]
+    if not marks:
+        return ROOT / "map" / "Mytishchi.blend"
+    ref = ROOT / "map" / f"Mytishchi_QA{max(marks)}.blend"
+    if not ref.is_file():
+        raise SystemExit(f"the copy was made from QA{max(marks)}, but {ref} is missing; give the scene with --ref")
+    return ref
+
+
 def scene_signatures(path):
-    bpy.ops.wm.open_mainfile(filepath=str(path))
+    bpy.ops.wm.open_mainfile(filepath=str(path), use_scripts=False)
     return {ob.name: signature(ob) for ob in bpy.data.objects}
 
 
@@ -60,8 +80,7 @@ def main(argv):
         print(__doc__)
         return 1
     edited = Path(argv[0]).resolve()
-    ref = ROOT / "map" / "Mytishchi.blend"
-    name = None
+    ref = name = None
     if "--ref" in argv:
         ref = Path(argv[argv.index("--ref") + 1]).resolve()
     if "--name" in argv:
@@ -70,8 +89,10 @@ def main(argv):
         name = "50_" + edited.stem
     out = ROOT / "map" / "manual" / f"{name}.blend"
 
+    ref = ref or reference_for(edited)
+    print("reference:", ref.name)
     ref_sig = scene_signatures(ref)
-    bpy.ops.wm.open_mainfile(filepath=str(edited))
+    bpy.ops.wm.open_mainfile(filepath=str(edited), use_scripts=False)
     keep, report = set(), []
     for ob in bpy.data.objects:
         if ob.name not in ref_sig:
