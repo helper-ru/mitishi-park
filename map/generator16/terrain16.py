@@ -247,7 +247,7 @@ class Model:
     def z_gap_l(self, P):
         g = arr("gap_land")
         t = np.clip((P[:, 1] - g[2, 1]) / (g[0, 1] - g[2, 1]), 0, 1)
-        return 0.43 * t
+        return tilt(P, np.zeros(len(P))) * (1 - t) + 0.43 * t      # meets the drained floor at the toe
 
     # ---- street side ----------------------------------------------------------------------------------------
     def z_street(self, P):

@@ -1039,6 +1039,7 @@ def build_environment(res, G, c):
     # tree of the planter: seven stems from one stool (fk_30, v2_168)
     pit = Polygon(np.array(M["pit"])[:, :2]).centroid
     planter_tree((pit.x + 0.3, pit.y + 0.15), 0.18, c)
+    planter_tree((2.6, 41.3), -0.03, c, name="ENV_Willow_N", size=2.1, seed=11)       # big willow north of the deck (v1_118)
     # belt behind the fence line for the horizon of the photos; no collision
     rng = np.random.default_rng(16)
     far = 0
@@ -1055,17 +1056,17 @@ def build_environment(res, G, c):
     print(f"  trees: {n} near, {far} in the far belt")
 
 
-def planter_tree(xy, z, c):
+def planter_tree(xy, z, c, name="G4_Tree", size=1.0, seed=7):
     """Multi-stem willow: bare grey-brown stems spreading from one base, fresh leaves in the crown."""
-    rng = np.random.default_rng(7)
+    rng = np.random.default_rng(seed)
     V, F, MM, UV = [], [], [], []
     parts = []
     tips = []
     for k in range(8):
         a = 2 * math.pi * k / 8 + rng.uniform(-0.3, 0.3)
         lean = rng.uniform(0.16, 0.42)
-        L = rng.uniform(3.6, 5.2)
-        p = np.array([xy[0] + 0.16 * math.cos(a), xy[1] + 0.13 * math.sin(a), z - 0.05])
+        L = rng.uniform(3.6, 5.2) * size
+        p = np.array([xy[0] + 0.16 * size * math.cos(a), xy[1] + 0.13 * size * math.sin(a), z - 0.05])
         pts = [p.copy()]
         d = np.array([math.cos(a) * lean, math.sin(a) * lean, 1.0])
         for i in range(7):
@@ -1073,14 +1074,14 @@ def planter_tree(xy, z, c):
             d /= np.linalg.norm(d)
             p = p + d * L / 7
             pts.append(p.copy())
-        r0 = rng.uniform(0.045, 0.085)
+        r0 = rng.uniform(0.045, 0.085) * size
         tv, tf, tuv = tapered(pts, np.linspace(r0, 0.018, len(pts)), 8)
         parts.append((tv, tf, tuv))
         for i in range(3, len(pts)):
             for b in range(3):
                 bd = np.array([rng.normal(), rng.normal(), abs(rng.normal()) * 0.8 + 0.5])
                 bd /= np.linalg.norm(bd)
-                bl = rng.uniform(0.5, 1.2)
+                bl = rng.uniform(0.5, 1.2) * size
                 q = pts[i] + bd * bl
                 tv, tf, tuv = tapered([pts[i], (pts[i] + q) / 2 + rng.normal(0, 0.05, 3), q], [0.014, 0.010, 0.005], 5)
                 parts.append((tv, tf, tuv))
@@ -1091,7 +1092,7 @@ def planter_tree(xy, z, c):
         F += [tuple(i + off for i in g) for g in f]
         UV.append(uv)
         off += len(v)
-    ob = make_mesh("G4_Tree_Stems", np.vstack(V), F, ["bark"], collection=c, uv=np.vstack(UV), mode="none", smooth_angle=60)
+    ob = make_mesh(name + "_Stems", np.vstack(V), F, ["bark"], collection=c, uv=np.vstack(UV), mode="none", smooth_angle=60)
     # leaf cards from the birch texture
     Q, FQ, UQ = [], [], []
     for p, q in tips:
@@ -1106,9 +1107,9 @@ def planter_tree(xy, z, c):
             Q += [ctr - u * s - w * s, ctr + u * s - w * s, ctr + u * s + w * s, ctr - u * s + w * s]
             FQ.append((i0, i0 + 1, i0 + 2, i0 + 3))
             UQ += [(0, 0), (1, 0), (1, 1), (0, 1)]
-    make_mesh("G4_Tree_Leaves", np.array(Q), FQ, ["leaves_birch"], collection=c, uv=np.array(UQ, float), mode="none")
+    make_mesh(name + "_Leaves", np.array(Q), FQ, ["leaves_birch"], collection=c, uv=np.array(UQ, float), mode="none")
     v, f = tube([[xy[0], xy[1], z - 0.1], [xy[0], xy[1], z + 2.2]], 0.32, 10)
-    make_mesh("G4_Tree_Collision", v, f, ["invisible"], collection=c, mode="hull")
+    make_mesh(name + "_Collision", v, f, ["invisible"], collection=c, mode="hull")
 
 
 def tapered(pts, radii, sides):
