@@ -61,4 +61,4 @@ python drawings/build.py
 
 Для изменения геометрии редактируй определения add, rect и change в build.py. Подписи и ориентировочные размеры в тексте листов нужно обновлять отдельно. При добавлении кадров сохраняй старую нумерацию в photos.json.
 
-Основа фотографий — [ревизия 21aaf926](https://github.com/Dristun-ux/mytishchi-skatepark/tree/21aaf926c83202bab0f8128f81460ffcec49f8f7/foto_parka).
+Основа фотографий — [ревизия 21aaf926](https://github.com/Sisiyo-gif/mytishchi-skatepark/tree/21aaf926c83202bab0f8128f81460ffcec49f8f7/foto_parka).

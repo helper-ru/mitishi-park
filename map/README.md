@@ -1,6 +1,6 @@
 # Карта «Скейтпарк ЦПКиО Мытищи» для skate. + ReSkate
 
-## [Скачать последнюю версию QA17 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
+## [Скачать последнюю версию QA17 для Blender](https://github.com/Sisiyo-gif/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
 
 [Рабочая сцена QA17](../map/Mytishchi_QA17.blend) · [Состав и SHA-256](../download/VERSION.txt)
 
@@ -10,7 +10,7 @@ QA17 показывает парк 2026 года: новые росписи ст
 
 ## Игровая сборка пока только от QA15
 
-[Скачать MytishchiQA15-game.zip](https://github.com/Dristun-ux/mytishchi-skatepark/raw/main/download/MytishchiQA15-game.zip)
+[Скачать MytishchiQA15-game.zip](https://github.com/Sisiyo-gif/mytishchi-skatepark/raw/main/download/MytishchiQA15-game.zip)
 
 Распакуйте папку `MytishchiQA15` в `Mods` рядом со `Skate.exe`. В игре откройте **Insert → Map → Travel → MytishchiQA15**.
 
