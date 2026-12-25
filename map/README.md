@@ -1,6 +1,6 @@
 # Карта «Скейтпарк ЦПКиО Мытищи» для skate. + ReSkate
 
-## [Скачать последнюю версию QA13 для Blender](https://github.com/Dristun-ux/mytishchi-skatepark/raw/codex/bridge-qa-71c0efa/download/Mytishchi_Blender.blend)
+## [Скачать последнюю версию QA13 для Blender](https://github.com/Sisiyo-gif/mytishchi-skatepark/raw/codex/bridge-qa-71c0efa/download/Mytishchi_Blender.blend)
 
 Один файл со встроенными текстурами. Открывается в Blender 5.3.1. Запуск в ReSkate пока не проверен.
 

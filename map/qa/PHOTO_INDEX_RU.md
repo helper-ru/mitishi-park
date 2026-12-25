@@ -1,6 +1,6 @@
 # Мытищи · фотоархив для сверки модели
 
-[53 ракурса по фигурам](https://github.com/Dristun-ux/mytishchi-skatepark/issues/1#issuecomment-7763609802) · [Вопросы и ответы](https://github.com/Dristun-ux/mytishchi-skatepark/issues/1)
+[53 ракурса по фигурам](https://github.com/Dristun-ux/mytishchi-skatepark/issues/1#issuecomment-7763609802) · [Вопросы и ответы](https://github.com/Sisiyo-gif/mytishchi-skatepark/issues/1)
 
 Индекс 450 файлов из foto_parka на 71c0efa. Включает контактные листы и соседние кадры. Номера взяты из drawings/inputs/photos.json. У повторных кадров одного ролика общие ошибки перспективы. Перед переносом росписи проверяй высоты по независимому ракурсу и маскируй перекрытия. Сначала открой kadry_video/listy, затем найди нужное время в latte или trukovaya.
 
