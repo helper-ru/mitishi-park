@@ -17,6 +17,7 @@ from shapely.geometry import Polygon
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import sharp16 as sh16  # noqa: E402
 import terrain16 as t16  # noqa: E402
 import views16 as v16  # noqa: E402
 
@@ -27,23 +28,24 @@ TILE = 8.0
 # name: outline of the painted zone, atlas position in px, sources in the order of priority with excluded image polygons
 # (and the largest y up to which the source is used: the spots of sun on the mound in v1_026 are not paint)
 PATCH = {
-    "Q3W": {"out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [26.9, 7.0], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0], "lip": 0.26, "graze": True, "over": ("v1_240",), "fill": 0.25,
-            "src": [["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_014", [[[262, 345], [285, 310], [380, 300], [380, 430], [285, 430], [268, 385]], [[180, 460], [275, 460], [275, 476], [180, 476]]]],
+    "Q3W": {"wash": [[22.8, 3.9], [24.0, 3.3], [26.5, 3.6], [28.0, 4.5], [28.0, 5.9], [25.4, 5.7], [24.6, 5.3], [23.9, 5.0], [23.0, 4.7]], "out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [27.9, 7.7], [28.1, 3.7], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0], "lip": 0.26, "graze": True, "fill": 0.25, "over": {"v1_240": [[19.3, 9.0], [20.45, 9.0], [20.7, 8.2], [20.7, 7.75], [20.2, 7.75], [19.3, 8.4]]},
+            "src": [["y2_014", []], ["hd_150", []], ["v1_016", []], ["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_014", [[[262, 345], [285, 310], [380, 300], [380, 430], [285, 430], [268, 385]], [[180, 460], [275, 460], [275, 476], [180, 476]]]],
                     ["v1_070", [[[370, 275], [500, 275], [500, 400], [370, 400]], [[180, 440], [510, 440], [510, 476], [180, 476]]]],
                     ["v1_150", [[[345, 262], [470, 255], [470, 315], [345, 330]]]],
                     ["v2_051", []]]},
-    "L": {"dl": 17, "out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 16.9], [37.2, 16.9], [36.9, 18.4], [36.4, 22.5]], "at": [2640, 0],
-          "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["v1_078", []], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
-    "Q3E": {"out": [[32.0, 3.2], [32.0, 7.7], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2700], "lip": 0.12, "fill": 0.9, "fill_in": [[32, 3.2], [32, 7.7], [38, 6.2], [44.5, 5.0], [47.1, 4.75], [47.1, 2.4]],
-            "src": [["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_052", [[[180, 440], [270, 440], [270, 476], [180, 476]]]], ["v1_050", []], ["v1_134", []]]},
-    "S2": {"out": [[20.0, 25.6], [20.0, 26.9], [22.6, 27.2], [23.6, 26.4], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3210, 2645], "xmin": 20.5,
-           "cloud": [[20.66, 25.2], [20.66, 25.9], [21.0, 26.5], [22.0, 26.6], [22.5, 26.1], [22.4, 25.2]],
-           "graze": True,
-           "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]], 25.45], ["v1_112", [], 25.0], ["v2_126", []], ["v1_014", [], 25.45], ["v1_092", []], ["v2_060", []]]},
+    "L": {"wash": [[32.9, 26.3], [34.2, 25.1], [35.2, 24.5], [35.9, 23.4], [36.0, 21.4], [36.5, 20.0], [36.7, 17.4], [38.2, 16.9], [39.2, 21.0], [38.9, 24.0], [36.9, 27.6], [32.9, 27.9]], "dl": 17, "lip": 0.30, "lip_of": "L", "lip_y": 21.3, "out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 16.9], [36.4, 16.9], [36.2, 18.4], [35.6, 22.3]], "at": [2640, 0],
+          "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["y1_120", []], ["v1_086", []], ["v1_078", []], ["v2_129", []], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
+    "Q3E": {"out": [[32.0, 2.3], [31.6, 5.6], [32.0, 7.7], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.2]], "at": [0, 2700], "lip": 0.07, "fill": 0.9, "fill_in": [[32, 2.3], [32, 7.7], [38, 6.2], [44.5, 5.0], [47.1, 4.75], [47.1, 2.2]],
+            "src": [["hd_052", []], ["y2_014", []], ["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_052", [[[180, 440], [270, 440], [270, 476], [180, 476]]]], ["v1_050", []], ["v1_134", []]]},
+    "S2": {"out": [[20.0, 25.6], [20.0, 26.9], [22.6, 27.2], [23.6, 26.4], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [20.9, 18.1], [20.2, 19.7]], "at": [3210, 2645], "xmin": 20.5,
+           "cut": [[20.0, 25.12], [20.86, 25.12], [20.86, 25.75], [20.0, 25.75]], "cloud": [[20.66, 25.2], [20.66, 25.9], [21.0, 26.5], [22.0, 26.6], [22.5, 26.1], [22.4, 25.2]],
+           "graze": True, "over": {"hd_188": [[20.0, 21.4], [23.3, 21.4], [24.6, 20.0], [24.6, 17.5], [20.0, 17.5]]},
+           "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]], 25.45], ["hd_188", []], ["v1_014", [], 25.45], ["v1_112", [], 25.0], ["v2_126", []], ["v1_092", []], ["v2_060", []]]},
     "Q1": {"out": [[9.3, 32.2], [9.3, 35.1], [11.3, 35.1], [11.3, 32.2]], "at": [4050, 2700], "xmin": 9.57, "sat": 1.1,
            "src": [["v1_118", []]]},
 }
-SHOCK = {"v1_078": 1, "v1_154": 1, "v1_118": 0, "v1_240": 0}      # more turns the coarse frames into worm patterns (v1_240 against v1_006)
+SHOCK = {"v1_154": 1, "v1_118": 0, "v1_240": 0}      # more turns the coarse frames into worm patterns (v1_240 against v1_006)
+GRAZE = {"hd_150": 0.10, "hd_188": 0.13}                       # sharp frames stay the best source even at a flat angle (cosine limit, default 0.30)
 ATLAS = (4640, 4800)
 
 
@@ -91,8 +93,10 @@ def surface(res, name, out):
 def sample(name, cam, X, bans, up=4):
     fr = v16.FRAMES[name]
     im = cv2.imread(str(ROOT / "foto_parka" / fr["file"]))
-    im = cv2.fastNlMeansDenoisingColored(im, None, 3, 5, 5, 15)
-    big = cv2.resize(im, None, fx=up, fy=up, interpolation=cv2.INTER_LANCZOS4)
+    big = sh16.load(name)                                      # the sharpened copy, when there is one
+    if big is None:
+        big = cv2.resize(cv2.fastNlMeansDenoisingColored(im, None, 3, 5, 5, 15), None, fx=up, fy=up, interpolation=cv2.INTER_LANCZOS4)
+    up = big.shape[1] / im.shape[1]
     q, w = v16.proj(cam, X.reshape(-1, 3))
     q = q.reshape(*X.shape[:2], 2)
     H, W = im.shape[:2]
@@ -101,6 +105,9 @@ def sample(name, cam, X, bans, up=4):
     ok &= (q[..., 0] > 3) & (q[..., 0] < W - 3) & (q[..., 1] > 3) & (q[..., 1] < H - 3)
     m = np.ones((H, W), np.uint8) * 255
     cv2.rectangle(m, (0, 0), (W - 1, H - 1), 0, 14)
+    if "clip" in fr:                                           # a screen shot: only the picture of the video inside it
+        x0, y0, x1, y1 = fr["clip"]
+        m[:y0 + 6], m[y1 - 6:], m[:, :x0 + 6], m[:, x1 - 6:] = 0, 0, 0, 0
     for b in bans:
         cv2.fillPoly(m, [np.array(b, np.int32)], 0)
     m = cv2.GaussianBlur(cv2.erode(m, np.ones((9, 9), np.uint8)), (0, 0), 5)
@@ -212,7 +219,7 @@ def bake(only, raw=None):
                 print(nm, sname, "aligned:", msg)
             if raw:
                 cv2.imwrite(f"{raw}/raw_{nm}_{sname}.jpg", np.clip(c * a[..., None], 0, 255).astype(np.uint8)[::-2, ::2])
-            c = shock(c, n=SHOCK.get(sname, 2))
+            c = shock(c, n=SHOCK.get(sname, 0 if (sh16.OUT / f"{sname}.jpg").exists() else 2))
             k = a * (1 - wr)
             ref += c * k[..., None]
             wr += k
@@ -220,10 +227,15 @@ def bake(only, raw=None):
                 a = a * np.clip((ymax[0] - X[..., 1]) / 0.2, 0, 1).astype(np.float32)
             if p.get("graze"):
                 v = cam[2] - X
-                g = np.clip(((v * nrm).sum(axis=2) / np.linalg.norm(v, axis=2) - 0.30) / 0.15, 0, 1).astype(np.float32)
+                g = np.clip(((v * nrm).sum(axis=2) / np.linalg.norm(v, axis=2) - GRAZE.get(sname, 0.30)) / 0.15, 0, 1).astype(np.float32)
                 spare.append((c, a))
                 a = a * g
-            if sname in p.get("over", ()):                       # the close view replaces what the first frame gave
+            if sname in p.get("over", ()):                       # inside its polygon this view replaces what the first frame gave
+                q = shapely.distance(shapely.points(X[::8, ::8, 0], X[::8, ::8, 1]), Polygon(p["over"][sname]))
+                b_ = a * cv2.resize(np.clip(1 - q / 0.12, 0, 1).astype(np.float32), a.shape[::-1], interpolation=cv2.INTER_LINEAR)
+                k = a * (1 - wa) * (1 - b_)
+                acc, wa = acc + c * k[..., None], wa + k
+                a = b_
                 acc = acc * (1 - a[..., None]) + c * a[..., None]
                 wa = wa * (1 - a) + a
             else:
@@ -247,10 +259,20 @@ def bake(only, raw=None):
             hue = np.maximum(sm[..., 2], sm[..., 0]) - sm[..., 1]
             hue = cv2.GaussianBlur(np.clip((hue - 3) / 4, 0, 1).astype(np.float32), (0, 0), 7)
             m = np.clip((ln - 0.6) / 4.5, 0, 1) * np.clip(hue * 2.5, 0, 1) * np.clip((X[..., 1] - 32.28) / 0.05, 0, 1) * 0.72
+        if "wash" in p:                                      # pale paint worn or sprayed thin, and hairline cracks: a low threshold, only here
+            q = shapely.distance(shapely.points(X[::4, ::4, 0], X[::4, ::4, 1]), Polygon(p["wash"]))
+            q = cv2.resize(np.clip(1 - q / 0.15, 0, 1).astype(np.float32), m.shape[::-1], interpolation=cv2.INTER_LINEAR)
+            g_ = c.mean(axis=2)
+            ln = cv2.GaussianBlur(g_, (0, 0), 9) - cv2.GaussianBlur(g_, (0, 0), 1.2)
+            m = np.maximum(m, q * np.clip(np.maximum((sat - 10) / 9, np.maximum((dl - 12) / 12, (ln - 9) / 12)), 0, 1))
         if "lip" in p:                                       # the photographed pipe and the lettering under it are real geometry here
-            q = shapely.distance(shapely.points(X[::4, ::4, 0], X[::4, ::4, 1]), shapely.LineString(np.array(t16.M["top"]["Q3"])[:, :2]))
+            q = shapely.distance(shapely.points(X[::4, ::4, 0], X[::4, ::4, 1]), shapely.LineString(np.array(t16.M["top"][p.get("lip_of", "Q3")])[:, :2]))
             q = cv2.resize(q.astype(np.float32), m.shape[::-1], interpolation=cv2.INTER_LINEAR)
-            m = m * np.maximum(np.clip((q - p["lip"]) / 0.04, 0, 1), np.clip((sat - 45) / 20, 0, 1) * (q > 0.05))
+            k = np.maximum(np.clip((q - p["lip"]) / 0.04, 0, 1), np.clip((sat - 45) / 20, 0, 1) * (q > 0.05))
+            m = m * np.maximum(k, np.clip((X[..., 1] - p["lip_y"]) / 0.1, 0, 1) if "lip_y" in p else 0)
+        if "cut" in p:                                       # end faces and pipe ends caught by the photograph
+            q = shapely.distance(shapely.points(X[::4, ::4, 0], X[::4, ::4, 1]), Polygon(p["cut"]))
+            m = m * cv2.resize(np.clip(q / 0.03, 0, 1).astype(np.float32), m.shape[::-1], interpolation=cv2.INTER_LINEAR)
         if "xmin" in p:                                      # nothing on the pipe and beyond it
             m = m * np.clip((X[..., 0] - p["xmin"]) / 0.03, 0, 1)
         if "cloud" in p:                                     # thin sprayed cloud on the mound: only here, with a low threshold
@@ -273,6 +295,7 @@ def bake(only, raw=None):
             m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 36) * 2.8 - 0.5, 0, 1))   # keep pale strokes inside the picture
         m = cv2.GaussianBlur(m, (0, 0), 1.2 if nm == "Q1" else 2.0) * np.clip(wa * 1.3, 0, 1) * edge * bowl
         g = c.mean(axis=2, keepdims=True)
+        c0 = c
         if nm == "Q1":                                       # the frame has washed the colour of the thin strokes out: pink to violet
             t = cv2.GaussianBlur(c[..., 2] - c[..., 0], (0, 0), 7)
             q = np.percentile(t[m > 0.3], [15, 80])
@@ -280,6 +303,11 @@ def bake(only, raw=None):
             c = (np.array([142, 78, 116.0]) * (1 - t) + np.array([118, 84, 182.0]) * t).astype(np.float32)
             g = c.mean(axis=2, keepdims=True)
         paint = np.clip(g + (c - g) * p.get("sat", 1.15), 0, 255) * (0.35 + 0.65 * gr[..., None])
+        if nm == "Q1":                                       # washed out lilac and blue haze around the tag (v1_118, v1_034, v2_135)
+            hz = cv2.GaussianBlur(c0, (0, 0), 16)
+            hz = (hz - hz.mean(axis=2, keepdims=True)) / tgt.mean()
+            hz = np.clip(hz - np.median(hz[(wa > 0.9) & (X[..., 1] < 32.9)], axis=0), -0.12, 0.12)
+            base = base * (1 + 1.5 * hz * (edge * bowl * np.clip(wa, 0, 1) * np.clip((X[..., 0] - p["xmin"]) / 0.1, 0, 1))[..., None])
         o = base * (1 - m[..., None]) + paint * m[..., None]
         ax, ay = p["at"]
         assert ax + W <= ATLAS[0] and ay + H <= ATLAS[1], (nm, W, H)

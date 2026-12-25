@@ -135,7 +135,7 @@
    "image": "qa16_coping.jpg",
    "path": "//textures/qa16_coping.jpg",
    "packed": false,
-   "bytes": 113263,
+   "bytes": 108779,
    "size": [
     2048,
     256
@@ -159,6 +159,16 @@
    "size": [
     512,
     512
+   ]
+  },
+  {
+   "image": "qa16_fk_mark.jpg",
+   "path": "//textures/qa16_fk_mark.jpg",
+   "packed": false,
+   "bytes": 14643,
+   "size": [
+    420,
+    304
    ]
   },
   {
@@ -272,6 +282,16 @@
    ]
   },
   {
+   "image": "qa16_litter.png",
+   "path": "//textures/qa16_litter.png",
+   "packed": false,
+   "bytes": 70433,
+   "size": [
+    1024,
+    256
+   ]
+  },
+  {
    "image": "qa16_logo.png",
    "path": "//textures/qa16_logo.png",
    "packed": false,
@@ -285,7 +305,7 @@
    "image": "qa16_mural_bowl.jpg",
    "path": "//textures/qa16_mural_bowl.jpg",
    "packed": false,
-   "bytes": 1989328,
+   "bytes": 2087952,
    "size": [
     4096,
     4237
@@ -295,10 +315,20 @@
    "image": "qa16_mural_F1.jpg",
    "path": "//textures/qa16_mural_F1.jpg",
    "packed": false,
-   "bytes": 2934782,
+   "bytes": 2202759,
    "size": [
     4096,
     4032
+   ]
+  },
+  {
+   "image": "qa16_notice.jpg",
+   "path": "//textures/qa16_notice.jpg",
+   "packed": false,
+   "bytes": 37947,
+   "size": [
+    560,
+    400
    ]
   },
   {
@@ -399,6 +429,36 @@
    "size": [
     1024,
     1024
+   ]
+  },
+  {
+   "image": "qa16_spray_teal.png",
+   "path": "//textures/qa16_spray_teal.png",
+   "packed": false,
+   "bytes": 275650,
+   "size": [
+    768,
+    512
+   ]
+  },
+  {
+   "image": "qa16_stains.jpg",
+   "path": "//textures/qa16_stains.jpg",
+   "packed": false,
+   "bytes": 1658740,
+   "size": [
+    4096,
+    4880
+   ]
+  },
+  {
+   "image": "qa16_teal.jpg",
+   "path": "//textures/qa16_teal.jpg",
+   "packed": false,
+   "bytes": 8346,
+   "size": [
+    256,
+    256
    ]
   },
   {
@@ -504,6 +564,6 @@
  ],
  "problems": [],
  "ok": true,
- "images_used": 50,
- "bytes_total": 19962938
+ "images_used": 56,
+ "bytes_total": 21390814
 }

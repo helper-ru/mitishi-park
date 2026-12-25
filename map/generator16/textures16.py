@@ -167,13 +167,14 @@ def paints():
     paint = coat((142, 50, 36), 1.45, 39, 0.3)[:m]
     st = np.array([92, 88, 84], np.float32) * (1 + 0.10 * a[:m] + 0.08 * b[:m])[..., None] + np.clip(up - 0.93, 0, 1)[..., None] * 380
     save("qa16_rail.jpg", (paint * (1 - t) + st * t)[::-1])
-    # copings: the same red-brown paint, worn through on the top in long patches (v1_006, v1_038); one repeat = 4 m
+    # copings: brown-red paint dulled by wax and wear, bare on the top in long patches (y2_014, hd_188, v1_006: 0.6 of the
+    # brightness of the deck, only slightly warmer); one repeat = 4 m
     W = 2048
     a4 = fnoise(W, 1.1, 1, 14, 43, aniso=(1, 3), m=m) + 0.35 * fnoise(W, 0.8, 20, 300, 44, m=m)
     up = np.cos((v - 0.25) * 2 * np.pi)[:, None]
     t = np.clip((up - 0.62 + 0.30 * a4) * 3, 0, 1)[..., None] * 0.85
-    red = np.array([118, 58, 47], np.float32) * (1 + 0.06 * a4 + 0.05 * fnoise(W, 0.5, 40, 400, 45, m=m))[..., None]
-    bare = np.array([74, 66, 62], np.float32) * (1 + 0.10 * fnoise(W, 0.6, 10, 300, 46, m=m))[..., None] + np.clip(up - 0.95, 0, 1)[..., None] * 700
+    red = np.array([112, 76, 68], np.float32) * (1 + 0.06 * a4 + 0.05 * fnoise(W, 0.5, 40, 400, 45, m=m))[..., None]
+    bare = np.array([92, 82, 79], np.float32) * (1 + 0.10 * fnoise(W, 0.6, 10, 300, 46, m=m))[..., None] + np.clip(up - 0.95, 0, 1)[..., None] * 700
     save("qa16_coping.jpg", (red * (1 - t) + bare * t)[::-1])
     save("qa16_red.jpg", coat((176, 34, 44), 2.2, 40, 0.1)[:256, :256])
     save("qa16_joint.jpg", (np.array([104, 102, 98], np.float32) * (1 + 0.12 * c)[..., None])[:256, :256])
@@ -385,6 +386,90 @@ def corner():
     save("qa16_funfair.jpg", np.asarray(im.filter(ImageFilter.GaussianBlur(1.2)), np.float32) + n * 6, 85)
 
 
+def spray():
+    """Turquoise overspray on the pavers beside M1: droplets thinning out to the right and down, as in ya_u23."""
+    W, H = 768, 512
+    rng = np.random.default_rng(77)
+    cl = fnoise(W, 1.3, 2, 20, 78, m=H)
+    x, y = np.meshgrid(np.arange(W) / W, np.arange(H) / H)
+    d = np.exp(-((y - 0.10 - 0.62 * np.clip(x - 0.10, 0, 1)) / 0.16) ** 2) * np.clip(x / 0.12, 0, 1) * np.clip((0.98 - x) / 0.45, 0, 1)
+    p = np.clip(d * (0.62 + 0.30 * cl), 0, 1) * np.clip(np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)) / 0.04, 0, 1)
+    im = Image.new("L", (W, H), 0)
+    dr = ImageDraw.Draw(im)
+    for _ in range(15000):
+        a, b = rng.integers(0, W), rng.integers(0, H)
+        if rng.uniform() < p[b, a]:
+            r = rng.uniform(0.8, 2.1)
+            dr.ellipse([a - r, b - r, a + r, b + r], fill=255)
+    c = np.array([88, 142, 132], np.float32) + 7 * fnoise(W, 0.8, 4, 200, 79, m=H)[..., None]
+    save("qa16_spray_teal.png", np.dstack([c, np.asarray(im, np.float32)]))
+
+
+def litter():
+    """Last year's leaves gathered against the boxes (v1_114, ya_u16) and in the niche of the gap (v2_138, v2_159): 4 x 1 m,
+    dense along the upper edge of the picture. And the torn paper notice on the L wall (en1UcQ50gLU_kadr3), drawn anew."""
+    W, H = 1024, 256
+    rng = np.random.default_rng(81)
+    im = Image.new("RGBA", (W * 2, H * 2), (84, 62, 44, 0))
+    dr = ImageDraw.Draw(im)
+    cl = fnoise(W, 1.2, 2, 24, 82, m=H)
+    n = 0
+    while n < 2600:
+        x, v = rng.integers(0, W), rng.exponential(0.13)
+        y = int(v * H)
+        if y >= H - 6 or y < 3 or rng.uniform() > np.clip(0.55 + 0.4 * cl[y, x], 0.08, 1):
+            continue
+        n += 1
+        a, L, w = rng.uniform(0, np.pi), rng.uniform(3.0, 7.0) * 2, rng.uniform(0.35, 0.6)
+        u = np.linspace(0, 1, 7)
+        prof = np.sin(np.pi * u) ** 0.8 * L * w / 2
+        pts = np.r_[np.c_[(u - 0.5) * L, prof], np.c_[(u - 0.5) * L, -prof * rng.uniform(0.5, 1)][::-1]]
+        R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+        c = np.array([[98, 76, 56], [78, 60, 46], [116, 92, 66], [62, 50, 42], [100, 68, 48]][rng.integers(0, 5)]) + rng.integers(-10, 10)
+        q = pts @ R.T + [2 * x, 2 * y]
+        for dx in (-2 * W, 0, 2 * W):
+            dr.polygon([tuple(k) for k in q + [dx, 0]], fill=(*[int(k) for k in c], 255))
+    a = np.asarray(im.resize((W, H), Image.BOX), np.float32)
+    save("qa16_litter.png", np.dstack([np.where(a[..., 3:] > 8, a[..., :3], [84, 62, 44]), np.where(a[..., 3] > 110, 255, 0)]))
+    save("qa16_teal.jpg", np.array([96, 156, 164]) + 9 * fnoise(256, 1.6, 2, 80, 84)[..., None])
+    im = Image.new("RGB", (560, 400), (206, 208, 214))
+    dr = ImageDraw.Draw(im)
+    dr.rectangle([150, 14, 520, 26], fill=(120, 124, 136))
+    dr.rectangle([190, 40, 430, 50], fill=(110, 114, 128))
+    for y in range(70, 196, 13):
+        dr.rectangle([60, y, rng.integers(380, 520), y + 4], fill=(150, 154, 166))
+    for i, x in enumerate(range(50, 540, 88)):                     # row of small exercise figures
+        dr.ellipse([x + 14, 216, x + 30, 232], fill=(64, 72, 88))
+        dr.line([(x + 22, 232), (x + 20 + 5 * (i % 3), 276)], fill=(64, 72, 88), width=9)
+        dr.line([(x + 2, 252 - 6 * (i % 2)), (x + 44, 250 + 8 * (i % 3))], fill=(64, 72, 88), width=5)
+        dr.line([(x + 20 + 5 * (i % 3), 276), (x + 6, 318)], fill=(64, 72, 88), width=7)
+        dr.line([(x + 20 + 5 * (i % 3), 276), (x + 40, 316 - 10 * (i % 2))], fill=(64, 72, 88), width=7)
+    dr.rectangle([260, 356, 470, 362], fill=(160, 164, 174))
+    n = fnoise(560, 1.4, 1, 60, 83, m=400)[..., None]
+    save("qa16_notice.jpg", np.asarray(im, np.float32) + 6 * n - 8)
+
+
+def mark():
+    """Dirty yellowed paint of the FK mark on the end of the spine, from the sharpened frame hd_188 (see FK_MARK in build_scene16)."""
+    import re
+    import cv2
+    import shapely
+    import sharp16
+    import terrain16
+    import views16
+    src = (Path(__file__).parent / "build_scene16.py").read_text(encoding="utf-8")
+    lines = eval(re.search(r"FK_MARK = (\[\[.*?\]\])\n", src, re.S).group(1))
+    x0, y0, x1, y1 = eval(re.search(r"FK_BOX = (\(.*?\))", src).group(1))
+    a, b = [np.array(terrain16.M["top"][k][i], float) for k, i in (("S1", -1), ("S2", 0))]
+    x, y = np.meshgrid(np.arange(x0, x1, 0.5), np.arange(y0, y1, 0.5))
+    X = np.stack([(a[0] + b[0]) / 2 - (x - 450) / 1000, np.full(x.shape, a[1] + 0.004), a[2] + 0.05 - y / 1000], -1)
+    q = views16.proj(views16.load("hd_188"), X.reshape(-1, 3))[0].reshape(*x.shape, 2).astype(np.float32)
+    im = cv2.remap(sharp16.load("hd_188"), (q[..., 0] + 0.5) * sharp16.K - 0.5, (q[..., 1] + 0.5) * sharp16.K - 0.5, cv2.INTER_CUBIC)
+    g = shapely.unary_union([shapely.LineString(l).buffer(13, cap_style="flat") for l in lines])
+    out = (~shapely.contains_xy(g, x, y)).astype(np.uint8)
+    save("qa16_fk_mark.jpg", cv2.inpaint(im, out, 5, cv2.INPAINT_TELEA)[:, :, ::-1].astype(np.float32) * 1.35)
+
+
 def placeholder():
     n = fnoise(1024, 1.0, 1, 200, 61)
     for nm, sz in (("qa16_mural_F1.jpg", (8192, 512)), ("qa16_mural_bowl.jpg", (1024, 1024))):
@@ -392,7 +477,7 @@ def placeholder():
             Image.fromarray(np.stack([(158 + 4 * n).clip(0, 255).astype(np.uint8)] * 3, -1)).resize(sz).save(OUT / nm, quality=85)
 
 
-ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "houses": houses, "street": street, "corner": corner, "placeholder": placeholder}
+ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "houses": houses, "street": street, "corner": corner, "spray": spray, "litter": litter, "mark": mark, "placeholder": placeholder}
 if __name__ == "__main__":
     for k in (sys.argv[1:] or ALL):
         ALL[k]()

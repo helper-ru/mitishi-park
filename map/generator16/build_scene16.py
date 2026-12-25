@@ -44,6 +44,7 @@ bs.MATS.update({
     "wall_dark":       ("qa16_black.jpg", 1.5, 0.85, 0.0, "concrete", False),
     "mural_F1":        ("qa16_mural_F1.jpg", None, 0.75, 0.0, "concrete", False),
     "mural_bowl":      ("qa16_mural_bowl.jpg", None, 0.75, 0.0, "concrete", False),
+    "stains":          ("qa16_stains.jpg", None, 0.82, 0.0, "concrete", False),
     "court":           ("qa16_court.jpg", None, 0.8, 0.0, "asphalt", False),
     "path":            ("qa16_path.jpg", 2.0, 0.9, 0.0, "concrete_rough", False),
     "path_border":     ("qa16_path_edge.jpg", 2.0, 0.9, 0.0, "concrete_rough", False),
@@ -81,6 +82,13 @@ bs.MATS.update({
     "funfair":         ("qa16_funfair.jpg", None, 0.8, 0.0, "default", False),
 })
 bs.FOLIAGE.add("leaves_willow")
+bs.MATS["spray_teal"] = ("qa16_spray_teal.png", None, 0.9, 0.0, "concrete", False)
+bs.FOLIAGE.add("spray_teal")
+bs.MATS["litter"] = ("qa16_litter.png", None, 0.95, 0.0, "concrete", False)
+bs.FOLIAGE.add("litter")
+bs.MATS["notice"] = ("qa16_notice.jpg", None, 0.9, 0.0, "concrete", False)
+bs.MATS["fk_mark"] = ("qa16_fk_mark.jpg", None, 0.9, 0.0, "concrete", False)
+bs.MATS["paint_teal"] = ("qa16_teal.jpg", 1.0, 0.6, 0.0, "wood", False)
 bs.FOLIAGE.add("far_fence")                                      # alpha-tested, both sides visible
 bs.NORMAL_STRENGTH.update({"path_border": 1.0, "concrete": 0.5, "concrete_wall": 0.8})
 
@@ -235,6 +243,9 @@ def build_ground(res):
     mats = res["material"]
     mur = json.loads((HERE / "murals.json").read_text(encoding="utf-8")) if (HERE / "murals.json").exists() else {}
     patches = {k: (Polygon(v["outline"]), v) for k, v in mur.get("bowl", {}).items()}
+    st = json.loads((HERE / "stains.json").read_text(encoding="utf-8")) if (HERE / "stains.json").exists() else {}
+    marks = {k: (Polygon(v["outline"]), v) for k, v in st.items()}
+    lost = {}
     fl = LineString(wall16.line()[0][:, :2])
     misfit = 0
     court = np.array(M["court"])[:, :2]
@@ -280,6 +291,19 @@ def build_ground(res):
                                 mn = "mural_bowl"
                                 uv[i] = np.column_stack([au + (P[:, 0] - x0) / w * aw, av + (P[:, 1] - y0) / h * ah])
                                 break
+                    if mn == "concrete":                           # small marks: the same concrete with stains baked in
+                        tp = Polygon(P[:, :2])
+                        for nm, (pg, v) in marks.items():
+                            if tp.is_valid and pg.intersects(tp) and pg.intersection(tp).area > 1e-6:
+                                x0, y0, w, h = v["rect"]
+                                q = (P[:, :2] - [x0, y0]) / [w, h]
+                                if (q < 0).any() or (q > 1).any():
+                                    lost[nm] = lost.get(nm, 0) + pg.intersection(tp).area
+                                    continue
+                                au, av, aw, ah = v["atlas"]
+                                mn = "stains"
+                                uv[i] = np.column_stack([au + q[:, 0] * aw, av + q[:, 1] * ah])
+                                break
             if mn not in names:
                 names.append(mn)
             fm.append(names.index(mn))
@@ -287,7 +311,7 @@ def build_ground(res):
         ob = make_mesh(f"{gname}_Ground", X[used], inv.reshape(-1, 3), names, fm, zone, uv=uv.reshape(-1, 2),
                        mode="triangle_mesh", smooth_angle=24)
         out[gname] = ob
-    print("  F1 wall faces outside their texture strip:", misfit)
+    print("  F1 wall faces outside their texture strip:", misfit, " marks cut by large triangles, m2:", {k: round(v, 2) for k, v in lost.items()})
     return out
 
 
@@ -419,6 +443,10 @@ def build_copings(c):
         P = np.array(T[key], float)
         P[:, 2] += 0.009 - r
         pipe(name, P, r, "coping_red", c, tile=4.0)
+        e = P[-1] if P[-1][1] > P[0][1] else P[0]  # the black paint of the end wall covers the ends of both pipes (hd_188)
+        k = np.arange(16) * np.pi / 8
+        V = np.column_stack([e[0] - (r + 0.001) * np.cos(k), np.full(16, e[1] + 0.003), e[2] + (r + 0.001) * np.sin(k)])
+        make_mesh(name.replace("Coping_Grind", "Pipe_End"), V, [tuple(range(16))], ["ledge_black"], collection=c, mode="none")
 
 
 def posts(name, items, c, mat="rail_paint", flange=True):
@@ -540,9 +568,9 @@ def slab(name, a, b, c, G=None, edge="steel_yellow", ends=("e0", "e1"), sides=("
     if "b" in sides:
         edge_strip(b)
     if "e0" in ends:
-        edge_strip(np.array([a[0], b[0]]))
+        edge_strip(np.array([a[0], b[0]]) + [0, 0, 0.0015])        # clear of the side strips: equal planes give a black square at the corner
     if "e1" in ends:
-        edge_strip(np.array([a[-1], b[-1]]))
+        edge_strip(np.array([a[-1], b[-1]]) + [0, 0, 0.0015])
     if parts:
         V2, F2, M2 = merge(parts)
         e = make_mesh(f"{name}_Edge_Steel", V2, F2, [edge], M2, c, mode="none")
@@ -576,27 +604,32 @@ def lettering(name, p0, p1, nr, drop, h, c):
     make_mesh(name, V, [f], ["ledge_logo"], [0], c, uv=uv, mode="none")
 
 
+FK_MARK = [[(452, 361), (430, 364), (410, 373), (394, 388), (384, 406), (380, 428)],
+           [(381, 478), (386, 456), (398, 436), (416, 421), (440, 412), (468, 409), (494, 401), (515, 384), (528, 363), (534, 343)],
+           [(466, 410), (494, 416), (517, 431), (531, 452), (537, 474)]]
+FK_BOX = (355, 335, 565, 487)                                     # mm: left, top, right, bottom; x from 450 mm left of the middle, y from 50 mm above the edge
+
+
 def spine_mark(c):
-    """The light FK mark on the black end of the spine, traced from tr_t063s; 1 px of the enlarged crop = 1 mm."""
+    """The worn FK mark on the black end of the spine, traced from hd_188 laid straight onto that wall (1 px = 1 mm)."""
     a, b = np.array(M["top"]["S1"][-1], float), np.array(M["top"]["S2"][0], float)
-    lines = [[(465, 610), (425, 622), (392, 648), (373, 690), (378, 762)], [(390, 706), (445, 683), (500, 685), (545, 712), (572, 768)],
-             [(580, 605), (556, 655), (500, 685)]]
-    q = shapely.unary_union([shapely.LineString(l).buffer(17, quad_segs=3) for l in lines]).simplify(1.0)
-    tr = [t for t in shapely.constrained_delaunay_triangles(q).geoms]
-    V, F = [], []
-    for t in tr:
+    q = shapely.unary_union([shapely.LineString(l).buffer(17.5, cap_style="flat") for l in FK_MARK]).simplify(0.6)
+    V, F, uv = [], [], []
+    x0, y0, x1, y1 = FK_BOX
+    for t in shapely.constrained_delaunay_triangles(q).geoms:
         i = len(V)
         xy = np.array(t.exterior.coords)[:3]
         (ux, uy), (vx, vy) = xy[1] - xy[0], xy[2] - xy[0]
         if ux * vy - uy * vx < 0:
             xy = xy[::-1]
-        V += [((a[0] + b[0]) / 2 - (x - 475) / 1000, a[1] + 0.004, a[2] - (y - 250) / 1000) for x, y in xy]
+        V += [((a[0] + b[0]) / 2 - (x - 450) / 1000, a[1] + 0.004, a[2] + 0.05 - y / 1000) for x, y in xy]
+        uv += [((x - x0) / (x1 - x0), (y1 - y) / (y1 - y0)) for x, y in xy]
         F.append((i, i + 1, i + 2))
-    V = np.array(V)
+    V, uv = np.array(V), np.array(uv)
     n = np.cross(V[1] - V[0], V[2] - V[0])
     if n[1] < 0:
         F = [f[::-1] for f in F]
-    make_mesh("S3_FK_Mark", V, F, ["concrete"], collection=c, mode="none")
+    make_mesh("S3_FK_Mark", V, F, ["fk_mark"], collection=c, uv=uv[np.array(F).ravel()], mode="none")
 
 
 GLYPH = {"F": [[(0, 0), (0, 10), (6, 10)], [(0, 5.4), (5, 5.4)]], "K": [[(0, 0), (0, 10)], [(6, 10), (0.4, 4.6)], [(2.2, 6.2), (6.2, 0)]],
@@ -634,7 +667,8 @@ def coping_marks(c):
     sign = shapely.unary_union([shapely.LineString([(p[0], -p[1]) for p in l]).buffer(17, quad_segs=3) for l in fk])
     for name, lip, shape, s0, s1, top, h in (("Q3_FK_Text", Q, text, 5.55, 4.08, 0.055, 0.115), ("Q2_FK_Text", W, text, 1.45, 0.06, 0.055, 0.115),
                                              ("Q3_FK_Mark", Q, sign, 2.02, 1.84, 0.045, 0.15), ("Q2_FK_Mark", W, sign, 6.72, 6.54, 0.045, 0.15),
-                                             ("Q4_FK_Text", np.array(M["top"]["Q4"], float), site, 0.80, 1.72, 0.05, 0.12)):
+                                             ("Q4_FK_Text", np.array(M["top"]["Q4"], float), site, 0.80, 1.72, 0.05, 0.12),
+                                             ("L_FK_Text", np.array(M["top"]["L"], float), stencil("www.fk-ramps.ru", 2.9, 1.0), 12.56, 13.61, 0.05, 0.12)):
         sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(lip, axis=0), axis=1))]
         bx = shape.bounds
         V, F = [], []
@@ -666,8 +700,115 @@ def coping_marks(c):
         make_mesh(name, np.array(V), F, ["ledge_black"], collection=c, mode="none")
 
 
+def m1_tag(c):
+    """Black marker tag on the sloped west end of the box M1, traced from ya_u16 (pixels of the enlarged crop, 2 mm each)."""
+    L = M["ledges"]
+    t0, b0 = np.array(L["M1"][0], float), np.array(L["M1_base"][0], float)
+    y0, y1 = L["M1"][0][1], L["M1"][2][1]
+    img = np.array([[150, 545], [558, 540], [535, 910], [105, 930]], float)     # corners of the end: top left, top right, bottom right, left
+    lines = [[(197, 600), (232, 690)], [(198, 668), (180, 640), (205, 618), (226, 626), (222, 655), (198, 668)], [(250, 655), (238, 612), (276, 665), (290, 590)],
+             [(290, 590), (300, 648), (325, 655), (341, 590)], [(350, 590), (362, 662)], [(350, 600), (415, 592), (370, 625), (408, 662)],
+             [(425, 615), (417, 640), (437, 632), (457, 642), (460, 666), (476, 650), (482, 628)], [(504, 574), (484, 618)],
+             [(175, 590), (260, 585), (345, 576)], [(290, 692), (375, 690)]]
+    A = []
+    for (x, y), (u, v) in zip(img, [(0, 1), (1, 1), (1, 0), (0, 0)]):
+        A += [[x, y, 1, 0, 0, 0, -u * x, -u * y, -u], [0, 0, 0, x, y, 1, -v * x, -v * y, -v]]
+    Hm = np.linalg.svd(np.array(A))[2][-1].reshape(3, 3)
+    e = np.array([t0[0] - b0[0], 0, t0[2]])                         # up the slope
+    n = np.array([-e[2], 0, e[0]]) / np.linalg.norm(e)
+    q = shapely.unary_union([shapely.LineString(k).buffer(5.4, quad_segs=2) for k in lines]).simplify(0.6)
+    V, F = [], []
+    for tr in shapely.constrained_delaunay_triangles(q).geoms:
+        h = np.column_stack([np.array(tr.exterior.coords)[:3], np.ones(3)]) @ Hm.T
+        u, v = h[:, 0] / h[:, 2], h[:, 1] / h[:, 2]
+        P = np.array([b0[0], 0, 0.0]) + v[:, None] * e + n * 0.004
+        P[:, 1] = y1 + (y0 - y1) * u                               # seen from the west the north edge is on the left
+        c_ = np.cross(P[1] - P[0], P[2] - P[0])
+        if np.linalg.norm(c_) < 4e-7:
+            continue
+        i = len(V)
+        V += list(P if c_ @ n > 0 else P[::-1])
+        F.append((i, i + 1, i + 2))
+    make_mesh("M1_Tag", np.array(V), F, ["ledge_black"], collection=c, mode="none")
+
+
+def small_details(G, c):
+    """Turquoise spray on the pavers beside M1 (ya_u23); round concrete slab with a brown wooden bench in the grass by M7 (v2_024, v1_054)."""
+    gz = lambda x, y: float(G.z([[x, y]])[0])
+    V, F, uv = [], [], []
+    n = 6
+    x0, x1, y0, y1 = 20.0, 21.35, 34.74, 35.66
+    for i in range(n):
+        for j in range(n):
+            k = len(V)
+            for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+                x, y = x0 + (x1 - x0) * a / n, y0 + (y1 - y0) * b / n
+                V.append([x, y, gz(x, y) + 0.004])
+                uv.append([1 - a / n, 1 - b / n])                     # the photograph looks south: its right is west
+            F.append((k, k + 1, k + 2, k + 3))
+    make_mesh("Path_Spray", np.array(V), F, ["spray_teal"], collection=c, uv=np.array(uv), mode="none")
+    # leaves and dirt against M1 and M2 and in the niche of the gap: strips with the dense side at the wall
+    V, F, uv = [], [], []
+
+    def strip(a, b, n, w, u0):
+        a, b, n = np.array(a, float), np.array(b, float), np.array(n, float)
+        L = np.linalg.norm(b - a)
+        m = max(2, int(L / 0.35))
+        k = len(V)
+        for i in range(m + 1):
+            for j in range(4):
+                p = a + (b - a) * i / m + n * w * j / 3
+                V.append([*p, gz(*p) + 0.004 + 0.001 * (u0 % 1.0)])       # strips overlap at the corners: every one at its own height
+                uv.append([(u0 + L * i / m) / 4.0, 1 - 0.99 * w * j / 3])
+        for i in range(m):
+            for j in range(3):
+                q = k + i * 4 + j
+                f = (q, q + 1, q + 5, q + 4)
+                e = np.cross(np.subtract(V[f[1]], V[f[0]]), np.subtract(V[f[2]], V[f[1]]))[2]
+                F.append(f if e > 0 else f[::-1])
+    m1, m2, g = np.array(M["ledges"]["M1"], float), np.array(M["ledges"]["M2"], float), np.array(M["gap"], float)
+    strip(m2[0, :2], m2[1, :2], (0, -1), 0.75, 0.0)
+    strip((m2[1, 0], m2[1, 1]), (m2[1, 0], m1[1, 1]), (1, 0), 0.8, 1.7)
+    strip((m2[1, 0] + 0.02, m1[1, 1]), (m1[1, 0] + 0.1, m1[1, 1]), (0, -1), 0.8, 2.6)
+    strip((m1[0, 0] - 0.1, m1[0, 1]), (m2[0, 0] - 0.02, m1[0, 1]), (0, -1), 0.7, 0.4)
+    strip((m2[0, 0], m1[0, 1]), (m2[0, 0], m2[0, 1]), (-1, 0), 0.5, 1.1)
+    strip((g[2, 0], g[2, 1] - 0.01), (g[2, 0] - 1.0, g[2, 1] - 0.01), (0, -1), 0.45, 2.1)
+    make_mesh("Litter", np.array(V), F, ["litter"], collection=c, uv=np.array(uv)[np.array(F).ravel()], mode="none")
+    # turquoise benches with bins on the far side of the alley to the north-east (v1_086, v1_078, v2_159)
+    items, legs = [], []
+    rot = math.atan2(t16.STREET_E[1], t16.STREET_E[0])
+    for s in 1.0 + 5.4 * np.arange(-6, 8):
+        at = lambda ds, dd: t16.street_xy(s + ds, 76.35 + dd)
+        z = float(t16.lawn_z(np.array([at(0, 0)]))[0])
+        for dd in (-0.22, -0.07, 0.08):
+            items.append(((*at(0, dd), z + 0.44, 2.0, 0.12, 0.045, rot), 0))
+        for h in (0.58, 0.74):
+            items.append(((*at(0, 0.24), z + h, 2.0, 0.035, 0.12, rot), 0))
+        for ds in (-0.8, 0.8):
+            legs.append(((*at(ds, -0.05), z, 0.07, 0.42, 0.44, rot), 0))
+            legs.append(((*at(ds, 0.21), z, 0.07, 0.05, 0.86, rot), 0))
+        items.append(((*at(-1.75, 0.05), z, 0.42, 0.36, 0.68, rot), 0))
+    planks("ENV_Alley_Benches", items, "paint_teal", c, mode="none")
+    planks("ENV_Alley_Bench_Legs", legs, "metal_dark", c, mode="none")
+    # carved wooden post at the fork of the paths behind the plaza (v2_045)
+    p = np.array([-31.64, 42.15])
+    z = gz(*p)
+    planks("ENV_Wooden_Post", [((*p, z - 0.1, 0.30, 0.30, 1.15, 0.5), 0), ((*(p + [0.05, 0.02]), z + 1.05, 0.22, 0.24, 0.62, 0.8), 0),
+                               ((*(p + [0.05, 0.02]), z + 1.67, 0.12, 0.13, 0.30, 0.2), 0)], "wood_dark", c, mode="hull")
+    ctr, r = np.array([30.95, -16.0]), 0.90
+    z = gz(*ctr)
+    v, f = prism([(*(ctr + r * np.array([math.cos(t), math.sin(t)])),) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)], z - 0.10, z + 0.09)
+    make_mesh("Grass_Slab", v, f, ["concrete"], collection=c, mode="hull")
+    p, rot = np.array([31.42, -15.85]), -1.05
+    d, m = np.array([math.cos(rot), math.sin(rot)]), np.array([-math.sin(rot), math.cos(rot)])
+    items = [((*(p + m * s), z + 0.27, 0.95, 0.11, 0.035, rot), 0) for s in (-0.15, 0.0, 0.15)]
+    items += [((*(p + d * s), z + 0.09, 0.07, 0.40, 0.18, rot), 0) for s in (-0.36, 0.36)]
+    planks("Grass_Slab_Bench", items, "wood_dark", c)
+
+
 def build_ledges(res, G, c):
     spine_mark(c)
+    m1_tag(c)
     L = M["ledges"]
     gz = lambda P: G.z(np.asarray(P, float)[:, :2])
     # M1: black hubba with both ends sloped to the ground; the south long edge and the ends carry the angle
@@ -751,11 +892,20 @@ def build_ledges(res, G, c):
     P = dens(z[res["model"].ix["L_out"][9]:], 0.2)
     par = []
     d = np.gradient(P[:, :2], axis=0)
-    v, f = bs.angle_profile(P, (1.0, 0.0), leg=0.055)
-    finish(make_mesh("L3_Edge_Steel", v, f, ["rail_dark"], collection=c, mode="none"))
+    # 9 cm yellow angle: still bright on the plaza side, worn on top (fk_sajt_20, en1UcQ50gLU kadr2 and kadr3, v1_102)
+    v, f = bs.angle_profile(P, (1.0, 0.0), leg=0.09)
+    top_ = [int(abs(np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[1]])[2]) > 0.7 * np.linalg.norm(np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[1]]))) for q in f]
+    finish(make_mesh("L3_Edge_Steel", v, f, ["steel_yellow", "steel_worn"], top_, collection=c, mode="none"))
+    # torn paper notice on the black face, 0.29 x 0.21 m (en1UcQ50gLU_kadr3)
+    q = np.array([[0.06, 0.0], [1.0, 0.0], [0.985, 0.82], [0.87, 1.0], [0.36, 0.99], [0.30, 0.93], [0.16, 0.92], [0.09, 0.76], [0.0, 0.5], [0.0, 0.26]])
+    yn = 17.45
+    x_ = np.interp(-yn, -lo[:, 1], lo[:, 0])
+    zt_ = np.interp(-yn, -lo[:, 1], lo[:, 2]) - 0.09 - 0.06
+    V = np.column_stack([np.full(len(q), x_ + 0.006), yn - 0.145 + 0.29 * q[:, 0], zt_ - 0.21 + 0.21 * q[:, 1]])
+    make_mesh("L3_Notice", V, [tuple(range(len(q)))], ["notice"], collection=c, uv=q, mode="none")
     a, b = np.array(M["top"]["L"][-1], float), lo[-1]
-    v, f = bs.angle_profile(lin([a[0] + 0.03, a[1], a[2]], b, 0.2), (0, -1), leg=0.055)
-    finish(make_mesh("L3_End_Steel", v, f, ["coping_red"], collection=c, mode="none"))
+    v, f = bs.angle_profile(lin([a[0] + 0.03, a[1], a[2] + 0.0015], b + [0, 0, 0.0015], 0.2), (0, -1), leg=0.09)
+    finish(make_mesh("L3_End_Steel", v, f, ["steel_worn"], collection=c, mode="none"))
     # yellow angle of the gap kicker and its lettering
     g = np.array(M["gap"], float)
     P = lin(g[3], g[2], 0.3)
@@ -1559,6 +1709,7 @@ def build(out: Path):
     build_fences(res, G, coll("60_Fences"))
     c = coll("70_Furniture")
     build_bench_d1(res, G, c)
+    small_details(G, c)
     build_furniture(res, G, c)
     coping_marks(coll("20_Copings"))
     build_joints(res, G, coll("10_Terrain"))
