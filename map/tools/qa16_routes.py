@@ -1,6 +1,6 @@
 """Ride checks of the QA16 scene (geometry only, not a game test), frame W = metres, origin F1.
 
-    python map/tools/qa16_routes.py [map/Mytishchi_QA16.blend]   -> map/qa/QA16_routes.json, QA16_routes.png
+    python map/tools/qa16_routes.py [map/Mytishchi_QA17.blend]   -> map/qa/QA17_routes.json, QA17_routes.png
 
 Same method as qa_routes.py (5 cm samples, steps refined to 1 mm, obstacles 0.05-1.6 m over the surface) on routes in
 the measured layout; plus grind lines against their pipes, headroom over them, and the spawn points.
@@ -51,6 +51,7 @@ ROUTES = {
 
 
 def main(blend):
+    tag = "QA17" if "QA17" in Path(blend).name else "QA16"
     bpy.ops.wm.open_mainfile(filepath=str(blend), use_scripts=False)
     objs = list(bpy.context.scene.objects)
     coll = [o for o in objs if o.type == "MESH" and not o.hide_render and mode_of(o) != "none"]
@@ -125,7 +126,7 @@ def main(blend):
             print(o.name, rep["spawns"][o.name])
     rep["not_ok"] = bad
     out = ROOT / "map" / "qa"
-    (out / "QA16_routes.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out / f"{tag}_routes.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False), encoding="utf-8")
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -138,11 +139,11 @@ def main(blend):
             a.set_aspect("equal", "datalim")
             a.grid(lw=0.3)
         fig.tight_layout()
-        fig.savefig(out / "QA16_routes.png", dpi=70)
+        fig.savefig(out / f"{tag}_routes.png", dpi=70)
     except ImportError:
         pass
 
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x.endswith(".blend")]
-    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA16.blend")
+    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA17.blend")

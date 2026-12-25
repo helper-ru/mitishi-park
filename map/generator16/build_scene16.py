@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA16.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA17.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA16.blend]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA17.blend] [--paint 2026|2023]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -33,6 +33,8 @@ from build_scene import box, merge, prism, tube  # noqa: E402
 
 M = t16.M
 MODES = ("triangle_mesh", "convex_parts", "hull", "none", "water")
+PAINT = sys.argv[sys.argv.index("--paint") + 1] if "--paint" in sys.argv else "2026"      # year of the murals
+WALL_TEX = {"2026": "qa17_mural_F1.jpg", "2023": "qa16_mural_F1.jpg"}[PAINT]
 TILE = 8.0                       # metres per repeat of the ground concrete
 
 # name -> (texture, metres per repeat, roughness, metallic, collision surface, invisible)
@@ -42,7 +44,8 @@ bs.MATS.update({
     "grass":           ("qa16_grass.jpg", 5.0, 1.0, 0.0, "grass", False),
     "leaves_birch":    ("qa16_leaves_birch.png", 1.0, 0.8, 0.0, "default", False),
     "wall_dark":       ("qa16_black.jpg", 1.5, 0.85, 0.0, "concrete", False),
-    "mural_F1":        ("qa16_mural_F1.jpg", None, 0.75, 0.0, "concrete", False),
+    "wall_cap":        (WALL_TEX, None, 0.6, 0.0, "concrete", False),
+    "mural_F1":        (WALL_TEX, None, 0.75, 0.0, "concrete", False),
     "mural_bowl":      ("qa16_mural_bowl.jpg", None, 0.75, 0.0, "concrete", False),
     "stains":          ("qa16_stains.jpg", None, 0.82, 0.0, "concrete", False),
     "court":           ("qa16_court.jpg", None, 0.8, 0.0, "asphalt", False),
@@ -215,7 +218,7 @@ def finish(ob):
 # ---- ground ------------------------------------------------------------------------------------------------------------
 GROUPS = {"Bowl": ("bowl", "bowlS", "bowlE", "hump"), "Deck_West": ("deckW",), "Deck_D": ("deckD",),
           "L_Wall": ("Ldeck",), "Plaza_NE": ("ne", "skirt", "gapK", "gapL"),
-          "Street": ("street", "streetS", "shelf", "plbank", "pltop", "pit"), "Court": ("court",),
+          "Street": ("street", "streetS", "shelf", "f2bank", "plbank", "pltop", "pit"), "Court": ("court",),
           "Paths": ("path", "pathb"), "Lawn": ("lawn", "walk", "road", "asph", "gravel")}
 
 
@@ -231,8 +234,12 @@ def wall_kind(label, low, c):
         return "wall_dark"                         # v1_118, v2_045: the step left of the boards is black
     if label == "deckW" and low == "hump":
         return "ledge_black"
-    if label == "deckW" and low in ("street", "court", "shelf", "lawn", "path", "pathb") and c[0] > -0.6:
-        return "mural_F1" if c[1] < 26.32 else "wall_dark"
+    if label == "deckW" and low in ("street", "court", "shelf", "f2bank", "lawn", "path", "pathb") and c[0] > -0.6:
+        return "mural_F1"
+    if label == "deckD" and c[1] > 34.6:
+        return "mural_F1"                          # the wall along the walkway is painted too
+    if label.startswith("bowl") and c[1] > 34.7 and 8.9 < c[0] < 12.3:
+        return "mural_F1"                          # and so is the side of the quarter next to it
     if label in ("bowl",) and low == "hump":
         return "ledge_black"
     return "concrete_wall"
@@ -246,7 +253,8 @@ def build_ground(res):
     st = json.loads((HERE / "stains.json").read_text(encoding="utf-8")) if (HERE / "stains.json").exists() else {}
     marks = {k: (Polygon(v["outline"]), v) for k, v in st.items()}
     lost = {}
-    fl = LineString(wall16.line()[0][:, :2])
+    wl, ws = wall16.full_line()
+    fl = LineString(wl[:, :2])
     misfit = 0
     court = np.array(M["court"])[:, :2]
     cA, cB_, cD = court[2], court[3], court[1]                 # A..B along the F1 wall, A..D away from the wall
@@ -271,7 +279,7 @@ def build_ground(res):
                 h = np.array([-n[1], n[0]]) / max(np.hypot(n[0], n[1]), 1e-12)
                 a = P[:, :2] @ h
                 if mn == "mural_F1":
-                    s = np.array([fl.project(Point(p[:2])) for p in P])
+                    s = np.array([fl.project(Point(p[:2])) for p in P]) + ws[0]
                     uv[i], ok = wall16.wall_uv(s, P[:, 2])
                     misfit += not ok
                 else:
@@ -1031,54 +1039,95 @@ def build_figures(G, c):
 
 
 # ---- fences and wall cap ----------------------------------------------------------------------------------------------------
-def fence(name, P, c, h=1.15, step=1.5, bar=0.125, base=0.0, posts=None):
-    """Black vertical bar fence over a 3D line: posts rise a little above the top rail (v2_015, v2_144)."""
+def fence(name, P, c, posts, h=1.19, gap=0.163):
+    """Black welded fence over a 3D line, posts = distances along it. Measured on the photos: the top rail 1.19 m and the
+    posts 1.24 m over the concrete, the lower rail at 0.10 m, bars every 0.16 m (8 between the posts at a step of 1.47 m,
+    7 at 1.31 m; v2_000, 2026 frames). There are no posts at the corners, the rails simply turn there, and the rails follow
+    the bends of the wall top inside a panel (v2_000)."""
     P = np.asarray(P, float)
-    L2 = LineString(P[:, :2])
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))])
-    # posts at the corners of the line and evenly between them
-    cor = [0.0]
-    for i in range(1, len(P) - 1):
-        d1, d2 = P[i, :2] - P[i - 1, :2], P[i + 1, :2] - P[i, :2]
-        if abs(d1[0] * d2[1] - d1[1] * d2[0]) > 0.12 * np.linalg.norm(d1) * np.linalg.norm(d2):
-            cor.append(s[i])
-    cor.append(s[-1])
-    S = [cor[0]]
-    for a, b in zip(cor[:-1], cor[1:]):
-        n = max(1, int(round((b - a) / step)))
-        S += list(np.linspace(a, b, n + 1)[1:])
-    is_post = [True] * len(S)
-    if posts is not None:                                       # measured posts; the rails also bend at the corners
-        S = sorted(set(posts) | {t for t in cor if min(abs(t - u) for u in posts) > 0.15})
-        is_post = [t in posts for t in S]
-    Q = np.array([[np.interp(t, s, P[:, k]) for k in range(3)] for t in S])
-    Q[:, 2] += base
+    at = lambda t: np.array([np.interp(t, s, P[:, k]) for k in range(3)])
+    end = float(s[-1])
+    # rails: only the points of the line where it really bends
+    keep = {0, len(P) - 1}
+
+    def split(i, j):
+        if j - i < 2:
+            return
+        t = (s[i + 1:j] - s[i]) / (s[j] - s[i])
+        d = np.linalg.norm(P[i + 1:j] - (P[i] + (P[j] - P[i]) * t[:, None]), axis=1)
+        k = int(np.argmax(d))
+        if d[k] > 0.012:
+            keep.add(i + 1 + k)
+            split(i, i + 1 + k)
+            split(i + 1 + k, j)
+    split(0, len(P) - 1)
+    keep = sorted(keep)
     parts, cp = [], []
-    for i, q in enumerate(Q):
-        if not is_post[i]:
-            continue
-        j = min(i, len(Q) - 2)
-        rot = math.atan2(*(Q[j + 1, :2] - Q[j, :2])[::-1])
-        for bx in ((q[2] - 0.02, 0.06, 0.06, h + 0.10), (q[2] + h + 0.075, 0.07, 0.07, 0.012), (q[2], 0.13, 0.13, 0.012)):
-            v, f = box(q[0], q[1], bx[0], bx[1], bx[2], bx[3], rot)
-            parts.append((v, f, 0))
-    for a, b in zip(Q[:-1], Q[1:]):
-        L = float(np.linalg.norm((b - a)[:2]))
-        rot = math.atan2(b[1] - a[1], b[0] - a[0])
-        d = (b - a)[:2] / L
-        mid = (a + b) / 2
-        for zr in (0.10, h - 0.04):
-            v, f = box(mid[0], mid[1], mid[2] + zr, L, 0.04, 0.03, rot)
-            v[:, 2] += np.where((v[:, :2] - mid[:2]) @ d > 0, (b[2] - a[2]) / 2, -(b[2] - a[2]) / 2)
-            parts.append((v, f, 0))
-        nb = max(2, int(round(L / bar)))
-        for k in range(1, nb):
-            q = a + (b - a) * k / nb
-            v, f = box(q[0], q[1], q[2] + 0.12, 0.014, 0.014, h - 0.15, rot)
-            parts.append((v, f, 0))
-        z0 = min(a[2], b[2])
-        v, f = box(mid[0], mid[1], z0 - 0.02, L, 0.05, h + 0.12 + abs(b[2] - a[2]), rot)
-        cp.append((v, f, 0))
+
+    def sweep(z, wy, wz):
+        """Flat bar along the kept points, mitred at the corners."""
+        Q = P[keep]
+        d = np.diff(Q[:, :2], axis=0)
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        nr = np.column_stack([-d[:, 1], d[:, 0]])
+        m = np.vstack([nr[:1], nr[:-1] + nr[1:], nr[-1:]])
+        m[1:-1] /= np.maximum((m[1:-1] ** 2).sum(1)[:, None] / 2, 1e-6)
+        V = []
+        for q, k in zip(Q, m):
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                V.append([*(q[:2] + k * a * wy / 2), q[2] + z + b * wz / 2])
+        F = [(0, 3, 2, 1), tuple(len(V) - 4 + i for i in range(4))]
+        for i in range(len(Q) - 1):
+            for a in range(4):
+                b = (a + 1) % 4
+                F.append((4 * i + a, 4 * i + b, 4 * i + 4 + b, 4 * i + 4 + a))
+        parts.append((np.array(V), F, 0))
+    sweep(0.10, 0.04, 0.012)
+    sweep(h - 0.006, 0.04, 0.012)
+    dirs = lambda t: at(min(t + 0.03, end))[:2] - at(max(t - 0.03, 0))[:2]
+    for t in posts:
+        q = at(t)
+        d = dirs(t)
+        rot = math.atan2(d[1], d[0])
+        u, w = np.array([math.cos(rot), math.sin(rot)]), np.array([-math.sin(rot), math.cos(rot)])
+        for bx in ((q[2] - 0.03, 0.06, 0.06, h + 0.07), (q[2] + h + 0.04, 0.066, 0.066, 0.012), (q[2], 0.12, 0.12, 0.010)):
+            parts.append((*box(q[0], q[1], bx[0], bx[1], bx[2], bx[3], rot), 0))
+        for sx in (-1, 1):                                       # bolts of the base plate and the clamps of the rails (thumb)
+            for sy in (-1, 1):
+                b = q[:2] + u * sx * 0.045 + w * sy * 0.045
+                parts.append((*box(b[0], b[1], q[2] + 0.010, 0.018, 0.018, 0.012, rot), 0))
+            if 0.05 < t + sx * 0.05 < end - 0.05:
+                for zr in (0.10, h - 0.006):
+                    b = q[:2] + u * sx * 0.042
+                    parts.append((*box(b[0], b[1], q[2] + zr - 0.02, 0.026, 0.034, 0.04, rot), 0))
+    # bars: whole number of gaps between the posts, and from the last post to a corner or to the end of the fence
+    cor = [s[i] for i in range(1, len(P) - 1)
+           if abs(np.cross([*(P[i] - P[i - 1])[:2], 0], [*(P[i + 1] - P[i])[:2], 0])[2])
+           > 0.3 * np.linalg.norm((P[i] - P[i - 1])[:2]) * np.linalg.norm((P[i + 1] - P[i])[:2])]
+    stops = sorted([(t, True) for t in posts] + [(t, False) for t in cor + [0.0, end] if min(abs(t - p) for p in posts) > 0.06])
+    bars = [t for t, isp in stops if not isp]
+    for (a, _), (b, _) in zip(stops[:-1], stops[1:]):
+        n = max(1, int(round((b - a) / gap)))
+        bars += list(np.linspace(a, b, n + 1)[1:-1])
+    for t in bars:
+        q = at(min(max(t, 0.008), end - 0.008))
+        d = dirs(t)
+        parts.append((*box(q[0], q[1], q[2] + 0.10, 0.016, 0.016, h - 0.105, math.atan2(d[1], d[0])), 0))
+    # collision: one thin plate for every straight run of the rails
+    for i, j in zip(keep[:-1], keep[1:]):
+        a, b = P[i], P[j]
+        n = max(1, int(math.ceil((s[j] - s[i]) / 3.0)))
+        for k in range(n):
+            p, q = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
+            L = float(np.linalg.norm((q - p)[:2]))
+            rot = math.atan2(q[1] - p[1], q[0] - p[0])
+            m = (p + q) / 2
+            v, f = box(m[0], m[1], 0.0, L, 0.05, 1.0, rot)
+            v = np.asarray(v, float)
+            r = np.clip(((v[:, :2] - p[:2]) @ (q - p)[:2]) / L ** 2, 0, 1)
+            v[:, 2] = p[2] + (q[2] - p[2]) * r + np.where(v[:, 2] > 0.5, h + 0.05, -0.02)
+            cp.append((v, f, 0))
     V, F, MM = merge(parts)
     make_mesh(f"{name}_Fence_Render", V, F, ["metal_dark"], MM, c, mode="none")
     V, F, MM = merge(cp)
@@ -1087,49 +1136,72 @@ def fence(name, P, c, h=1.15, step=1.5, bar=0.125, base=0.0, posts=None):
 
 def build_fences(res, G, c):
     f1 = np.array(M["F1"], float)
-    P = smooth_line(np.column_stack([f1]), 0.25, 0.25)
-    # keep the true corners of the plan, smooth only the heights
-    P = dens(f1, 0.25)
+    x1 = M["deckD"][0][0] - 0.10
+    # the slab goes round the corner at the canopy and stands 9 cm out on that side (z4)
+    P = dens(np.vstack([[[x1, f1[0, 1] + 0.06, f1[0, 2]], [f1[0, 0], f1[0, 1] + 0.06, f1[0, 2]]], f1[1:]]), 0.25)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))])
-    ker = np.array([np.average(P[:, 2], weights=np.exp(-0.5 * ((s - t) / 0.45) ** 2)) for t in s])
-    P[:, 2] = ker
-    d = np.gradient(P[:, :2], axis=0)
+    P[:, 2] = [np.average(P[:, 2], weights=np.exp(-0.5 * ((s - t) / 0.12) ** 2)) for t in s]
+    d = np.diff(P[:, :2], axis=0)
     d /= np.linalg.norm(d, axis=1)[:, None]
-    n = np.column_stack([-d[:, 1], d[:, 0]])                     # to the left of the line = the deck side
-    inn = P[:, :2] + n * 0.16
-    top = P.copy()
-    # light concrete coping stone; the dark band under it is paint and comes with the wall texture (thumb, v2_000)
-    prof = [(-0.015, -0.03), (-0.015, 0.03), (0.20, 0.03), (0.20, -0.06)]
-    V = []
-    for p, nn in zip(P, n):
-        for a, b in prof:
-            V.append([*(p[:2] + nn * a), p[2] + b])
+    nr = np.column_stack([-d[:, 1], d[:, 0]])                    # to the left of the line = the deck side
+    n = np.vstack([nr[:1], nr[:-1] + nr[1:], nr[-1:]])
+    n[1:-1] /= ((n[1:-1] ** 2).sum(1) / 2)[:, None]              # mitred corners
+    # coping slab of the wall: the painted face stands 3 cm out of the wall and is 13 cm high (thumb, 2026 frames), the top is
+    # light concrete
+    prof = [(-0.030, 0.030), (0.20, 0.030), (0.20, -0.06), (0.002, -0.06), (0.002, -0.100), (-0.030, -0.100)]
     k = len(prof)
-    F = []
+    V = np.array([[*(p[:2] + nn * a), p[2] + b] for p, nn in zip(P, n) for a, b in prof])
+    F, MI, uv = [], [], []
+    off = s[int(np.argmin(np.linalg.norm(P[:, :2] - f1[1, :2], axis=1)))]
     for i in range(len(P) - 1):
         for j in range(k):
             a, b = i * k + j, i * k + (j + 1) % k
-            F.append((a, b, b + k, a + k))
-    F += [tuple(range(k)), tuple((len(P) - 1) * k + j for j in range(k))]
-    ob = make_mesh("F1_Wall_Cap", V, F, ["concrete_wall"], collection=c, mode="triangle_mesh")
-    finish(ob)
-    line = np.column_stack([P[:, :2] + n * 0.09, P[:, 2] + 0.03])
-    s0 = float(np.linalg.norm(f1[1, :2] - f1[0, :2]))            # posts measured along the wall in v2_000, t009 and t012
-    end = float(np.linalg.norm(np.diff(line[:, :2], axis=0), axis=1).sum())
-    pp = [s0 + 29.03 + 1.46 * k for k in range(-19, 5)] + [s0 + 36.08] + [s0 + 37.58 + 1.5 * k for k in range(0, 14)]
-    pp = [0.0] + [s0 * k / 6 for k in range(1, 6)] + [p for p in pp if s0 < p < end - 0.6] + [end]
-    fence("F1", line, c, posts=pp)
+            q = (a, b, b + k, a + k)
+            F.append(q)
+            face = j == k - 1                                    # the front edge carries the paint of the wall
+            MI.append(1 if face else 0)
+            if face:
+                st = np.array([s[i], s[i], s[i + 1], s[i + 1]]) - off
+                u_, ok = wall16.wall_uv(st, V[list(q), 2])
+                uv += list(u_)
+            else:
+                uv += [[(s[i + (v >= (i + 1) * k)]) / 2.0, prof[v % k][0] / 2.0 + prof[v % k][1] / 2.0] for v in q]
+    for e, r in ((0, range(k)), ((len(P) - 1) * k, reversed(range(k)))):
+        q = tuple(e + j for j in r)
+        F.append(q)
+        MI.append(0)
+        uv += [[prof[v % k][0] / 2.0, prof[v % k][1] / 2.0] for v in q]
+    ob = make_mesh("F1_Wall_Cap", V, F, ["concrete_wall", "wall_cap"], MI, c, mode="triangle_mesh", uv=np.array(uv))
+    line = np.column_stack([P[:, :2] + n * 0.07, P[:, 2] + 0.03])
+    # the corner at the canopy: the fence goes on along the north side to the lower deck without a post at the corner (z4)
     dd = np.array(M["deckD"], float)
-    # north edge of the decks D and W (fence of the bench corner)
-    q0 = np.array([f1[0, 0] + 0.10, f1[0, 1] - 0.09])
-    fence("F1N", np.array([[*q0, 1.82], [dd[0, 0] + 0.10, dd[0, 1] - 0.13, 1.82], [dd[0, 0] + 0.12, dd[0, 1] - 0.13, 1.28],
-                           [dd[1, 0] - 0.12, dd[1, 1] - 0.13, 1.28]])[[0, 1]], c, h=1.15, step=1.2)
-    fence("F1D", np.array([[dd[0, 0] + 0.16, dd[0, 1] - 0.10, 1.28], [dd[1, 0] - 0.12, dd[1, 1] - 0.10, 1.28]]), c, h=1.15)
+    line = line[int(np.argmin(np.linalg.norm(P[:, :2] - [f1[0, 0], f1[0, 1] + 0.06], axis=1))):]
+    north = np.array([[x1, f1[0, 1] - 0.07, 1.83], [line[0, 0], f1[0, 1] - 0.07, 1.83]])
+    turn = np.array([[f1[-1, 0] - 0.08, 2.60, 1.83]])            # and at the far end round the corner to the lip of Q3 (v1_050, v2_129)
+    line[0, 1] = north[1, 1]
+    line[-1, 0] = turn[0, 0]
+    turn[0, 2] = line[-1, 2]
+    # posts found on ten aerial photos (spread 3 cm); distances in measure.json count from the canopy corner
+    L2 = LineString(line[:, :2])
+    on = lambda t: float(L2.project(Point(np.interp(t + off, s, P[:, 0]), np.interp(t + off, s, P[:, 1]))))
+    can = [float(L2.project(Point(-0.3, 34.20 - 1.475 * i))) for i in range(6)]
+    full = np.vstack([dens(north, 0.25)[:-1], line, dens(np.vstack([line[-1:], turn]), 0.25)[1:]])
+    L0 = float(np.linalg.norm(north[1, :2] - north[0, :2]))
+    LE = L0 + float(np.linalg.norm(np.diff(line[:, :2], axis=0), axis=1).sum())
+    posts = [0.03] + [L0 + t for t in can] + [L0 + on(t) for t in M["F1_posts"]] + [LE + y - line[-1, 1] for y in (1.17, 2.52)]
+    fence("F1", full, c, posts)
+    # lower deck D, seven posts (v1_118, fk_sajt_07)
+    fence("F1D", np.array([[dd[0, 0] + 0.02, dd[0, 1] - 0.14, 1.28], [dd[1, 0] - 0.05, M["D_wall"][0][1] - 0.14, 1.28]]), c,
+          [0.04 + 1.375 * i for i in range(7)])
+    # lower shelf: eight posts and one panel round the south corner (v1_050, fk_03, fk_sajt_09)
     f2 = np.array(M["F2"], float)
-    fence("F2", np.array([[f2[0, 0] - 0.09, f2[0, 1] - 0.1, 1.06], [f2[1, 0] - 0.09, f2[1, 1] + 0.09, 1.06]]), c, h=1.15)
+    x, y1 = f2[0, 0] - 0.09, f2[1, 1] + 0.09
+    fence("F2", np.array([[x, f2[0, 1] - 0.10, 1.06], [x, y1, 1.06], [x - 1.32, y1, 1.06]]), c,
+          [0.05] + [f2[0, 1] - 0.10 - (y1 + 1.475 * i) for i in range(6, -1, -1)] + [f2[0, 1] - 0.10 - y1 + 1.29])
     f3 = np.array(M["C1_fence"], float)
     # 0.12 m from the edge towards the bank, seven posts
-    fence("F3", f3, c, h=1.15, step=1.3)
+    L3 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(f3[:, :2], axis=0), axis=1))])
+    fence("F3", f3, c, [0.03] + [float(t) for t in L3[1:-1]] + [float(L3[-1]) - 0.03])
 
 
 # ---- basketball, canopy, benches, boards, lamps ------------------------------------------------------------------------------
@@ -1732,7 +1804,8 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA16"
+    sc["mytishchi_version"] = "QA17"
+    sc["mytishchi_paint"] = PAINT
     sc["QA16"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
@@ -1746,7 +1819,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA16.blend"
+    dst = ROOT / "map" / "Mytishchi_QA17.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)

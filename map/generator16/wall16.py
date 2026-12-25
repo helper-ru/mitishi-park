@@ -18,7 +18,9 @@ W, ROW, GUT = 4096, 672, 7                   # atlas width, strip height, gutter
 LEN = CORE + 2 * MARG
 PX = W / LEN
 Z1 = (ROW - 2 * GUT) / PX                    # height covered, 2.25 m
-H = ROW * N
+NEG = 2                                      # strips before the corner: k = -1 the wall behind the canopy, k = -2 the wall along the walkway
+ROWS = N + NEG                               # strip k lies in row k % ROWS
+H = ROW * ROWS
 
 
 def line():
@@ -27,13 +29,28 @@ def line():
     return f, np.r_[0, np.cumsum(np.linalg.norm(np.diff(f[:, :2], axis=0), axis=1))]
 
 
+def full_line():
+    """The whole painted outside of the upper deck: from the foot of quarter Q1 along the walkway and the lower deck D, round the corner at
+    the canopy, along the court to the lip of Q3. Returns the points and their distance s, s = 0 at the corner canopy / court."""
+    import terrain16 as t16
+    f1, d = np.array(t16.M["F1"], float), np.array(t16.M["deckD"], float)
+    f = np.vstack([[[12.2, 34.91, 0]], d[1::-1], [[d[0, 0], f1[0, 1], 1.8]], f1])
+    S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(f[:, :2], axis=0), axis=1))]
+    return f, S - S[5]
+
+
 def wall_uv(s, z):
     """UV of wall points (one face at a time) and whether the face fits its strip."""
     s, z = np.asarray(s, float), np.asarray(z, float)
-    k = int(np.clip(s.mean() // CORE, 0, N - 1))
-    x = s - (k * CORE - MARG)
-    fits = (x >= -1e-6).all() and (x <= LEN + 1e-6).all()
-    y = k * ROW + ROW - GUT - np.clip(z, 0, Z1) * PX
+    k0 = int(np.clip(s.mean() // CORE, -NEG, N - 1))
+    for k in (k0, k0 - 1, k0 + 1):                              # a long face may lie better in the neighbouring strip
+        x = s - (k * CORE - MARG)
+        fits = -NEG <= k < N and (x >= -1e-6).all() and (x <= LEN + 1e-6).all()
+        if fits:
+            break
+    else:
+        k, x = k0, s - (k0 * CORE - MARG)
+    y = (k % ROWS) * ROW + ROW - GUT - np.clip(z, 0, Z1) * PX
     return np.column_stack([x / LEN, 1 - y / H]), fits
 
 

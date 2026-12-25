@@ -481,6 +481,9 @@ class Model:
         on = np.array(fl.interpolate(t).coords[0])
         rest = np.array([p for p in f1 if fl.project(Point(p)) > t + 1e-6])
         self.P_shelf = Polygon(np.vstack([[on], q4[1:], n4[1:], [f2[1]], rest[::-1]])).buffer(0)
+        # the outside of the lower shelf is a steep bank, about 0.57 m wide at the foot (fk_02, fk_03, fk_sajt_09 and _10)
+        toe2 = arr("F2_toe")[:, :2]
+        self.P_f2bank = Polygon(np.vstack([[f2[0]], toe2, [[toe2[-1, 0], f2[1, 1]]], [f2[1]]])).buffer(0)
         p0 = arr("P0_street")[:, :2]
         self.P_street = Polygon(np.vstack([[f1[0]], [f1[1]], f1[2:], [f2[0]], [f2[1]], p0[::-1][0:], ])).buffer(0)
         q = arr("court")[:, :2]
@@ -498,7 +501,7 @@ class Model:
         ye = q3e[-1, 1]
         hull = Polygon([(c["Q1"][0, 0] - 0.5, y_path), (x0, y_path), (x0, ytop), (xe, ytop), (xe, ye), (f1[2, 0], ye),
                         (f1[2, 0], y_path - 10)]).buffer(0)
-        used = unary_union([self.P_deckW, self.P_deckD, self.P_Ldeck, self.P_ne, self.P_street, self.P_shelf])
+        used = unary_union([self.P_deckW, self.P_deckD, self.P_Ldeck, self.P_ne, self.P_street, self.P_shelf, self.P_f2bank])
         # south of the plaza the floor ends at the path (fk_01, v1_050)
         hull = hull.difference(shapely.box(EAST_EDGE, -200, 200, 11.12))
         b = hull.difference(used.buffer(1e-6))
@@ -550,6 +553,25 @@ class Model:
         d, s, H, _ = self.lipQ4.near(np.asarray(P, float))
         return H
 
+    def z_f2bank(self, P):
+        P = np.asarray(P, float)
+        f2, toe = arr("F2"), arr("F2_toe")
+        h, y1 = f2[1, 2], f2[1, 1]
+        top = np.where(P[:, 0] >= self.lipQ4.xy[-1, 0], h, self.z_street(np.column_stack([P[:, 0], np.full(len(P), y1 + 1e-4)])))
+        e = h * (toe[0, 0] - P[:, 0]) / (toe[0, 0] - f2[0, 0])
+        so = h * (P[:, 1] - toe[1, 1]) / (y1 - toe[1, 1])
+        return np.clip(np.minimum(top, np.minimum(e, so)), 0, h)
+
+    def f2_crease(self):
+        """Where the bank N4 runs into the slope at the south end of the shelf."""
+        f2, toe = arr("F2"), arr("F2_toe")
+        h, y1, y0 = f2[1, 2], f2[1, 1], toe[1, 1]
+        x = np.arange(43.3, float(self.lipQ4.xy[-1, 0]) + 0.01, 0.12)
+        t = self.z_street(np.column_stack([x, np.full(len(x), y1 + 1e-4)]))
+        k = t > 0.03
+        P = np.column_stack([x, y0 + (y1 - y0) * np.minimum(t, h) / h])[k]
+        return LineString(np.vstack([P, [f2[1, :2] - [0, 1e-3]]]))
+
     # ---- all regions in the order of priority ---------------------------------------------------------------------
     def regions(self):
         flat0 = lambda P: np.zeros(len(P))
@@ -562,6 +584,7 @@ class Model:
             ("deckD", self.P_deckD, self.z_deckD, "concrete"),
             ("deckW", self.P_deckW, self.z_deckW, "concrete"),
             ("ne", self.P_ne, self.z_ne, "concrete"),
+            ("f2bank", self.P_f2bank, self.z_f2bank, "concrete"),
             ("shelf", self.P_shelf, self.z_shelf, "concrete"),
             ("hump", self.P_hump, self.z_hump, "concrete"),
             ("bowlE", self.P_bowlE, lambda P: tilt(np.asarray(P, float), np.zeros(len(P))), "concrete"),
@@ -661,6 +684,7 @@ def build(m=None, verbose=True):
         "bowl": [LineString([(x0, 60), (x0, 20)])],
         "plbank": [LineString([m.pl_toe[0], m.pl_top[0, :2]]), LineString([m.pl_toe[1], m.pl_top[1, :2]]),
                    LineString([m.pl_toe[2], m.pl_top[2, :2]]), LineString([m.pl_toe[5], m.pl_top[5, :2]])],
+        "f2bank": [LineString([M["F2"][1][:2], M["F2_toe"][1][:2]]), m.f2_crease()],
         "deckD": [LineString([(0, M["D_bank_v"][0]), (12, M["D_bank_v"][0])])],
     }
     # the foot of the back slope of the L wall as an exact mesh line
