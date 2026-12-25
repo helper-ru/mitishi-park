@@ -152,7 +152,7 @@ def paints():
         s = steel * (1 + 0.10 * a + 0.05 * b)[..., None]
         return p * (1 - w[..., None]) + s * w[..., None]
     save("qa16_yellow.jpg", coat((205, 178, 38), 1.55, 35, 0.35))
-    save("qa16_yellow_worn.jpg", coat((176, 156, 62), -1.15, 36, 0.9))
+    save("qa16_yellow_worn.jpg", coat((184, 160, 54), -0.30, 36, 0.9))
     blk = np.array([44, 46, 49], np.float32) * (1 + 0.07 * a + 0.05 * b)[..., None]
     dust = np.clip(c - 1.0, 0, 2)[..., None]
     save("qa16_black.jpg", blk + dust * np.array([16, 15, 13]) + scr[..., None] * 22)
@@ -166,8 +166,16 @@ def paints():
     paint = coat((142, 50, 36), 1.45, 39, 0.3)[:m]
     st = np.array([92, 88, 84], np.float32) * (1 + 0.10 * a[:m] + 0.08 * b[:m])[..., None] + np.clip(up - 0.93, 0, 1)[..., None] * 380
     save("qa16_rail.jpg", (paint * (1 - t) + st * t)[::-1])
+    # copings: the same red-brown paint, worn through on the top in long patches (v1_006, v1_038); one repeat = 4 m
+    W = 2048
+    a4 = fnoise(W, 1.1, 1, 14, 43, aniso=(1, 3), m=m) + 0.35 * fnoise(W, 0.8, 20, 300, 44, m=m)
+    up = np.cos((v - 0.25) * 2 * np.pi)[:, None]
+    t = np.clip((up - 0.62 + 0.30 * a4) * 3, 0, 1)[..., None] * 0.85
+    red = np.array([118, 58, 47], np.float32) * (1 + 0.06 * a4 + 0.05 * fnoise(W, 0.5, 40, 400, 45, m=m))[..., None]
+    bare = np.array([74, 66, 62], np.float32) * (1 + 0.10 * fnoise(W, 0.6, 10, 300, 46, m=m))[..., None] + np.clip(up - 0.95, 0, 1)[..., None] * 700
+    save("qa16_coping.jpg", (red * (1 - t) + bare * t)[::-1])
     save("qa16_red.jpg", coat((176, 34, 44), 2.2, 40, 0.1)[:256, :256])
-    save("qa16_joint.jpg", (np.array([86, 84, 80], np.float32) * (1 + 0.12 * c)[..., None])[:256, :256])
+    save("qa16_joint.jpg", (np.array([104, 102, 98], np.float32) * (1 + 0.12 * c)[..., None])[:256, :256])
     # brown stained planks: fibres along u
     g = fnoise(n, 0.8, 2, 400, 41, aniso=(9, 1))
     k = fnoise(n, 1.0, 2, 30, 42, aniso=(4, 1))

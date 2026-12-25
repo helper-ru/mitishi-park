@@ -3,13 +3,13 @@
  "blender": "5.3.1",
  "errors": [],
  "warnings": [],
- "objects_total": 606,
- "mesh_objects_exported": 567,
- "triangles_total": 217766,
- "collision_triangles": 45617,
+ "objects_total": 603,
+ "mesh_objects_exported": 564,
+ "triangles_total": 199066,
+ "collision_triangles": 46525,
  "objects": {
   "Bowl_Ground": {
-   "triangles": 13084,
+   "triangles": 13718,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -20,19 +20,19 @@
    ]
   },
   "Deck_West_Ground": {
-   "triangles": 2055,
+   "triangles": 2304,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
     "concrete",
     "mural_F1",
     "wall_dark",
-    "concrete_wall",
-    "ledge_black"
+    "ledge_black",
+    "concrete_wall"
    ]
   },
   "Deck_D_Ground": {
-   "triangles": 421,
+   "triangles": 429,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -41,7 +41,7 @@
    ]
   },
   "L_Wall_Ground": {
-   "triangles": 550,
+   "triangles": 522,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -50,7 +50,7 @@
    ]
   },
   "Plaza_NE_Ground": {
-   "triangles": 3821,
+   "triangles": 3878,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -60,7 +60,7 @@
    ]
   },
   "Street_Ground": {
-   "triangles": 7464,
+   "triangles": 7686,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -87,7 +87,7 @@
    ]
   },
   "Lawn_Ground": {
-   "triangles": 751,
+   "triangles": 749,
    "collision": "triangle_mesh",
    "round_rail": false,
    "materials": [
@@ -96,7 +96,7 @@
    ]
   },
   "Joints_Render": {
-   "triangles": 4236,
+   "triangles": 1460,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -104,7 +104,7 @@
    ]
   },
   "Q1_Coping_Grind": {
-   "triangles": 1504,
+   "triangles": 960,
    "collision": "none",
    "round_rail": true,
    "materials": [
@@ -112,63 +112,103 @@
    ]
   },
   "Q2_Coping_Grind": {
-   "triangles": 6080,
+   "triangles": 3232,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "coping_steel"
+    "coping_red"
    ]
   },
   "Q3_Coping_Grind": {
-   "triangles": 11104,
+   "triangles": 5728,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "coping_steel"
+    "coping_red"
    ]
   },
   "Q4W_Coping_Grind": {
-   "triangles": 288,
+   "triangles": 96,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "coping_steel"
+    "coping_red"
    ]
   },
   "Q4_Coping_Grind": {
-   "triangles": 9504,
+   "triangles": 5056,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "coping_steel"
+    "coping_red"
    ]
   },
   "L_Coping_Grind": {
-   "triangles": 7040,
+   "triangles": 5728,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "coping_steel"
+    "coping_red"
    ]
   },
   "S1_Coping_Grind": {
-   "triangles": 2176,
+   "triangles": 736,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "coping_steel"
+    "coping_red"
    ]
   },
   "S2_Coping_Grind": {
-   "triangles": 2752,
+   "triangles": 1216,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "coping_steel"
+    "coping_red"
+   ]
+  },
+  "Q3_FK_Text": {
+   "triangles": 120,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "ledge_black"
+   ]
+  },
+  "Q2_FK_Text": {
+   "triangles": 119,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "ledge_black"
+   ]
+  },
+  "Q3_FK_Mark": {
+   "triangles": 43,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "ledge_black"
+   ]
+  },
+  "Q2_FK_Mark": {
+   "triangles": 47,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "ledge_black"
+   ]
+  },
+  "Q4_FK_Text": {
+   "triangles": 147,
+   "collision": "none",
+   "round_rail": false,
+   "materials": [
+    "ledge_black"
    ]
   },
   "R1_Grind": {
-   "triangles": 512,
+   "triangles": 576,
    "collision": "none",
    "round_rail": true,
    "materials": [
@@ -192,11 +232,11 @@
    ]
   },
   "R2_Grind": {
-   "triangles": 512,
+   "triangles": 576,
    "collision": "none",
    "round_rail": true,
    "materials": [
-    "rail_orange"
+    "rail_dark"
    ]
   },
   "R2_Lower_Grind": {
@@ -208,7 +248,7 @@
    ]
   },
   "R2_Posts": {
-   "triangles": 352,
+   "triangles": 264,
    "collision": "convex_parts",
    "round_rail": false,
    "materials": [
@@ -216,7 +256,7 @@
    ]
   },
   "R3_Grind": {
-   "triangles": 448,
+   "triangles": 512,
    "collision": "none",
    "round_rail": true,
    "materials": [
@@ -429,7 +469,7 @@
    ]
   },
   "L3_Edge_Steel": {
-   "triangles": 524,
+   "triangles": 728,
    "collision": "none",
    "round_rail": false,
    "materials": [
@@ -441,7 +481,7 @@
    "collision": "none",
    "round_rail": false,
    "materials": [
-    "steel_yellow"
+    "steel_worn"
    ]
   },
   "E3_Edge_Steel": {
@@ -733,7 +773,7 @@
    "collision": "hull",
    "round_rail": false,
    "materials": [
-    "wood_dark"
+    "wood"
    ]
   },
   "D1_Front_Boards": {
@@ -946,70 +986,6 @@
    "round_rail": false,
    "materials": [
     "invisible"
-   ]
-  },
-  "Board_1_Frame": {
-   "triangles": 36,
-   "collision": "convex_parts",
-   "round_rail": false,
-   "materials": [
-    "metal_dark"
-   ]
-  },
-  "Board_1_Sheet": {
-   "triangles": 2,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "board_rules"
-   ]
-  },
-  "Board_2_Frame": {
-   "triangles": 36,
-   "collision": "convex_parts",
-   "round_rail": false,
-   "materials": [
-    "metal_dark"
-   ]
-  },
-  "Board_2_Sheet": {
-   "triangles": 2,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "board_rules"
-   ]
-  },
-  "Board_3_Frame": {
-   "triangles": 36,
-   "collision": "convex_parts",
-   "round_rail": false,
-   "materials": [
-    "metal_dark"
-   ]
-  },
-  "Board_3_Sheet": {
-   "triangles": 2,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "board_rules"
-   ]
-  },
-  "Board_4_Frame": {
-   "triangles": 36,
-   "collision": "convex_parts",
-   "round_rail": false,
-   "materials": [
-    "metal_dark"
-   ]
-  },
-  "Board_4_Sheet": {
-   "triangles": 2,
-   "collision": "none",
-   "round_rail": false,
-   "materials": [
-    "board_rules"
    ]
   },
   "Lamp_01": {
@@ -4809,10 +4785,10 @@
    ]
   }
  },
- "ground_vertical_split_edges": 25,
- "ground_vertices_welded": 15051,
+ "ground_vertical_split_edges": 19,
+ "ground_vertices_welded": 15621,
  "ground_open_edges_inside": 0,
- "ground_edges_shared_by_more_than_two": 1,
+ "ground_edges_shared_by_more_than_two": 0,
  "spawn": [
   [
    13.0,
@@ -4918,16 +4894,6 @@
    ],
    "bytes": 194001
   },
-  "qa16_board_rules.png": {
-   "path": "//textures/qa16_board_rules.png",
-   "relative": true,
-   "exists": true,
-   "size": [
-    700,
-    1172
-   ],
-   "bytes": 24173
-  },
   "qa16_concrete.jpg": {
    "path": "//textures/qa16_concrete.jpg",
    "relative": true,
@@ -4958,6 +4924,16 @@
    ],
    "bytes": 380215
   },
+  "qa16_coping.jpg": {
+   "path": "//textures/qa16_coping.jpg",
+   "relative": true,
+   "exists": true,
+   "size": [
+    2048,
+    256
+   ],
+   "bytes": 113263
+  },
   "qa16_court.jpg": {
    "path": "//textures/qa16_court.jpg",
    "relative": true,
@@ -4986,7 +4962,7 @@
     256,
     256
    ],
-   "bytes": 12083
+   "bytes": 13005
   },
   "qa16_ktop.jpg": {
    "path": "//textures/qa16_ktop.jpg",
@@ -5024,9 +5000,9 @@
    "exists": true,
    "size": [
     4096,
-    4061
+    4237
    ],
-   "bytes": 1977379
+   "bytes": 2084099
   },
   "qa16_mural_F1.jpg": {
    "path": "//textures/qa16_mural_F1.jpg",
@@ -5156,7 +5132,7 @@
     1024,
     1024
    ],
-   "bytes": 527839
+   "bytes": 735122
   },
   "soil.png": {
    "path": "//textures/soil.png",
@@ -5219,7 +5195,7 @@
    "bytes": 22021
   }
  },
- "texture_bytes": 18064637,
+ "texture_bytes": 18468652,
  "materials": 38,
  "round_rails": [
   "L_Coping_Grind",

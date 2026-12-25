@@ -18,7 +18,7 @@
    "length_m": 10.0,
    "z": [
     -0.0,
-    1.808
+    1.806
    ],
    "max_slope_deg": 53.3,
    "steps": [],
@@ -90,7 +90,7 @@
    "length_m": 9.0,
    "z": [
     -0.001,
-    1.622
+    1.62
    ],
    "max_slope_deg": 58.8,
    "steps": [],
@@ -104,7 +104,7 @@
     -0.055,
     1.649
    ],
-   "max_slope_deg": 85.7,
+   "max_slope_deg": 85.8,
    "steps": [],
    "obstacles": {}
   },
@@ -174,7 +174,7 @@
    "length_m": 11.7,
    "z": [
     0.025,
-    1.866
+    1.861
    ],
    "max_slope_deg": 63.1,
    "steps": [],
@@ -185,10 +185,10 @@
    "ok": true,
    "length_m": 30.45,
    "z": [
-    0.804,
-    2.119
+    0.871,
+    2.188
    ],
-   "max_slope_deg": 31.2,
+   "max_slope_deg": 29.4,
    "steps": [],
    "obstacles": {}
   },
@@ -300,56 +300,56 @@
    "over_it": {}
   },
   "Line_Q2_Coping_Grind": {
-   "length_m": 17.76,
+   "length_m": 17.45,
    "axis_to_pipe_max": 0.0294,
    "axis_above_ground": [
     -0.021,
-    -0.018
+    -0.021
    ],
    "over_it": {}
   },
   "Line_Q3_Coping_Grind": {
-   "length_m": 32.98,
+   "length_m": 33.05,
    "axis_to_pipe_max": 0.0294,
    "axis_above_ground": [
-    -0.022,
+    -0.023,
     -0.019
    ],
    "over_it": {}
   },
   "Line_Q4W_Coping_Grind": {
-   "length_m": 0.74,
+   "length_m": 0.25,
    "axis_to_pipe_max": 0.0294,
    "axis_above_ground": [
     -0.021,
-    -0.021
+    0.034
    ],
    "over_it": {}
   },
   "Line_Q4_Coping_Grind": {
-   "length_m": 28.81,
+   "length_m": 29.96,
    "axis_to_pipe_max": 0.0294,
    "axis_above_ground": [
-    -0.022,
-    -0.021
+    -0.021,
+    -0.02
    ],
    "over_it": {}
   },
   "Line_L_Coping_Grind": {
-   "length_m": 20.74,
+   "length_m": 20.96,
    "axis_to_pipe_max": 0.0294,
    "axis_above_ground": [
-    -0.021,
+    -0.023,
     -0.011
    ],
    "over_it": {}
   },
   "Line_S1_Coping_Grind": {
-   "length_m": 5.22,
+   "length_m": 5.33,
    "axis_to_pipe_max": 0.0245,
    "axis_above_ground": [
-    -0.017,
-    0.694
+    -0.016,
+    0.624
    ],
    "over_it": {}
   },
@@ -358,7 +358,7 @@
    "axis_to_pipe_max": 0.0245,
    "axis_above_ground": [
     -0.016,
-    0.694
+    0.624
    ],
    "over_it": {}
   },
@@ -386,7 +386,7 @@
    }
   },
   "Line_R2_Grind": {
-   "length_m": 6.5,
+   "length_m": 6.37,
    "axis_to_pipe_max": 0.0235,
    "axis_above_ground": [
     0.0,
@@ -395,11 +395,11 @@
    "over_it": {}
   },
   "Line_R2_Lower_Grind": {
-   "length_m": 5.61,
+   "length_m": 5.53,
    "axis_to_pipe_max": 0.0177,
    "axis_above_ground": [
     0.326,
-    0.693
+    0.691
    ],
    "over_it": {
     "R2_Posts": [

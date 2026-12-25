@@ -17,6 +17,7 @@ import terrain16 as t16  # noqa: E402
 
 M = t16.M
 T = M["top"]
+t16.smooth_lips(T)                       # the lips as built, not the raw tracing
 
 
 def dens(P, step=0.1):
@@ -48,6 +49,9 @@ def crt(u, v):
 
 
 _f = np.array(M["F1"], float)
+_t = [(np.array(T["S1"][-1]) + np.array(T["S2"][0]))[i] / 2 for i in (0, 1)]
+CURVES["W"] = np.vstack([dens(T["Q2"]), dens(T["S1"])])               # the whole west lip up to the spine
+CURVES["hump"] = ring([_t[0], _t[1] + 1.05], 2.26, 0.0)             # slab joint round the mound at the spine
 CURVES.update({
     "F1b": dens([[*p[:2], 0.0] for p in _f if p[0] < 19.2 and p[1] < 27]), "Q4": dens(T["Q4"]),
     "cbase": dens([crt(2.62, 2.18), crt(17.62, 2.18)]), "cside1": dens([crt(17.62, 2.18), crt(17.62, 13.18)]),

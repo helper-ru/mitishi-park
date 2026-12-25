@@ -25,21 +25,26 @@ TEX = ROOT / "map" / "textures"
 MM = 0.005
 TILE = 8.0
 # name: outline of the painted zone, atlas position in px, sources in the order of priority with excluded image polygons
+# (and the largest y up to which the source is used: the spots of sun on the mound in v1_026 are not paint)
 PATCH = {
-    "Q3W": {"out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [26.9, 7.0], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0],
-            "src": [["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_150", [[[345, 262], [470, 255], [470, 315], [345, 330]]]],
+    "Q3W": {"out": [[17.2, 9.4], [18.2, 13.2], [21.5, 13.4], [24.6, 9.2], [26.9, 7.0], [26.3, 3.2], [24, 3.2], [18, 8.6]], "at": [0, 0], "lip": 0.15, "graze": True,
+            "src": [["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_014", [[[262, 345], [285, 310], [380, 300], [380, 430], [285, 430], [268, 385]], [[180, 460], [275, 460], [275, 476], [180, 476]]]],
+                    ["v1_070", [[[370, 275], [500, 275], [500, 400], [370, 400]], [[180, 440], [510, 440], [510, 476], [180, 476]]]],
+                    ["v1_240", [[[0, 440], [900, 440], [900, 476], [0, 476]]]], ["v1_150", [[[345, 262], [470, 255], [470, 315], [345, 330]]]],
                     ["v2_051", []]]},
     "L": {"dl": 17, "out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 16.9], [37.2, 16.9], [36.9, 18.4], [36.4, 22.5]], "at": [2640, 0],
           "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["v1_078", []], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
-    "Q3E": {"out": [[32.7, 2.4], [32.7, 7.4], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2700],
-            "src": [["v1_052", [[[180, 440], [270, 440], [270, 476], [180, 476]]]], ["v1_050", []], ["v1_134", []]]},
-    "S2": {"out": [[20.6, 26.1], [23.0, 26.1], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3060, 2700],
-           "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]]], ["v1_014", []]]},
-    "Q1": {"out": [[9.5, 32.2], [9.5, 34.6], [11.5, 34.6], [11.5, 32.2]], "at": [4050, 2700], "sat": 2.4, "thr": 5,
+    "Q3E": {"out": [[32.0, 3.2], [32.0, 7.7], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2700], "lip": 0.12,
+            "src": [["v1_006", [[[345, 280], [420, 280], [420, 362], [345, 362]]]], ["v1_052", [[[180, 440], [270, 440], [270, 476], [180, 476]]]], ["v1_050", []], ["v1_134", []]]},
+    "S2": {"out": [[20.0, 25.6], [20.0, 26.9], [22.6, 27.2], [23.6, 26.4], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3210, 2645], "xmin": 20.5,
+           "cloud": [[20.66, 25.2], [20.66, 25.9], [21.0, 26.5], [22.0, 26.6], [22.5, 26.1], [22.4, 25.2]],
+           "graze": True,
+           "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]], 25.45], ["v1_112", [], 25.0], ["v2_126", []], ["v1_014", [], 25.45], ["v1_092", []], ["v2_060", []]]},
+    "Q1": {"out": [[9.3, 32.2], [9.3, 35.1], [11.3, 35.1], [11.3, 32.2]], "at": [4050, 2700], "xmin": 9.57, "sat": 2.8, "thr": 3,
            "src": [["v1_118", []]]},
 }
 SHOCK = {"v1_154": 2, "v1_150": 3, "v1_014": 3, "v1_134": 4, "v1_078": 5, "v1_118": 0}      # coarse frames get less edge sharpening
-ATLAS = (4640, 4600)
+ATLAS = (4640, 4800)
 
 
 def tile():
@@ -169,7 +174,7 @@ def main(only=None, raw=None):
                 atlas[ay:ay + H, ax:ax + W] = at[ay:ay + H, ax:ax + W]
                 J[k] = v
     if not only:
-        im = cv2.resize(np.clip(atlas, 0, 255).astype(np.uint8), (4096, 4061), interpolation=cv2.INTER_AREA)
+        im = cv2.resize(np.clip(atlas, 0, 255).astype(np.uint8), (4096, 4237), interpolation=cv2.INTER_AREA)
         cv2.imwrite(str(TEX / "qa16_mural_bowl.jpg"), im, [1, 90])
         (HERE / "murals.json").write_text(json.dumps({"bowl": J}, indent=1))
     return atlas
@@ -193,20 +198,39 @@ def bake(only, raw=None):
         iy = (T.shape[0] - 1 - np.floor(X[..., 1] / MM).astype(int)) % T.shape[0]
         base, gr = T[iy, ix], grain[iy, ix]
         acc, wa = np.zeros_like(base), np.zeros(base.shape[:2], np.float32)
-        for sname, bans in p["src"]:
-            c, a = sample(sname, v16.load(sname), X, bans)
+        ref, wr = acc.copy(), wa.copy()                          # everything seen so far, only to line up the next frame
+        nrm = np.dstack([-np.gradient(cv2.GaussianBlur(X[..., 2], (0, 0), 8), axis=1) / MM, -np.gradient(cv2.GaussianBlur(X[..., 2], (0, 0), 8), axis=0) / MM, np.ones(X.shape[:2])])
+        nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
+        spare = []                                               # paint seen only at a grazing angle: the last choice
+        for sname, bans, *ymax in p["src"]:
+            cam = v16.load(sname)
+            c, a = sample(sname, cam, X, bans)
             lv = concrete_level(c, (a > 0.9) & bowl & (edge > 0.1))
             c = c * (tgt / lv)
             if wa.max() > 0:
-                c, a, msg = register(acc / np.maximum(wa, 1e-3)[..., None], wa, c, a)
+                c, a, msg = register(ref / np.maximum(wr, 1e-3)[..., None], wr, c, a)
                 print(nm, sname, "aligned:", msg)
             if raw:
                 cv2.imwrite(f"{raw}/raw_{nm}_{sname}.jpg", np.clip(c * a[..., None], 0, 255).astype(np.uint8)[::-2, ::2])
             c = shock(c, n=SHOCK.get(sname, 5))
+            k = a * (1 - wr)
+            ref += c * k[..., None]
+            wr += k
+            if ymax:
+                a = a * np.clip((ymax[0] - X[..., 1]) / 0.2, 0, 1).astype(np.float32)
+            if p.get("graze"):
+                v = cam[2] - X
+                g = np.clip(((v * nrm).sum(axis=2) / np.linalg.norm(v, axis=2) - 0.30) / 0.15, 0, 1).astype(np.float32)
+                spare.append((c, a))
+                a = a * g
             k = a * (1 - wa)
             acc += c * k[..., None]
             wa += k
             print(nm, sname, "concrete", lv.round(0), "cover", round(float((a * bowl).sum() / bowl.sum()), 2), flush=True)
+        for c, a in spare:
+            k = a * (1 - wa)
+            acc += c * k[..., None]
+            wa += k
         c = acc / np.maximum(wa, 1e-3)[..., None]
         # paint = saturated, or clearly darker / lighter than concrete at a coarse scale
         sm = cv2.GaussianBlur(c, (0, 0), 3)
@@ -215,6 +239,17 @@ def bake(only, raw=None):
         sat = sm.max(axis=2) - sm.min(axis=2)
         dl = np.abs(sm.mean(axis=2) - tgt.mean())
         m = np.clip(np.maximum((sat - p.get("thr", 20)) / (1.1 * p.get("thr", 20)), (dl - p.get("dl", 26)) / 22), 0, 1)
+        if "lip" in p:                                       # the photographed pipe and the lettering under it are real geometry here
+            q = shapely.distance(shapely.points(X[::4, ::4, 0], X[::4, ::4, 1]), shapely.LineString(np.array(t16.M["top"]["Q3"])[:, :2]))
+            q = cv2.resize(q.astype(np.float32), m.shape[::-1], interpolation=cv2.INTER_LINEAR)
+            m = m * np.maximum(np.clip((q - p["lip"]) / 0.04, 0, 1), np.clip((sat - 45) / 20, 0, 1) * (q > 0.05))
+        if "xmin" in p:                                      # nothing on the pipe and beyond it
+            m = m * np.clip((X[..., 0] - p["xmin"]) / 0.03, 0, 1)
+        if "cloud" in p:                                     # thin sprayed cloud on the mound: only here, with a low threshold
+            q = shapely.distance(shapely.points(X[::4, ::4, 0], X[::4, ::4, 1]), Polygon(p["cloud"]))
+            q = cv2.resize(np.clip(1 - q / 0.12, 0, 1).astype(np.float32), m.shape[::-1], interpolation=cv2.INTER_LINEAR)
+            n_ = np.clip((X[..., 1] - 25.22) / 0.05, 0, 1)
+            m = m * (1 - n_) + n_ * q * np.clip(np.maximum((sat - 9) / 9, (dl - 9) / 12), 0, 1)
         m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 36) * 2.8 - 0.5, 0, 1))   # keep pale strokes inside the picture
         m = cv2.GaussianBlur(m, (0, 0), 2.0) * np.clip(wa * 1.3, 0, 1) * edge * bowl
         g = c.mean(axis=2, keepdims=True)

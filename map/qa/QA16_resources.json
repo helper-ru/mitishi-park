@@ -92,16 +92,6 @@
    ]
   },
   {
-   "image": "qa16_board_rules.png",
-   "path": "//textures/qa16_board_rules.png",
-   "packed": false,
-   "bytes": 24173,
-   "size": [
-    700,
-    1172
-   ]
-  },
-  {
    "image": "qa16_concrete.jpg",
    "path": "//textures/qa16_concrete.jpg",
    "packed": false,
@@ -132,6 +122,16 @@
    ]
   },
   {
+   "image": "qa16_coping.jpg",
+   "path": "//textures/qa16_coping.jpg",
+   "packed": false,
+   "bytes": 113263,
+   "size": [
+    2048,
+    256
+   ]
+  },
+  {
    "image": "qa16_court.jpg",
    "path": "//textures/qa16_court.jpg",
    "packed": false,
@@ -155,7 +155,7 @@
    "image": "qa16_joint.jpg",
    "path": "//textures/qa16_joint.jpg",
    "packed": false,
-   "bytes": 12083,
+   "bytes": 13005,
    "size": [
     256,
     256
@@ -195,10 +195,10 @@
    "image": "qa16_mural_bowl.jpg",
    "path": "//textures/qa16_mural_bowl.jpg",
    "packed": false,
-   "bytes": 1977379,
+   "bytes": 2084099,
    "size": [
     4096,
-    4061
+    4237
    ]
   },
   {
@@ -325,7 +325,7 @@
    "image": "qa16_yellow_worn.jpg",
    "path": "//textures/qa16_yellow_worn.jpg",
    "packed": false,
-   "bytes": 527839,
+   "bytes": 735122,
    "size": [
     1024,
     1024
@@ -395,5 +395,5 @@
  "problems": [],
  "ok": true,
  "images_used": 39,
- "bytes_total": 18064637
+ "bytes_total": 18468652
 }
