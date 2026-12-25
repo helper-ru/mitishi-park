@@ -92,18 +92,18 @@ def concrete():
 
 def court():
     """Blue-grey court 20.24 x 16.62 m: FIBA 3x3 half court 15 x 11 m, lines 5 cm (v2_123, v2_144, v2_168)."""
-    LB, LD = 20.237, 16.625
+    LB, LD, OFF = 20.237, 16.625 + 0.9, 0.9                                # OFF: strip between the marked edge and the wall
     s = 4096 / LB
     W, H = 4096, int(LD * s)
     n = 4096
     low, mid, hi = (fnoise(n, 1.2, 1, 20, 21)[:H, :W], fnoise(n, 1.0, 16, 300, 22)[:H, :W], fnoise(n, 0.4, 300, 2000, 23)[:H, :W])
-    base = np.array([92, 99, 110], np.float32)
+    base = np.array([97, 101, 108], np.float32)
     sc = strokes(n, 420, 24, (300, 1800), (2, 7), curve=0.8, alpha=(0.05, 0.25))[:H, :W]
     dust = np.clip(fnoise(n, 1.1, 3, 40, 25)[:H, :W] - 0.7, 0, 2)
     rgb = base * (1 + 0.030 * low + 0.020 * mid + 0.022 * hi - 0.10 * sc)[..., None] + dust[..., None] * np.array([5, 5, 4])
     im = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(im)
-    bl, x0, x1 = 2.18, LB / 2 - 7.5, LB / 2 + 7.5                          # v = 0 at the wall
+    bl, x0, x1 = 2.18 + OFF, LB / 2 - 7.5, LB / 2 + 7.5                          # v = 0 at the wall
     X = lambda x: x * s
     Y = lambda y: H - y * s
     lw = 0.05 * s
@@ -152,7 +152,7 @@ def paints():
         s = steel * (1 + 0.10 * a + 0.05 * b)[..., None]
         return p * (1 - w[..., None]) + s * w[..., None]
     save("qa16_yellow.png", coat((205, 178, 38), 1.55, 35, 0.35))
-    save("qa16_yellow_worn.png", coat((196, 170, 46), -0.35, 36, 0.9))
+    save("qa16_yellow_worn.png", coat((176, 156, 62), -1.15, 36, 0.9))
     blk = np.array([44, 46, 49], np.float32) * (1 + 0.07 * a + 0.05 * b)[..., None]
     dust = np.clip(c - 1.0, 0, 2)[..., None]
     save("qa16_black.png", blk + dust * np.array([16, 15, 13]) + scr[..., None] * 22)
@@ -171,7 +171,11 @@ def paints():
     # brown stained planks: fibres along u
     g = fnoise(n, 0.8, 2, 400, 41, aniso=(9, 1))
     k = fnoise(n, 1.0, 2, 30, 42, aniso=(4, 1))
-    save("qa16_wood.png", np.array([112, 78, 54], np.float32) * (1 + 0.10 * g + 0.08 * k)[..., None])
+    save("qa16_wood.png", np.array([118, 104, 90], np.float32) * (1 + 0.10 * g + 0.08 * k)[..., None])
+    save("qa16_wood_dark.png", np.array([84, 74, 68], np.float32) * (1 + 0.12 * g + 0.10 * k)[..., None])
+    top = np.clip(np.cos((v[::-1] - 0.75) * 2 * np.pi)[:, None] * 1.2 - 0.3 + 0.2 * b[:m], 0, 1)[..., None]
+    save("qa16_rail_dark.png", np.array([50, 47, 45], np.float32) * (1 + 0.10 * a[:m] + 0.10 * b[:m])[..., None] * (1 - top)
+         + np.array([98, 94, 90], np.float32) * (1 + 0.08 * b[:m])[..., None] * top)
 
 
 def logo():
@@ -221,6 +225,32 @@ def board():
     save("qa16_board_rules.png", np.asarray(im, np.float32))
 
 
+def green():
+    """Grass and birch leaves toned to the spring colours of the later frames (v1_050, v1_100)."""
+    g = np.asarray(Image.open(OUT / "grass.png").convert("RGB"), np.float32)
+    med = np.median(g.reshape(-1, 3), axis=0)
+    t = np.array([88, 97, 58], np.float32)
+    n = fnoise(1024, 1.3, 1, 20, 71)[..., None]
+    save("qa16_grass.jpg", t + (g - med) * 1.05 + n * np.array([5, 3, 2]))
+    l = Image.open(OUT / "leaves_birch.png").convert("RGBA")
+    a = np.asarray(l, np.float32)
+    c = a[..., :3] * np.array([1.0, 0.90, 1.15])
+    c = c.mean(axis=2, keepdims=True) * 0.22 + c * 0.78
+    Image.fromarray(np.dstack([np.clip(c, 0, 255), a[..., 3]]).astype(np.uint8)).save(OUT / "qa16_leaves_birch.png", optimize=True)
+
+
+def pavers():
+    """Small grey pavers of the paths and their light border, toned to v1_050."""
+    for src, dst, t, k in (("pavers9.png", "qa16_path.jpg", (117, 116, 115), 0.45), ("pavers9_edge.png", "qa16_path_edge.jpg", (170, 161, 154), 0.6)):
+        g = np.asarray(Image.open(OUT / src).convert("RGB"), np.float32)
+        l = g.mean(axis=2, keepdims=True)
+        save(dst, np.array(t, np.float32) + (l - np.median(l)) * k)
+        for e in ("_n", "_r"):
+            f = OUT / (src[:-4] + e + ".png")
+            if f.exists():
+                Image.open(f).save(OUT / (dst[:-4] + e + ".png"), optimize=True)
+
+
 def placeholder():
     n = fnoise(1024, 1.0, 1, 200, 61)
     for nm, sz in (("qa16_mural_F1.jpg", (8192, 512)), ("qa16_mural_bowl.jpg", (1024, 1024))):
@@ -228,7 +258,7 @@ def placeholder():
             Image.fromarray(np.stack([(158 + 4 * n).clip(0, 255).astype(np.uint8)] * 3, -1)).resize(sz).save(OUT / nm, quality=85)
 
 
-ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "placeholder": placeholder}
+ALL = {"concrete": concrete, "court": court, "paints": paints, "logo": logo, "board": board, "green": green, "pavers": pavers, "placeholder": placeholder}
 if __name__ == "__main__":
     for k in (sys.argv[1:] or ALL):
         ALL[k]()

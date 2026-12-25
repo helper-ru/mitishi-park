@@ -30,11 +30,14 @@ PATCH = {
                     ["v2_051", []]]},
     "L": {"out": [[32.6, 23.8], [32.6, 28.9], [36.5, 29.2], [41.4, 24.5], [41.6, 18.4], [36.9, 18.4], [36.4, 22.5]], "at": [2640, 0],
           "src": [["v1_100", [[[180, 436], [510, 436], [510, 476], [180, 476]]]], ["v1_154", [[[405, 60], [448, 60], [448, 110], [405, 110]]]]]},
-    "Q3E": {"out": [[33.2, 2.4], [33.2, 7.4], [38, 6.2], [45.6, 5.75], [46.75, 5.2], [46.75, 2.4]], "at": [0, 2360],
-            "src": [["v1_050", []], ["v2_051", [[[385, 185], [440, 185], [440, 270], [385, 270]]]]]},
+    "Q3E": {"out": [[32.7, 2.4], [32.7, 7.4], [38, 6.2], [45.6, 5.75], [47.1, 4.9], [47.1, 2.4]], "at": [0, 2360],
+            "src": [["v1_050", []], ["v1_134", []]]},
     "S2": {"out": [[20.6, 26.1], [23.0, 26.1], [23.2, 20.6], [24.6, 19.0], [23.6, 17.9], [22.4, 17.7], [21.4, 18.4], [20.6, 20.0]], "at": [3060, 2360],
            "src": [["v1_026", [[[180, 436], [290, 436], [290, 476], [180, 476]]]], ["v1_014", []]]},
+    "Q1": {"out": [[9.5, 32.2], [9.5, 34.6], [11.5, 34.6], [11.5, 32.2]], "at": [4050, 2360], "sat": 2.4, "thr": 5,
+           "src": [["v1_118", []]]},
 }
+SHOCK = {"v1_154": 2, "v1_150": 3, "v1_014": 3, "v1_134": 4, "v1_118": 0}      # coarse frames get less edge sharpening
 ATLAS = (4640, 4280)
 
 
@@ -131,18 +134,20 @@ def main(only=None, raw=None):
             c = c * (tgt / lv)
             if raw:
                 cv2.imwrite(f"{raw}/raw_{nm}_{sname}.jpg", np.clip(c * a[..., None], 0, 255)[::-2, ::2])
+            c = shock(c, n=SHOCK.get(sname, 5))
             k = a * (1 - wa)
             acc += c * k[..., None]
             wa += k
             print(nm, sname, "concrete", lv.round(0), "cover", round(float((a * bowl).sum() / bowl.sum()), 2), flush=True)
         c = acc / np.maximum(wa, 1e-3)[..., None]
-        c = shock(c)
         # paint = saturated, or clearly darker / lighter than concrete at a coarse scale
         sm = cv2.GaussianBlur(c, (0, 0), 3)
+        if nm == "Q1":                                       # thin spray lines: only the pink counts, not the shadows
+            sm = np.repeat(np.clip(sm[..., 2:] - sm[..., 1:2], 0, 60), 3, axis=2) * np.array([0, 0, 1.0]) + tgt.mean()
         sat = sm.max(axis=2) - sm.min(axis=2)
         dl = np.abs(sm.mean(axis=2) - tgt.mean())
-        m = np.clip(np.maximum((sat - 20) / 22, (dl - 26) / 22), 0, 1)
-        m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 22) * 2.6 - 0.5, 0, 1))   # keep pale strokes inside the picture
+        m = np.clip(np.maximum((sat - p.get("thr", 20)) / (1.1 * p.get("thr", 20)), (dl - 26) / 22), 0, 1)
+        m = np.maximum(m, 0.92 * np.clip(cv2.GaussianBlur(m, (0, 0), 36) * 2.8 - 0.5, 0, 1))   # keep pale strokes inside the picture
         m = cv2.GaussianBlur(m, (0, 0), 2.0) * np.clip(wa * 1.3, 0, 1) * edge * bowl
         g = c.mean(axis=2, keepdims=True)
         paint = np.clip(g + (c - g) * p.get("sat", 1.15), 0, 255) * (0.35 + 0.65 * gr[..., None])

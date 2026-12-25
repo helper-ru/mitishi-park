@@ -52,6 +52,7 @@ CURVES.update({
     "F1b": dens([[*p[:2], 0.0] for p in _f if p[0] < 19.2 and p[1] < 27]), "Q4": dens(T["Q4"]),
     "cbase": dens([crt(2.62, 2.18), crt(17.62, 2.18)]), "cside1": dens([crt(17.62, 2.18), crt(17.62, 13.18)]),
     "cedge": dens([crt(0, 0), crt(20.24, 0)]), "mast2": dens([[18.7, 5.8, 0], [18.7, 5.8, 8.5]]),
+    "corner": dens([[-0.23, 26.33, 0.0], [-0.23, 26.33, 1.8]]),
     "mast1": dens([[1.55, 22.4, 0], [1.55, 22.4, 8.5]])})
 _SURF = []
 
@@ -137,7 +138,7 @@ def pose(name, f0=None, verbose=True, tries=14):
                 continue
             d, j = cKDTree(p[ok]).query(L)
             r += list(np.minimum(d, 200) * (8.0 / max(len(L), 8)) ** 0.5)
-        r.append((x[6]) / (0.02 if f0 else 0.35) * 3)
+        r.append((x[6]) / (0.02 if f0 or fr.get("fix_f") else 0.35) * 3)
         return np.array(r)
     for k in range(tries):
         C0 = np.array(fr["cam"], float) + (rng.normal(0, 1.6, 3) if k else 0)

@@ -119,6 +119,28 @@ if a[1] == "photo":
         r = cv2.resize(cv2.imread(str(f)), (W, H), interpolation=cv2.INTER_AREA)
         cv2.imwrite(str(out / f"u_{Path(n).stem}.jpg"), un, [1, 92])
         cv2.imwrite(str(out / f"cmp_{Path(n).stem}.jpg"), np.hstack([un, r]), [1, 88])
+elif a[1] == "pose":                                    # frames of the later videos solved by views16.py
+    import cv2
+    F = json.loads((ROOT / "map/generator16/frames16.json").read_text())
+    for k in a[2:]:
+        d = json.loads((ROOT / f"map/generator16/poses/{k}.json").read_text())
+        x0, y0, x1, y1 = F[k].get("clip", [0, 0, *F[k]["size"]])
+        W, H = x1 - x0, y1 - y0
+        cx, cy = d["c"][0] - x0, d["c"][1] - y0
+        z = max(1.0, 960 / W) * scale
+        sc.render.resolution_x, sc.render.resolution_y = int(W * z), int(H * z)
+        cam.sensor_width = 36
+        cam.lens = d["f"] / W * 36
+        cam.shift_x, cam.shift_y = -(cx - W / 2) / W, (cy - H / 2) / W
+        m = np.eye(4)
+        m[:3, :3] = np.array(d["R"]).T @ np.diag([1, -1, -1])
+        m[:3, 3] = d["C"]
+        co.matrix_world = Matrix(m.tolist())
+        f = out / f"r_{k}.jpg"
+        shoot(f)
+        r = cv2.imread(str(f))
+        im = cv2.imread(str(ROOT / "foto_parka" / F[k]["file"]))[y0:y1, x0:x1]
+        cv2.imwrite(str(out / f"cmp_{k}.jpg"), np.hstack([cv2.resize(im, (r.shape[1], r.shape[0]), interpolation=cv2.INTER_CUBIC), r]), [1, 88])
 else:
     items = a[2:]
     for i in range(0, len(items), 4):

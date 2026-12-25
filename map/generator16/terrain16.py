@@ -20,6 +20,9 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import polygonize, unary_union
 
 HERE = Path(__file__).resolve().parent
+COURT_TO_WALL = 0.9
+EAST_EDGE = 47.45                 # x of the concrete edge along the east path
+CURB = 0.34                       # width of the light border of the paths
 M = json.loads((HERE / "measure.json").read_text(encoding="utf-8"))
 R = 3.0                                     # radius of the transitions, m
 
@@ -206,11 +209,12 @@ class Model:
         base = self.plaza(Y) * np.clip((X - self.plaza_x0) / 2.45, 0, 1)
         yr0, yr1 = M["ramp_v"]
         base = base * np.clip((Y - yr1) / (yr0 - yr1), 0, 1)
-        # corner bank C1 under the fence
+        # corner bank C1 under the fence: concave, from its toe up to the measured top edge, with sloped ends
         d, _, _, sd = self.c1toe.near(P)
-        up = 0.68 * np.clip(d / 2.3, 0, 1)
+        a, _, Ht, _ = self.skt.near(P)
         k = self.in_c1(P)
-        base = base + np.where(k, up * self._c1_ends(P), 0.0)
+        t = d / np.maximum(d + a, 1e-9)
+        base = np.where(k, base + np.maximum(Ht - base, 0) * t ** 1.35, base)
         # back slope of the L wall, falls to the plaza; its south end is a hip
         dl, s, H, _ = self.lipLo.near(P)
         ys = self.L_hip_y
@@ -230,12 +234,6 @@ class Model:
         q = np.array([ln.interpolate(ln.project(Point(p))).coords[0] for p in P])
         Ht = self.z_ne(q + (np.array([44.0, 24.0]) - q) * 1e-4)
         return Ht * np.clip(b / np.maximum(a + b, 1e-6), 0, 1)
-
-    def _c1_ends(self, P):
-        """The corner bank fades out at both ends (hips)."""
-        d1 = np.linalg.norm(P - self.c1toe.xy[0], axis=1)
-        d2 = np.linalg.norm(P - self.c1toe.xy[-1], axis=1)
-        return np.clip(np.minimum(d1, d2) / 1.2, 0, 1)
 
     def in_c1(self, P):
         return shapely.contains_xy(self.P_c1, P[:, 0], P[:, 1])
@@ -298,7 +296,8 @@ class Model:
         self.P_skirt = Polygon(np.vstack([skb[:, :2], skt[::-1, :2]])).buffer(0)
         self.c1toe = Lip(M["C1_toe"])
         c1f = np.vstack([skt[3:12, :2]])
-        self.P_c1 = Polygon(np.vstack([self.c1toe.xy, c1f[::-1]])).buffer(0)
+        i0, i1 = [int(np.argmin(np.linalg.norm(skt[:, :2] - self.c1toe.xy[j], axis=1))) for j in (0, -1)]
+        self.P_c1 = Polygon(np.vstack([self.c1toe.xy, skt[i0:i1 + 1, :2][::-1]])).buffer(0.01)      # the edge itself belongs to the bank
         x0 = self.plaza_x0
         ytop = skb[1, 1]
         yr1 = M["ramp_v"][1]
@@ -324,7 +323,9 @@ class Model:
         self.P_shelf = Polygon(np.vstack([[on], q4[1:], n4[1:], [f2[1]], rest[::-1]])).buffer(0)
         p0 = arr("P0_street")[:, :2]
         self.P_street = Polygon(np.vstack([[f1[0]], [f1[1]], f1[2:], [f2[0]], [f2[1]], p0[::-1][0:], ])).buffer(0)
-        self.P_court = Polygon(arr("court")[:, :2])
+        q = arr("court")[:, :2]
+        a = (q[1] - q[2]) / np.linalg.norm(q[1] - q[2]) * COURT_TO_WALL      # later frames: the paint runs up to the wall
+        self.P_court = Polygon([q[0], q[1], q[2] - a, q[3] - a])
         self.pl_top, self.pl_toe = arr("planter_top"), arr("planter_toe")[:, :2]
         ys_ = self.pl_top[3:5, 1].mean()
         self.pl_top[3:5, 1] = ys_
@@ -338,6 +339,8 @@ class Model:
         hull = Polygon([(c["Q1"][0, 0] - 0.5, y_path), (x0, y_path), (x0, ytop), (xe, ytop), (xe, ye), (f1[2, 0], ye),
                         (f1[2, 0], y_path - 10)]).buffer(0)
         used = unary_union([self.P_deckW, self.P_deckD, self.P_Ldeck, self.P_ne, self.P_street, self.P_shelf])
+        # south of the plaza the floor ends at the path (fk_01, v1_050)
+        hull = hull.difference(shapely.box(EAST_EDGE, -200, 200, skb[-1, 1]))
         b = hull.difference(used.buffer(1e-6))
         if isinstance(b, MultiPolygon):
             b = max(b.geoms, key=lambda q: q.area)
@@ -427,7 +430,10 @@ def _resample(L, step):
 
 def ground_polys(m):
     """Paths (pavers) and the lawn around the concrete."""
-    paths = unary_union([Polygon(np.array(p)[:, :2]).buffer(0) for p in M["paths"]])
+    pp = [np.array(p)[:, :2] for p in M["paths"]]
+    big = pp[0]                                     # its inner side only has to reach under the concrete
+    big[(big[:, 0] > 47.7) & (big[:, 0] < 48.0) & (big[:, 1] < 3), 0] = 47.2
+    paths = unary_union([Polygon(p).buffer(0) for p in pp])
     lawn = shapely.box(-70, -75, 112, 88)
     return paths, lawn
 
@@ -437,7 +443,10 @@ def build(m=None, verbose=True):
     regs = m.regions()
     paths, lawn = ground_polys(m)
     flat = lambda P: np.zeros(len(P))
-    regs += [("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
+    vis = paths.difference(unary_union([r[1] for r in regs]).buffer(0.002))
+    inner = vis.buffer(-CURB, join_style="mitre")
+    regs += [("pathb", vis.difference(inner), lambda P: tilt(P, np.zeros(len(P))), "path_border"),
+             ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
              ("lawn", lawn, lambda P: tilt(P, np.zeros(len(P))) - 0.015, "grass")]
     used = None
     polys = []
@@ -479,7 +488,7 @@ def build(m=None, verbose=True):
             pts.append((float(p[0]), float(p[1])))
         return idx[k]
 
-    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path")])
+    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb")])
     corebuf = core.buffer(0.3)
     for g in net.geoms if hasattr(net, "geoms") else [net]:
         if g.length < 1e-3:
