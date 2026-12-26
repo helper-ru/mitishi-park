@@ -45,7 +45,7 @@ python map/generator16/build_scene16.py --paint 2023 --out map/Mytishchi_2023.bl
 | Статус | Состояние | Доказательство или причина |
 |---|---|---|
 | Сцена создана | да | [Mytishchi.blend](Mytishchi.blend), проверка в чистом процессе: [qa/Mytishchi_report.json](qa/Mytishchi_report.json), 0 ошибок |
-| Экспорт проверен | да, для v1 | Codex на Windows (A-002 в [Issue № 1](https://github.com/Dristun-ux/mytishchi-skatepark/issues/1)), коммит 43b6eb5: `convert_map` → `check` без ошибок, предупреждения `opposed_corner_normals_repaired` K1 18, K2 18, K4 3 — устранены в текущей версии (0 по той же проверке) |
+| Экспорт проверен | да, для v1 | Codex на Windows (A-002 в [Issue № 1](https://github.com/Dristun-ux/mytishchi-skatepark/issues/1)), коммит 136efc1: `convert_map` → `check` без ошибок, предупреждения `opposed_corner_normals_repaired` K1 18, K2 18, K4 3 — устранены в текущей версии (0 по той же проверке) |
 | Мод скомпилирован | да, для v1 | Там же: `build --package`, `verify-mod` 0 замечаний, ZIP 38 078 970 Б, SHA-256 EDE12113…0C9B. Текущую версию нужно пересобрать `build_windows.cmd` |
 | Запуск в игре подтверждён | нет | Игры в среде сборки нет. Геометрические проверки проездов в [QA.md](QA.md) игровой тест не заменяют |
 
@@ -58,7 +58,7 @@ python map/generator16/build_scene16.py --paint 2023 --out map/Mytishchi_2023.bl
 | `MytishchiMini.blend` | Тестовая цепочка: фрагмент нижнего стрита с Q4 и N3, перила R4, старт |
 | `manual/` | Ручные правки поверх генератора: файлы `*.blend` с заменами, удалениями (`DELETE_<имя>`) и новыми объектами, см. [manual/README.md](manual/README.md) |
 | `../download/Mytishchi_Blender.blend` | Копия сцены с упакованными текстурами для скачивания с главной страницы (`tools/make_download.py`) |
-| `versions/` | Сохранённые прошлые версии: `v1-technical` (коммит 43b6eb5, мод собран Codex) |
+| `versions/` | Сохранённые прошлые версии: `v1-technical` (коммит 136efc1, мод собран Codex) |
 | `parameters.json` | Все неподтверждённые высоты, диаметры, ширины, направления. У каждого значения есть `basis` (`measure`, `author`, `calc`, `visual`, `assumed`) и источник |
 | `generator/` | `plan.py` (чтение CSV), `terrain.py` (рельеф и переходы), `build_scene.py` (сцена), `build_mini.py`, `textures.py` (свои процедурные текстуры) |
 | `tools/` | Проверки: `qa_scene.py`, `qa_sections.py`, `qa_routes.py`; рендеры `render_views.py`; сравнения с фото `compare_photos.py`; превью `export_preview.py`; файл для скачивания `make_download.py`; правки из копии карты `extract_manual.py`; аудит поверхности `audit_surface.py`, `run_audit.py`, `qa_strips.py`; калибровка камер по фото `camcal.py`, `camtransfer.py`, `grid_crop.py`; перенос муралов `bake_graffiti.py`; приёмка `acceptance.py`; крупные планы и виды райдера `render_closeup.py`; ресурсы `check_resources.py`; иконка `make_icon.py` |

@@ -1,7 +1,7 @@
-# Версия 1, техническая сборка (коммит 43b6eb5)
+# Версия 1, техническая сборка (коммит 136efc1)
 
 Это первая играбельная геометрия парка, сохранённая отдельно по QA-02. Файлы совпадают с
-[коммитом 43b6eb5](https://github.com/helper-ru/mitishi-park/tree/43b6eb56e34e6c3cb7f6cd3777751454b8bc65af/map):
+[коммитом 136efc1](https://github.com/helper-ru/mitishi-park/tree/136efc189d13d3df6cbc48db431ad2733dba0316/map):
 
 - `Mytishchi_v1_technical.blend` — сцена;
 - `textures/` — 20 процедурных текстур, сцена ссылается на них по относительному пути `//textures/`.
@@ -9,7 +9,7 @@
 Пересобрать эту версию из исходников можно командами:
 
 ```bash
-git checkout 43b6eb5 -- map
+git checkout 136efc1 -- map
 bash map/build.sh
 ```
 

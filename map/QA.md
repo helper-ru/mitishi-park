@@ -101,7 +101,7 @@ map/build/venv/bin/python map/tools/compare_photos.py
 Отчёты: [qa/Mytishchi_report.json](qa/Mytishchi_report.json), [qa/MytishchiMini_report.json](qa/MytishchiMini_report.json).
 Сборка `map/build.sh` из чистого клона прошла. Первый прогон нашёл два дефекта, оба исправлены:
 граница вырезанной мини-сцены считалась трещиной, а мини-сцена перезаписывала `court.png`.
-Повторный прогон из чистого клона на коммите 901a4c6 завершился с кодом 0 за 2 мин 2 с. Отчёты
+Повторный прогон из чистого клона на коммите 4d7aa84 завершился с кодом 0 за 2 мин 2 с. Отчёты
 `qa/*.json`, `sections.csv` и `routes.json` совпали с закоммиченными байт в байт.
 
 ## 2. Сечения A, B, C, D, E, V против Profiles.csv — `tools/qa_sections.py`
