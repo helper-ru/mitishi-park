@@ -1,7 +1,7 @@
 # Версия 1, техническая сборка (коммит 43b6eb5)
 
 Это первая играбельная геометрия парка, сохранённая отдельно по QA-02. Файлы совпадают с
-[коммитом 43b6eb5](https://github.com/Sisiyo-gif/mytishchi-skatepark/tree/43b6eb56e34e6c3cb7f6cd3777751454b8bc65af/map):
+[коммитом 43b6eb5](https://github.com/helper-ru/mitishi-park/tree/43b6eb56e34e6c3cb7f6cd3777751454b8bc65af/map):
 
 - `Mytishchi_v1_technical.blend` — сцена;
 - `textures/` — 20 процедурных текстур, сцена ссылается на них по относительному пути `//textures/`.

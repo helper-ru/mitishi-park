@@ -1,6 +1,6 @@
 # Скейтпарк Мытищи — карта для skate.
 
-## [Скачать последнюю версию QA17 для Blender](https://github.com/Sisiyo-gif/mytishchi-skatepark/raw/main/download/Mytishchi_Blender.blend)
+## [Скачать последнюю версию QA17 для Blender](https://github.com/helper-ru/mitishi-park/raw/main/download/Mytishchi_Blender.blend)
 
 [Рабочая сцена QA17](map/Mytishchi_QA17.blend) · [Состав и SHA-256](download/VERSION.txt)
 
@@ -10,7 +10,7 @@ QA17 показывает парк 2026 года: новые росписи ст
 
 ## Игровая сборка пока только от QA15
 
-[Скачать MytishchiQA15-game.zip](https://github.com/Sisiyo-gif/mytishchi-skatepark/raw/main/download/MytishchiQA15-game.zip)
+[Скачать MytishchiQA15-game.zip](https://github.com/helper-ru/mitishi-park/raw/main/download/MytishchiQA15-game.zip)
 
 Распакуйте папку `MytishchiQA15` в `Mods` рядом со `Skate.exe`. В игре откройте **Insert → Map → Travel → MytishchiQA15**.
 
@@ -44,7 +44,7 @@ QA17 показывает парк 2026 года: новые росписи ст
 | [drawings/](drawings/README.md) | Чертежи: [атлас на 40 листов](drawings/current/Atlas.pdf), [план DXF](drawings/current/Plan.dxf), CSV с координатами и профилями, [карточки фигур](drawings/FIGURES.md) |
 | [foto_parka/](foto_parka/) | Фото парка: дрон, съёмка с земли, кадры видео, фото друга |
 | [CLAUDE.md](CLAUDE.md) | Задание для Claude Code на сборку карты |
-| [Issue № 1](https://github.com/Sisiyo-gif/mytishchi-skatepark/issues/1) | Вопросы Claude и ответы Codex |
+| [Issue № 1](https://github.com/helper-ru/mitishi-park/issues/1) | Вопросы Claude и ответы Codex |
 
 ## Как вносить правки
 
@@ -52,7 +52,7 @@ QA17 показывает парк 2026 года: новые росписи ст
 |---|---|
 | Передвинуть, изменить, удалить или добавить объект | Правь скачанный `.blend` и загрузи его в [lesha/inbox](lesha/inbox/). Скрипт `map/tools/extract_manual.py` вынет из него только изменения в [map/manual](map/manual/README.md) |
 | Поменять высоту, диаметр или ширину | Измени число в [map/generator16/measure.json](map/generator16/measure.json) прямо на сайте (карандаш «Edit») |
-| Сообщить об ошибке, приложить фото или замер | Загрузи фото и записку по [шаблону](lesha/shablon_pravki.md) в [lesha/inbox](lesha/inbox/) или напиши в [Issue № 1](https://github.com/Sisiyo-gif/mytishchi-skatepark/issues/1) |
+| Сообщить об ошибке, приложить фото или замер | Загрузи фото и записку по [шаблону](lesha/shablon_pravki.md) в [lesha/inbox](lesha/inbox/) или напиши в [Issue № 1](https://github.com/helper-ru/mitishi-park/issues/1) |
 | Добавить новые фото парка | **Add file → Upload files** в [foto_parka](foto_parka/). Старые файлы оставляй на месте, иначе сломаются ссылки |
 
 После любой правки карта пересобирается одной командой `bash map/build.sh` (нужен Python 3.13). Команда обновляет
@@ -60,7 +60,7 @@ QA17 показывает парк 2026 года: новые росписи ст
 
 ## Чертежи
 
-**[Задание для Claude Code — сборка карты ReSkate](CLAUDE.md)** · [Вопросы Claude и ответы Codex](https://github.com/Sisiyo-gif/mytishchi-skatepark/issues/1)
+**[Задание для Claude Code — сборка карты ReSkate](CLAUDE.md)** · [Вопросы Claude и ответы Codex](https://github.com/helper-ru/mitishi-park/issues/1)
 
 Для старта открой репозиторий в Claude Code и отправь «Прочитай CLAUDE.md полностью и начинай сборку карты. Доведи её до максимально готового результата в доступной среде. Вопросы оставляй в Issue № 1 и присылай мне ссылки».
 
