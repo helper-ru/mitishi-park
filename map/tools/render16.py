@@ -25,7 +25,7 @@ def opt(name, default):
     return default
 
 
-blend = opt("--blend", str(ROOT / "map" / "Mytishchi_QA17.blend"))
+blend = opt("--blend", str(ROOT / "map" / "Mytishchi_QA18.blend"))
 samples = int(opt("--samples", 24))
 scale = float(opt("--scale", 1.0))
 size = [int(v) for v in opt("--size", "1280x720").split("x")]
@@ -44,7 +44,7 @@ sc.cycles.samples = samples
 sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 4
 sc.cycles.diffuse_bounces = 2
-sc.cycles.transparent_max_bounces = 12
+sc.cycles.transparent_max_bounces = 96
 sc.render.threads_mode = "FIXED"
 sc.render.threads = int(opt("--threads", 4))
 sc.view_settings.view_transform = "Standard"

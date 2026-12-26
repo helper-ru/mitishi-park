@@ -19,6 +19,7 @@ for im in images():
  im.filepath='//textures/'+p.name
  im.reload()
  im.pack()
+ for k in im.packed_files:k.filepath=im.filepath
 out=src.parent.parent/'download'/'Mytishchi_Blender.blend'
 out.parent.mkdir(exist_ok=True)
 h=digest()

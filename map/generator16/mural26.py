@@ -1,7 +1,7 @@
 """Assemble the paint of the F1 wall into the atlas of wall16 (strips of 11 m in 8 rows).
 
   python map/generator16/mural26.py              state of 2026 -> map/textures/qa17_mural_F1.jpg
-  python map/generator16/mural26.py --paint 2023 state of 2023 -> map/textures/qa17_mural_F1_2023.jpg
+  python map/generator16/mural26.py --paint 2023 state of 2023 -> map/textures/qa18_mural_F1.jpg (lettering МЫТИЩИ; used by QA18)
 
 2026: walkway wall (mural21_walk), wall behind the canopy (mural26_canopy), Mari panel, Russian panel, geometric panel up to s = 32.6 m,
 all drawn as own shapes. East of that no picture of 2026 was found: the paint of 2023 from the friend's photos (qa16_mural_F1.jpg) stays."""
@@ -16,6 +16,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import mural21_walk
+import mural23_gap
 import mural26_canopy
 import mural26_geo
 import mural26_mari
@@ -83,6 +84,14 @@ def main(paint="2026", dbg=None):
         print(mod.__name__, a, b, flush=True)
     s = S0 + (np.arange(n) + .5) / PX
     top = np.interp(s, S, f[:, 2])
+    if paint == "2023":
+        # the letters are seen more and more along the wall towards the right: the width of the blur grows, sharpen across it only
+        i, j = int((5.0 - S0) * PX), int((11.3 - S0) * PX)
+        im, t = c.im[:, i:j], np.linspace(0, 1, j - i)[None, :, None]
+        for sg, k in ((3, .55), (8, .75)):
+            im = im + (im - cv2.GaussianBlur(im, (0, 0), sigmaX=sg, sigmaY=1)) * k * t
+        c.im[:, i:j] = np.clip(im, 0, 255)
+        mural23_gap.draw(c)                                       # the smeared part of the old photograph, drawn again
     if paint == "2026":
         c.line([(SEAM, 1.72), (SEAM - .004, .0)], .02, 40, .003)
         bands(c, top)
@@ -99,6 +108,8 @@ def main(paint="2026", dbg=None):
     for _, a, b in new:
         drawn |= (s > a) & (s < b)
     drawn |= (s > -10.1) & (s < -8.4)
+    if paint == "2023":
+        drawn |= (s > 11.05) & (s < 15.46)
     new_im = c.im * k * (1 + .018 * big)[..., None]
     new_im = new_im * (1 - .55 * dirt[..., None]) + p26.rgb("#6f6d69") * .55 * dirt[..., None]
     img = np.clip(np.where(drawn[None, :, None], new_im, c.im), 0, 255).astype(np.uint8)
@@ -109,8 +120,8 @@ def main(paint="2026", dbg=None):
         o = int(round((q * w16.CORE - w16.MARG - S0) * PX)) + pad
         r = q % w16.ROWS
         at[r * ROW:(r + 1) * ROW] = ext[:, o:o + W]
-    out = TEX / ("qa17_mural_F1.jpg" if paint == "2026" else "qa17_mural_F1_2023.jpg")
-    cv2.imwrite(str(out), at, [1, 90])
+    out = TEX / ("qa17_mural_F1.jpg" if paint == "2026" else "qa18_mural_F1.jpg")
+    cv2.imwrite(str(out), at, [1, 90 if paint == "2026" else 84])
     print(out.name, at.shape, round(out.stat().st_size / 1e6, 2), "MB")
     if dbg:
         cv2.imwrite(dbg, img)

@@ -610,15 +610,23 @@ def _resample(L, step):
     return np.array([L.interpolate(t).coords[0] for t in np.linspace(0, L.length, n)])
 
 
+# the paths go on into the wood: the branch to the north-east from the fork and the bend of the north path are measured on fk_sajt_10
+# (about 0.5 m); beyond the photographs only the direction is known
+PATHS_ON = [([(4.80, 51.0), (5.1, 55.5), (6.3, 60.0), (9.5, 66.0), (15.0, 74.0), (22.0, 88.0)], 1.84), ([(-34.2, 47.6), (-45.0, 56.5), (-60.0, 66.0), (-84.0, 74.0)], 2.9),
+            ([(-44.6, 20.2), (-53.0, 10.6), (-66.0, -2.0), (-90.0, -14.0)], 2.1),
+            ([(-26.0, 40.8), (-23.3, 42.9), (-18.8, 46.2), (-13.3, 50.1), (-6.0, 54.0), (0.8, 57.5), (5.7, 59.0)], 2.1)]
+
+
 def ground_polys(m):
-    """Paths (pavers) and the lawn around the concrete."""
+    """Paths (pavers; main: without the places of the benches) and the lawn around the concrete."""
     pp = [np.array(p)[:, :2] for p in M["paths"][:6]]         # the last two are asphalt and gravel, see build()
     big = pp[0]                                     # its inner side only has to reach under the concrete
     big[(big[:, 0] > 47.7) & (big[:, 0] < 48.0) & (big[:, 1] < 3), 0] = 47.2
-    paths = unary_union([Polygon(p).buffer(0) for p in pp])
+    paths = unary_union([Polygon(p).buffer(0) for p in pp] + [LineString(a).buffer(w / 2, cap_style="flat") for a, w in PATHS_ON])
+    main = unary_union([Polygon(p).buffer(0) for p in pp[:2]] + [LineString(a).buffer(w / 2, cap_style="flat") for a, w in PATHS_ON])
     lawn = shapely.box(-110, -110, 190, 175)
     walks = unary_union([street_band(73.2, 75.6), street_band(90.5, 93.0)])
-    return paths, lawn, walks, street_band(95.6, 118.2)
+    return paths, main, lawn, walks, street_band(95.6, 118.2)
 
 
 # the street runs past the park to the north-east; s along it, d from the origin F1 (ground plans of fk_sajt_06, 07, 08 and 09)
@@ -653,10 +661,10 @@ def lawn_z(P):
 def build(m=None, verbose=True):
     m = m or Model()
     regs = m.regions()
-    paths, lawn, walks, road = ground_polys(m)
+    paths, main, lawn, walks, road = ground_polys(m)
     flat = lambda P: np.zeros(len(P))
     vis = paths.difference(unary_union([r[1] for r in regs]))
-    inner = vis.buffer(-CURB, join_style="mitre")
+    inner = vis.intersection(main).buffer(-CURB, join_style="mitre")      # the places of the benches are laid with the light stones of the border (v1_114, v2_060, v2_129)
     regs += [("pathb", vis.difference(inner), lambda P: tilt(P, np.zeros(len(P))), "path_border"),
              ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
              ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lambda P: lawn_z(P) + 0.015, "road"),
