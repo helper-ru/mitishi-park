@@ -1,6 +1,6 @@
 """Ride checks of the QA16 scene (geometry only, not a game test), frame W = metres, origin F1.
 
-    python map/tools/qa16_routes.py [map/Mytishchi_QA19.blend]   -> map/qa/QA19_routes.json, QA19_routes.png
+    python map/tools/qa16_routes.py [map/Mytishchi_QA20.blend]   -> map/qa/QA20_routes.json, QA20_routes.png
 
 Same method as qa_routes.py (5 cm samples, steps refined to 1 mm, obstacles 0.05-1.6 m over the surface) on routes in
 the measured layout; plus grind lines against their pipes, headroom over them, and the spawn points.
@@ -33,7 +33,7 @@ ROUTES = {
     "eurogap_centre": ([(43.5, 23.5), (43.5, 9.5)], [(43.5, 15.19, 0.15), (43.5, 17.42, 0.15)], "центральный вылет гэпа"),
     "eurogap_west": ([(41.2, 23.5), (41.2, 9.5)], [], "объезд гэпа со стороны L"),
     "eurogap_east": ([(45.9, 23.5), (45.9, 9.5)], [], "объезд гэпа со стороны E1"),
-    "plaza_C1": ([(41.0, 26.0), (45.6, 31.8)], [], "угловой бэнк C1 под оградой F3"),
+    "plaza_C1": ([(41.0, 26.0), (45.92, 32.45)], [], "угловой радиус C1 до площадки под оградой F3"),
     "plaza_from_flat": ([(24.0, 31.7), (44.0, 31.7)], [], "с флэта на площадку"),
     "Q3": ([(31.0, 13.0), (31.0, 1.3)], [], "радиус Q3 с дна до проезда под оградой"),
     "shelf_Q3": ([(19.9, 8.8), (22.6, 4.5), (24.6, 2.4), (28.0, 2.3), (30.5, 3.6), (33.5, 2.4), (46.5, 1.6)], [],
@@ -51,7 +51,7 @@ ROUTES = {
 
 
 def main(blend):
-    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA19")
+    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA20")
     bpy.ops.wm.open_mainfile(filepath=str(blend), use_scripts=False)
     objs = list(bpy.context.scene.objects)
     coll = [o for o in objs if o.type == "MESH" and not o.hide_render and mode_of(o) != "none"]
@@ -146,4 +146,4 @@ def main(blend):
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x.endswith(".blend")]
-    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA19.blend")
+    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA20.blend")

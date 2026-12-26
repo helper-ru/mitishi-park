@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA19.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA20.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA19.blend] [--paint 2026|2023] [--wall 2023|2026]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA20.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -42,6 +42,9 @@ WALL = sys.argv[sys.argv.index("--wall") + 1] if "--wall" in sys.argv else "2023
 # worn: the state of the photographs with every tag, stain and leaf
 LOOK = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else ("clean" if PAINT == "2026" else "worn")
 CLEAN = LOOK == "clean"
+# park (default, the owner's wish of 26.12.2026): the park itself on a lawn; full: with the trees, the wood, the street with its houses and the rides
+ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "park"
+t16.SURROUND = ENV == "full"
 WALL_TEX = {"2023": "qa19_mural_F1.jpg" if CLEAN else "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
 BOWL_TEX = "qa19_mural_bowl.jpg" if CLEAN else {"2026": "qa18_mural_bowl.jpg", "2023": "qa16_mural_bowl.jpg"}[PAINT]
 TILE = 8.0                       # metres per repeat of the ground concrete
@@ -992,6 +995,17 @@ def small_details(G, drape, c):
     V, F, uv = drape.quads(V, F, np.array(uv)[np.array(F).ravel()], lift, up=True)
     if not CLEAN:
         make_mesh("Litter", V, F, ["litter"], collection=c, uv=uv, mode="none")
+    ctr, r = np.array([30.95, -16.0]), 0.90
+    z = gz(*ctr)
+    v, f = prism([(*(ctr + r * np.array([math.cos(t), math.sin(t)])),) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)], z - 0.10, z + 0.09)
+    make_mesh("Grass_Slab", v, f, ["concrete"], collection=c, mode="hull")
+    p, rot = np.array([31.42, -15.85]), -1.05
+    d, m = np.array([math.cos(rot), math.sin(rot)]), np.array([-math.sin(rot), math.cos(rot)])
+    items = [((*(p + m * s), z + 0.27, 0.95, 0.11, 0.035, rot), 0) for s in (-0.15, 0.0, 0.15)]
+    items += [((*(p + d * s), z + 0.09, 0.07, 0.40, 0.18, rot), 0) for s in (-0.36, 0.36)]
+    planks("Grass_Slab_Bench", items, "wood_dark", c)
+    if ENV != "full":
+        return
     # turquoise benches with bins on the far side of the alley to the north-east (v1_086, v1_078, v2_159)
     items, legs = [], []
     rot = math.atan2(t16.STREET_E[1], t16.STREET_E[0])
@@ -1013,15 +1027,6 @@ def small_details(G, drape, c):
     z = gz(*p)
     planks("ENV_Wooden_Post", [((*p, z - 0.1, 0.30, 0.30, 1.15, 0.5), 0), ((*(p + [0.05, 0.02]), z + 1.05, 0.22, 0.24, 0.62, 0.8), 0),
                                ((*(p + [0.05, 0.02]), z + 1.67, 0.12, 0.13, 0.30, 0.2), 0)], "wood_dark", c, mode="hull")
-    ctr, r = np.array([30.95, -16.0]), 0.90
-    z = gz(*ctr)
-    v, f = prism([(*(ctr + r * np.array([math.cos(t), math.sin(t)])),) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)], z - 0.10, z + 0.09)
-    make_mesh("Grass_Slab", v, f, ["concrete"], collection=c, mode="hull")
-    p, rot = np.array([31.42, -15.85]), -1.05
-    d, m = np.array([math.cos(rot), math.sin(rot)]), np.array([-math.sin(rot), math.cos(rot)])
-    items = [((*(p + m * s), z + 0.27, 0.95, 0.11, 0.035, rot), 0) for s in (-0.15, 0.0, 0.15)]
-    items += [((*(p + d * s), z + 0.09, 0.07, 0.40, 0.18, rot), 0) for s in (-0.36, 0.36)]
-    planks("Grass_Slab_Bench", items, "wood_dark", c)
 
 
 def build_ledges(res, G, c):
@@ -1466,7 +1471,7 @@ def build_basket(c):
         parts.append((V, F, 0))
     for sx in (-0.86, 0.86):                                   # braces to the upper corners of the board
         q = a + d * 0.13                                        # they start on the arm and hold the frame under its top bar (thumb, v1_064, v2_144)
-        v, f = tube([[*(q[:2] + uB * np.sign(sx) * 0.05), q[2] + 0.05], [*at(x0 + sx, base + 1.575 - 0.375 - 0.035), 3.90 + dz]], 0.011, 6)
+        v, f = tube([[*(q[:2] + uB * np.sign(sx) * 0.05), q[2] + 0.05], [*at(x0 + sx, base + 1.575 - 0.375 - 0.035), 3.90 + dz]], 0.009, 6)
         parts.append((v, f, 0))
     v, f = box(*post, pz - 0.30, 0.20, 0.20, 0.20, rot)             # clamp of the arm
     parts.append((v, f, 0))
@@ -1657,47 +1662,34 @@ def build_furniture(res, G, c):
         F = [(8 * a_ + k, 8 * a_ + (k + 1) % 8, 8 * a_ + 8 + (k + 1) % 8, 8 * a_ + 8 + k) for a_ in range(5) for k in range(8)] + [tuple(range(40, 48)), tuple(range(7, -1, -1))]
         MM = [0] * 8 + [2] * 32 + [1, 0]
         make_mesh(f"Bin_{i + 1:02d}", V, F, ["bench_grey", "metal_dark", "concrete_wall"], MM, c, mode="hull")
-    # white serpentine bike racks (fk_28, fk_01, v2_045): one tube, eleven tall loops, the low bends alternately on both sides, round foot plates
+    # white serpentine bike racks (fk_28, v2_045: 0.40 m from loop to loop): one tube, nine tall loops, the low bends alternately on both sides
     for i, (a, b) in enumerate(M["racks"]):
         a, b = np.array(a[:2], float), np.array(b[:2], float)
         d = (b - a) / np.linalg.norm(b - a)
         n = np.array([-d[1], d[0]])
         L = np.linalg.norm(b - a)
         z = gz((a + b) / 2)
-        N = 11
+        N = 9
         pts = []
         st = L / (2 * N)
-        lean = 0.24
-        hr = 0.84
+        lean = 0.16
+        hr = 0.80
         for k in range(2 * N):                                    # legs leaning alternately to both sides
             s0 = (k + 0.5) * st
-            side = 1 if k % 2 == 0 else -1
             up = k % 2 == 0
-            zs = np.linspace(0.16, hr - 0.10, 5) if up else np.linspace(hr - 0.10, 0.16, 5)
-            for zz in zs:
-                off = lean * (1 - (zz - 0.16) / (hr - 0.26)) * (1 if (k // 2) % 2 == 0 else -1)
-                pts.append([*(a + d * s0 + n * off), z + zz])
+            sd = 1 if (k // 2) % 2 == 0 else -1
+            for zz in np.linspace(0.16, hr - 0.10, 5) if up else np.linspace(hr - 0.10, 0.16, 5):
+                pts.append([*(a + d * s0 + n * lean * (1 - (zz - 0.16) / (hr - 0.26)) * sd), z + zz])
             if k < 2 * N - 1:
-                sg = 1 if up else -1
-                for t in np.linspace(0, math.pi, 6)[1:-1]:
+                for t in np.linspace(0, math.pi, 8)[1:-1]:
                     q = a + d * (s0 + st / 2 - math.cos(t) * st / 2)
-                    zz = (hr - 0.10 + 0.10 * math.sin(t)) if up else (0.16 - 0.13 * math.sin(t))
-                    off = 0.0 if up else (lean * (1 if (k // 2) % 2 == 0 else -1)) * math.cos(t)
-                    pts.append([*(q + n * off), z + zz])
+                    pts.append([*(q + n * (0.0 if up else lean * sd * math.cos(t))), z + ((hr - 0.10 + 0.10 * math.sin(t)) if up else (0.16 - 0.13 * math.sin(t)))])
         pts[0] = [pts[0][0], pts[0][1], z]
         pts[-1] = [pts[-1][0], pts[-1][1], z]
-        parts = [(*tube(pts, 0.024, 8), 0)]
-        feet = [pts[0], pts[-1]]
-        for k in (7, 13):                                         # a low bend on each side is fixed to the ground too
-            s0 = (k + 1) * st
-            feet.append([*(a + d * s0 + n * lean * (1 if (k // 2) % 2 == 0 else -1) * 0.95), z])
-        for q in feet:
-            parts.append((*tube([[q[0], q[1], z - 0.004], [q[0], q[1], z + 0.010]], 0.060, 14), 0))
-            parts.append((*tube([[q[0], q[1], z], [q[0], q[1], z + 0.06]], 0.024, 8), 0))
-        V, F, MM = merge(parts)
-        make_mesh(f"BikeRack_{i + 1}", V, F, ["white"], MM, c, mode="none", smooth_angle=60)
+        v, f = tube(pts, 0.024, 10)
+        make_mesh(f"BikeRack_{i + 1}", v, f, ["white"], collection=c, mode="none", smooth_angle=60)
         m = (a + b) / 2
-        v, f = box(m[0], m[1], z, L, 0.50, hr, math.atan2(d[1], d[0]))
+        v, f = box(m[0], m[1], z, L, 0.34, 0.80, math.atan2(d[1], d[0]))
         make_mesh(f"BikeRack_{i + 1}_Collision", v, f, ["invisible"], collection=c, mode="hull")
     # information boards: black frame on two posts, the rules on the park side
     # white notice board on two low legs at the lawn and the grey cabinet by the lamp (v2_045, v2_123, v1_112, v1_034)
@@ -1873,7 +1865,7 @@ def grass_edge(res, G, c):
                 m = math.hypot(nx, ny) or 1
                 o = rng.uniform(.0, .07) * (1 if not near.contains(Point(q.x + nx / m * .03, q.y + ny / m * .03)) else -1)
                 tuft(q.x + nx / m * o, q.y + ny / m * o, rng.uniform(.045, .13))
-    for x, y in [(t[0], t[1]) for t in PLANT["trees"]] + [tuple(p[:2]) for p in M["lamps"]]:
+    for x, y in ([(t[0], t[1]) for t in PLANT["trees"]] if ENV == "full" else []) + [tuple(p[:2]) for p in M["lamps"]]:
         if solid.contains(Point(x, y)):
             continue
         for k in range(9):
@@ -1891,6 +1883,12 @@ def build_environment(res, G, c):
     zz = lambda x, y: float(np.nan_to_num(G.z([[x, y]])[0]))
     street = lambda x, y: float(np.dot(t16.STREET_N, (x, y)))
     put = lambda *a, **k: trees18.place(make_mesh, set_sk8, *a, **k)
+    # tree of the planter: seven stems from one stool (fk_30, v2_168)
+    pit = Polygon(np.array(M["pit"])[:, :2]).centroid
+    planter_tree((pit.x + 0.3, pit.y + 0.15), 0.18, c, size=1.15, tall=1.75)          # 9.5 m high next to the lamp (v2_168)
+    if ENV != "full":                                             # only what belongs to the park: the lawn and the grass at its edges
+        grass_edge(res, G, c)
+        return
     n, near = 0, []
     for i, (x, y, H, sp) in enumerate(PLANT["trees"]):
         if solid.buffer(0.10).contains(Point(x, y)) or street(x, y) > 72.5:
@@ -1900,9 +1898,6 @@ def build_environment(res, G, c):
             wide=1.55 if H < 4.5 else 1.15 if sp == "S" else 1.0)                                 # young pines are round (v2_168, v2_198)
         near.append((x, y))
         n += 1
-    # tree of the planter: seven stems from one stool (fk_30, v2_168)
-    pit = Polygon(np.array(M["pit"])[:, :2]).centroid
-    planter_tree((pit.x + 0.3, pit.y + 0.15), 0.18, c, size=1.15, tall=1.75)          # 9.5 m high next to the lamp (v2_168)
     for (x, y, size, seed), nm in zip(PLANT["willows"], "NS"):     # the big one north of the deck (v1_118, v1_092), the round one by the gravel (v2_168, fk_01)
         planter_tree((x, y), -0.03, c, name="ENV_Willow_" + nm, size=size, seed=seed, collide=nm == "N")
         near.append((x, y))
@@ -2264,12 +2259,13 @@ def build(out: Path):
     c = coll("70_Furniture")
     build_bench_d1(res, G, c)
     small_details(G, Drape(res), c)
-    if PAINT == "2026":
+    if PAINT == "2026" and ENV == "full":
         build_picket(G, c)
         build_ride(c)
     build_furniture(res, G, c)
     coping_marks(coll("20_Copings"))
-    build_joints(res, G, coll("10_Terrain"))
+    if "--joints" in sys.argv:                                    # off: seen as odd dark lines at the feet of the radii
+        build_joints(res, G, coll("10_Terrain"))
     c = coll("80_Environment")
     build_environment(res, G, c)
     build_bounds(c)
@@ -2289,9 +2285,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA19"
-    sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"] = PAINT, WALL, LOOK
-    sc["QA19"] = True                                             # map/tools/pack_qa.py checks it
+    sc["mytishchi_version"] = "QA20"
+    sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
+    sc["QA20"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2304,7 +2300,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA19.blend"
+    dst = ROOT / "map" / "Mytishchi_QA20.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)

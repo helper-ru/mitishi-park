@@ -2,9 +2,12 @@
 
 All lines come from measure.json (metres, origin at the corner F1, X along the long side, Y up the plan, Z up;
 the street, the court, the bowl floor and the path share the level 0, as in the park). A transition is defined by its lip line
-with heights and one radius. The photographs gave about 3 m for all of them; since QA19 they are a little steeper (2.6 m in the bowl,
-2.4 m at the street quarter), as the riders of the park remember them. plan0() leads from the built surface back to the measured one:
-the paint sampled from the photographs keeps its place along the arc.
+with heights and one radius. The point cloud gave about 3 m for all of them; the end of the spine, seen square on in one frame, and the foot
+of Q2 give 2.4 m, as the riders of the park remember them. plan0() leads from the built surface back to the measured one:
+the paint sampled from the photographs keeps its place along the arc. QA20 compares every radius with the photographs once more
+(rays through the pixels of the pipe, nine frames for the south wall): the crest of the funbox B, the low part of Q3, the volcano.
+The heights along the lips are level runs and straight ramps with a sharp bend between them (M["lips"][..]["zp"], solved on the frame
+youtube_kadry_2/A0AGcscCXD8_kadr3 and seen on v1_064, v1_112, v2_126, v2_153); the traced heights stay in the file for the paint.
 
 surface(P) of each region gives the height; build() triangulates all regions together and puts vertical walls
 where two regions meet at different heights.
@@ -19,10 +22,10 @@ import contourpy
 import shapely
 import triangle as tr
 from scipy import sparse
-from scipy.interpolate import RBFInterpolator
+from scipy.interpolate import CubicSpline
 from scipy.sparse.linalg import splu
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
-from shapely.ops import polygonize, unary_union
+from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
 COURT_TO_WALL = 0.9
@@ -30,16 +33,20 @@ EAST_EDGE = 47.45                 # x of the concrete edge along the east path
 CURB = 0.37                       # width of the light border of the paths
 M = json.loads((HERE / "measure.json").read_text(encoding="utf-8"))
 R0 = 3.0                                    # radius measured on the photographs, m
-R, R_STREET, R_VOLCANO = 2.6, 2.4, 2.4      # radii as built, m
-W_ROLL = {"A": (3.35, 3.10), "B": (3.0, 2.75)}                # length of the concrete roll-ins: measured, as built
+R, R_STREET, R_VOLCANO = 2.4, 2.4, 2.6      # radii as built, m: 2.4 read off the end of the spine (hd_188) and the foot of Q2 (v1_064)
+W_ROLL = {"A": (3.35, 3.10), "B": (3.0, 3.24)}                # length of the concrete roll-ins: traced, as built
+NOSE = {"A": 0.35, "B": 0.35}                # radius of the crest of a roll-in: a short clear bend (v1_112, v1_014, v2_123)
 Z0 = {}                                     # heights of the lips before they were levelled (smooth_lips)
 LEVEL = True
+SURROUND = False                            # the street, the alley and the paths to them (build_scene16.py --env full)
 
 
 def measured():
     """The surface exactly as the photographs gave it: murals16.py and stains16.py sample their pictures on it."""
     global R, R_STREET, R_VOLCANO, LEVEL
+    M["F1"] = M["F1_old"]
     R, R_STREET, R_VOLCANO, LEVEL = R0, R0, 2.75, False
+    NOSE.update(A=1.0, B=1.0)
     for k, (a, _) in list(W_ROLL.items()):
         W_ROLL[k] = (a, a)
 
@@ -66,11 +73,17 @@ def rows_at(H, r, n):
     return [np.maximum(width(H, r) - r * np.sin(a * (1 - k / n)), 0) + (0.05 if k == n else 0) for k in range(1, n + 1)]
 
 
-def rolled(d, H, w):
+def nose(H, w, r):
+    """Length in plan of the crest of a roll-in."""
+    th = 2 * np.arctan(H / w)
+    return np.minimum(r, 0.45 * w / np.sin(th)) * np.sin(th)
+
+
+def rolled(d, H, w, r=1.0):
     """Two tangent arcs: a rounded crest and a concave foot (no lip, no coping)."""
     th = 2 * np.arctan(H / w)
     rs = w / np.sin(th)
-    r1 = np.minimum(1.0, 0.45 * rs)
+    r1 = np.minimum(r, 0.45 * rs)
     r2 = rs - r1
     x1 = r1 * np.sin(th)
     top = H - (r1 - np.sqrt(np.maximum(r1 ** 2 - np.clip(d, 0, x1) ** 2, 0)))
@@ -133,6 +146,8 @@ def lip_foot(lip, p):
 
 
 RAMP_K = 0.35
+Q4_END = 1.06                                   # width in plan of the steep west end of the street radius, m (edge on the photograph of the wall)
+VOLCANO_K = 0.12                                # soft valley between the ridge and the volcano (hd_150t, v1_016)
 
 
 def tilt(P, z):
@@ -202,9 +217,20 @@ def bent(V, h=0.12):
     return np.array(res + [keep[-1]])
 
 
+def knots(xy, zp):
+    """Heights along a line in plan from a few knots x, y, z, straight between them -> points x, y, z with every knot as a vertex, their places s."""
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
+    ln, K = LineString(xy), np.array(zp, float)
+    ks = np.array([ln.project(Point(k[:2])) for k in K])
+    ks[ks < 0.05], ks[ks > s[-1] - 0.05] = 0.0, s[-1]
+    t = np.unique(np.r_[s[np.abs(s[:, None] - ks[None]).min(1) > 0.06], ks, s[[0, -1]]])
+    return np.column_stack([np.interp(t, s, xy[:, 0]), np.interp(t, s, xy[:, 1]), np.interp(t, ks, K[:, 2])]), t, s
+
+
 def smooth_lips(T):
     """The lips as they are built (M["lips"], survey/mklips.py): mitred and bent pipe for Q2, S1, S2, Q3, Q4 and L, a smooth curve
-    for the concrete roll-in A and the top of the funbox B. T["ix"][name][i] is the new index of the traced point i."""
+    for the concrete roll-in A and the top of the funbox B. The heights are level runs and straight ramps (knots); the traced ones
+    go to Z0 for the paint. T["ix"][name][i] is the new index of the traced point i."""
     if "ix" in T:
         return
     T["ix"] = {}
@@ -220,14 +246,10 @@ def smooth_lips(T):
         if spec["dz"]:
             z = z + np.interp(s, *np.array(spec["dz"], float).T)
         z = np.convolve(np.pad(z, 3, mode="edge"), np.array([1, 2, 3, 4, 3, 2, 1]) / 16.0, mode="valid")
-        if spec.get("soft"):                                                # one bend of the pipe runs into the next, no corners in the height
-            g = np.exp(-0.5 * ((s[:, None] - np.r_[s, -s[1:], 2 * s[-1] - s[:-1]][None]) / spec["soft"]) ** 2)
-            g *= np.tile(np.gradient(s), 3)[np.r_[0:len(s), len(s) + 1:3 * len(s) - 1]][None]
-            z = g @ np.r_[z, 2 * z[0] - z[1:], 2 * z[-1] - z[:-1]] / g.sum(1)
-        if spec.get("zy"):
-            t = np.array(spec["zy"], float)
-            z = np.where(xy[:, 1] <= t[-1, 0], np.interp(xy[:, 1], t[:, 0], t[:, 1]), z)
-        Q = np.column_stack([xy, z])
+        Q, t, _ = knots(xy, spec["zp"])
+        z = np.interp(t, s, z)
+        if not LEVEL:
+            Q[:, 2] = z
         ix = near(Q, P)
         ix[0], ix[-1] = 0, len(Q) - 1
         i = 0
@@ -235,32 +257,32 @@ def smooth_lips(T):
             n = len(T[k])
             j = ix[i:i + n]
             T[k] = Q[j[0]:j[-1] + 1].tolist()
+            Z0[k] = z[j[0]:j[-1] + 1]
             T["ix"][k] = [int(v) for v in j - j[0]]
             i += n - 1
-    # the tongue: funbox top and spine share one level, an even slope leads down to it from the deck
-    g = M["tongue"]
-    for k in ("Q2", "S1", "S2"):
-        P = arr(k, T)
-        Z0[k] = P[:, 2].copy()
-        if LEVEL:
-            P[:, 2] = tongue(P, g["lip"] if k == "Q2" else g["z"])
-        T[k] = P.tolist()
     T["N4"][0] = T["Q4"][-1]
     for k, a, b in (("A", "Q1", "Q2"), ("B", "S2", "Q3")):                      # poured concrete between the pipes
         P = arr(k, T)
-        P[0], P[-1] = T[a][-1], T[b][0]
+        P[0], P[-1] = [*T[a][-1][:2], Z0[a][-1] if a in Z0 else T[a][-1][2]], [*T[b][0][:2], Z0[b][0]]
+        if LEVEL and k == "B":                                                  # the clear edge read off v1_014, v1_016 and hd_150t
+            c = arr("crest_B")
+            P = np.column_stack([c, Lip(P).near(c)[2]])
+            P[0], P[-1] = [*T[a][-1][:2], Z0[a][-1]], [*T[b][0][:2], Z0[b][0]]
         Q, ix = fair(P)
         Z0[k] = Q[:, 2].copy()
-        if k == "B" and LEVEL:
-            Q[:, 2] = tongue(Q, Q[-1, 2])
+        if LEVEL and k == "A":                                                  # the traced bank ends at the level of the deck
+            z0 = P[0, 2]
+            Q[:, 2] = z0 + (M["deck_z"] - z0) * np.clip((Q[:, 2] - z0) / (1.795 - z0), 0, 1)
+            Q[-1, 2] = M["deck_z"]
+        elif LEVEL:
+            zp = [[*Q[0, :2], T["S2"][-1][2]], *M["roll_B"], [*Q[-1, :2], T["Q3"][0][2]]]
+            q, t, s = knots(Q[:, :2], zp)
+            w = np.minimum(0.45, np.minimum(t, t[-1] - t))                        # poured by hand: the bends of its height are rounded
+            q[:, 2] = np.mean([np.interp(t + w * k, t, q[:, 2]) for k in np.linspace(-1, 1, 9)], axis=0)
+            Z0[k] = np.interp(t, s, Z0[k])
+            Q, ix = q, near(q, arr(k, T))
+            ix[0], ix[-1] = 0, len(Q) - 1
         T[k], T["ix"][k] = Q.tolist(), [int(v) for v in ix]
-
-
-def tongue(P, z0):
-    """Height of the lips round the tongue: z0 at the deck, M["tongue"]["z"] on the funbox and the spine, a function of x + y between."""
-    g = M["tongue"]
-    k = np.clip((P[:, 0] + P[:, 1] - g["from"]) / (g["to"] - g["from"]), 0, 1)
-    return z0 + (g["z"] - z0) * k * k * (3 - 2 * k)
 
 
 def smax(a, b, k=0.06):
@@ -281,9 +303,10 @@ class Model:
         W = np.vstack([arr("Q1", T), arr("A", T)[1:], arr("Q2", T)[1:], arr("S1", T)[1:]])
         E = np.vstack([arr("S2", T), arr("B", T)[1:], arr("Q3", T)[1:]])
         self.lipW, self.lipE = Lip(W), Lip(E)
-        z0 = {k: Z0.get(k, np.array(T[k], float)[:, 2]) for k in T if k != "ix"}
+        z0 = {k: Z0[k] if k in Z0 and len(Z0[k]) == len(T[k]) else np.array(T[k], float)[:, 2] for k in T if k != "ix"}
         self.hW = np.r_[z0["Q1"], z0["A"][1:], z0["Q2"][1:], z0["S1"][1:]]
         self.hE = np.r_[z0["S2"], z0["B"][1:], z0["Q3"][1:]]
+        self.hL, self.hQ4 = z0["L"], np.r_[z0["Q4"], z0["N4"][1:]]
         self.lipL = Lip(T["L"])
         self.lipLo = Lip(T["L_out"])
         self.lipQ4 = Lip(np.vstack([arr("Q4", T), arr("N4", T)[1:]]))      # with the short west side (fk_sajt_07, _08)
@@ -293,7 +316,7 @@ class Model:
         self.sB = self.sS2 + self.L["B"].s0[-1]
         self.sQ4 = self.lipQ4.s0[-1] - self.L["N4"].s0[-1]
         self.hS = float(self.L["S1"].p[-1, 2])                    # height of the spine at its end
-        self.vol = M["volcano"]
+        self.vol = dict(M["volcano"], r0=M["volcano"]["r0_built" if LEVEL else "r0"])
         self.ridge = Lip(M["ridge"])
         self._polys()
         self._decks()
@@ -313,7 +336,7 @@ class Model:
         w = W_ROLL["A"][1]
         k = np.clip((self.past(P, "Q1", -1) + 0.2) / 1.6, 0, 1) * np.clip((0.3 - self.past(P, "Q2", 0)) / 1.3, 0, 1)
         k = k * k * (3 - 2 * k)
-        return q * (1 - k) + rolled(d, H, w) * k
+        return q * (1 - k) + rolled(d, H, w, NOSE["A"]) * k
 
     def east(self, P):
         d, s, H, _ = self.lipE.near(P)
@@ -322,7 +345,7 @@ class Model:
         # lie on this surface within 11 cm at the bend (a blend that starts 1.6 m earlier is 30 cm too high there)
         k = np.clip((self.past(P, "S2", -1) + 0.4) / 1.7, 0, 1) * np.clip((1.0 - self.past(P, "Q3", 0)) / 2.2, 0, 1)
         k = k * k * (3 - 2 * k)
-        return q * (1 - k) + rolled(d, H, W_ROLL["B"][1]) * k
+        return q * (1 - k) + rolled(d, H, W_ROLL["B"][1], NOSE["B"]) * k
 
     def hump(self, P):
         """The mound at the end of the spine: across it the radius of the spine goes on, along it a soft back falls to
@@ -354,15 +377,28 @@ class Model:
         w = M["ridge_w"]
         return np.where(d < w, H * np.cos(np.pi * np.clip(d / w, 0, 1) / 2) ** 2, 0.0)
 
-    def lwall(self, P):
+    def l_hip(self):
+        """Corner of the L pipe at its west end with the directions away from its two arms: the two faces meet in one sharp edge
+        that runs from the corner of the pipe down to the floor (y1_120, v1_104, v1_184)."""
+        p = self.lipL.xy
+        u = np.diff(p, axis=0) / self.lipL.L[:, None]
+        i = 1 + int(np.argmax([(p[k, 1] < p[0, 1] - 0.3) * (u[k - 1, 1] * -1) * u[k, 0] for k in range(1, len(u))]))
+        return p[i], u[i - 1], -u[i]
+
+    def l_way(self, P):
         d, s, H, _ = self.lipL.near(P)
-        return quarter(d, H)
+        c, a, b = self.l_hip()
+        q = np.asarray(P, float)[:, :2] - c
+        x, y = q @ a, q @ b
+        return np.where((x > 0) & (y > 0), np.maximum(x, y), d), H
+
+    def lwall(self, P):
+        return quarter(*self.l_way(P))
 
     def z_bowl(self, P):
         P = np.asarray(P, float)
         z = np.maximum(self.west(P), self.east(P))
-        z = smax(z, self.ridge_z(P), 0.05)
-        z = np.maximum(z, self.volcano(P))
+        z = smax(smax(z, self.ridge_z(P), 0.05), self.volcano(P), VOLCANO_K if LEVEL else 1e-6)
         z = np.maximum(z, self.z_toe_bank(P))
         z = np.maximum(z, self.lwall(P))
         return tilt(P, np.where(z < 0.004, 0.0, z))
@@ -371,7 +407,7 @@ class Model:
         """South part: no L wall (its end is a vertical face on the line of the drop)."""
         P = np.asarray(P, float)
         z = np.maximum(np.maximum(self.west(P), self.east(P)), 0)
-        z = np.maximum(smax(z, self.ridge_z(P), 0.05), self.volcano(P))
+        z = smax(smax(z, self.ridge_z(P), 0.05), self.volcano(P), VOLCANO_K if LEVEL else 1e-6)
         return tilt(P, np.where(z < 0.004, 0.0, z))
 
     def z_hump(self, P):
@@ -384,16 +420,19 @@ class Model:
         P = np.asarray(P, float)[:, :2]
         best, out = np.full(len(P), 1e9), P.copy()
         for lip, h0, r, roll in ((self.lipW, self.hW, R, (self.sQ1, self.sA, W_ROLL["A"])), (self.lipE, self.hE, R, (self.sS2, self.sB, W_ROLL["B"])),
-                                 (self.lipL, None, R, None), (self.lipQ4, None, R_STREET, None)):
+                                 (self.lipL, self.hL, R, None), (self.lipQ4, self.hQ4, R_STREET, None)):
             d, s, H, _ = lip.near(P)
-            H0 = H if h0 is None else np.interp(s, lip.s0, h0)
+            H0 = np.interp(s, lip.s0, h0)
             w1, w0 = width(H, r), width(H0, R0)
             a1, a0 = np.arccos(np.clip(1 - H / r, -1, 1)), np.arccos(np.clip(1 - H0 / R0, -1, 1))
             down = r * (a1 - np.arcsin(np.clip((w1 - np.minimum(d, w1)) / r, 0, 1)))       # way along the arc
+            if lip is self.lipE:                                                            # the piece of the King reaches the pipe (hd_188, v1_102, v1_064)
+                k = np.interp(s - self.sB, [-0.05, 1.25, 4.45, 6.65], [0, 1, 1, 0])
+                down = down + 0.28 * k * np.clip(1 - down / (r * a1), 0, 1)
             e = w0 - R0 * np.sin(np.clip(a0 - down / R0, 0, None)) - np.minimum(d, w1)
-            if roll:
+            if roll:                                                                        # A: along the slope; B: the traced crest lies elsewhere, place for place
                 k = np.clip((np.minimum(s - roll[0], roll[1] - s)) / 1.2, 0, 1)
-                e = e * (1 - k) + np.minimum(d, roll[2][1]) * (roll[2][0] / roll[2][1] - 1) * 0.5 * k
+                e = e * (1 - k) + np.minimum(d, roll[2][1]) * (roll[2][0] / roll[2][1] - 1) * 0.5 * k * (lip is self.lipW)
             e = e * np.clip(1 - (d - w1) / 1.0, 0, 1)                                       # fades out on the floor
             q = np.array([lip_foot(lip, p) for p in P]) if len(P) else P
             m = (d < best) & (d > 1e-6)
@@ -433,18 +472,15 @@ class Model:
         X, Y = P[:, 0], P[:, 1]
         base = self.plaza(Y) * np.clip((X - self.plaza_x0) / 2.45, 0, 1)
         base = base * self.ramp(Y)
-        # corner bank C1 under the fence: concave, from its toe up to the measured top edge, with sloped ends
-        d, _, _, sd = self.c1toe.near(P)
-        a, _, Ht, _ = self.skt.near(P)
-        k = self.in_c1(P)
-        t = d / np.maximum(d + a, 1e-9)
-        base = np.where(k, base + np.maximum(Ht - base, 0) * t ** 1.35, base)
+        # corner bank C1 under the round fence: a short steep radius up to a level strip wide enough to stand on, sloped ends
+        d = self.c1_way(P)
+        base = base + quarter(d, np.maximum(M["C1"]["z"] - base, 1e-3), M["C1"]["r"])
         # back slope of the L wall, falls to the plaza; its south end is a hip
         dl, s, H, _ = self.lipLo.near(P)
         ys = self.L_hip_y
         dy = np.clip(ys - Y, 0, None)
         dx = np.where(Y < ys, np.clip(X - self.lipLo.xy[self.ix["L_out"][-4], 0], 0, None), dl)
-        z = np.where(Y < ys, 1.58 - np.maximum(dy / 2.3, 0) * 1.03 - dx / 0.95 * 1.05, H - dl / 0.95 * 1.05)
+        z = np.where(Y < ys, self.lipLo.p[self.ix["L_out"][9], 2] - np.maximum(dy / 2.3, 0) * 1.03 - dx / 0.95 * 1.05, H - dl / 0.95 * 1.05)
         if toe:
             return z - base                         # zero line = foot of the back slope
         base = np.maximum(base, z)
@@ -472,8 +508,23 @@ class Model:
         w = np.clip(b / np.maximum(a + b, 1e-6), 0, 1)
         return Ht * w + tilt(P, np.zeros(len(P))) * (1 - w)                    # flush with the pavers at the foot (fk_sajt_23)
 
-    def in_c1(self, P):
-        return shapely.contains_xy(self.P_c1, P[:, 0], P[:, 1])
+    def c1_way(self, P):
+        """Way from the level strip of C1 down its bank. The strip lies between the rim (0.6 m inside the fence, y1_120) and the outer
+        edge; past its ends the bank is longer (v1_086, v1_100: the ends slope down over about 2 m)."""
+        P = np.asarray(P, float)[:, :2]
+        out = np.full(len(P), 50.0)
+        m = np.hypot(*(P - [45.0, 31.8]).T) < 9
+        if not m.any():
+            return out
+        q = shapely.get_coordinates(shapely.get_point(shapely.shortest_line(self.P_c1, shapely.points(P[m])), 0))
+        v = P[m] - q
+        d = np.hypot(*v.T)
+        for e, u in self.c1_ends:
+            t = v @ u
+            k = (t > 1e-6) & (np.hypot(*(q - e).T) < 1.0)
+            d[k] = np.sqrt(np.maximum(d[k] ** 2 - t[k] ** 2, 0) + (t[k] / M["C1"]["hip"]) ** 2)
+        out[m] = d
+        return out
 
     def z_gap_k(self, P):
         P = np.asarray(P, float)
@@ -492,8 +543,30 @@ class Model:
         return b * (1 - h) + a * h - 0.05 * h * (1 - h)
 
     # ---- street side ----------------------------------------------------------------------------------------
+    def q4_end(self):
+        """Corner of the street pipe at its west end: the direction beyond the end and the direction down the radius."""
+        p = self.lipQ4.xy
+        i = int(np.argmin(p[:12, 0]))                          # the corner is the westernmost point of the pipe
+        u = (p[i + 1] - p[i]) / np.linalg.norm(p[i + 1] - p[i])
+        return p[i], -u, np.array([u[1], -u[0]])
+
+    @staticmethod
+    def end_face(x, H):
+        """The end itself: a narrow steep radius (foot joint and hip line read off hd_150t, its edge on the photographed wall)."""
+        e = 0.97 * np.clip(1 - np.asarray(x, float) / Q4_END, 0, 1)
+        return H * (1 - np.sqrt(1 - e * e)) / (1 - np.sqrt(1 - 0.97 ** 2))
+
     def z_street(self, P):
         P = np.asarray(P, float)
+        z = self.z_street_(P)
+        c, a, b = self.q4_end()
+        q = P[:, :2] - c
+        x, y = q @ a, q @ b
+        H = self.lipQ4.p[1, 2]
+        e = np.minimum(self.end_face(x, H), quarter(np.maximum(y, 0), H, R_STREET))
+        return np.where(x > 0, np.where((y > -1.6) & (e > 0.004), e, 0.0), z)
+
+    def z_street_(self, P):
         d, s, H, _ = self.lipQ4.near(P)
         q = quarter(d, H, R_STREET)
         b = bank(d, H, 1.50, 2.0)
@@ -539,10 +612,17 @@ class Model:
         top = np.vstack([[self.plaza_x0, skt[0, 1], 0.0], skt])
         self.skt, self.skb = Lip(top), Lip(skb)
         self.P_skirt = Polygon(np.vstack([skb[:, :2], top[::-1, :2]])).buffer(0)
-        self.c1toe = Lip(M["C1_toe"])
-        c1f = np.vstack([skt[3:12, :2]])
-        i0, i1 = [int(np.argmin(np.linalg.norm(skt[:, :2] - self.c1toe.xy[j], axis=1))) for j in (0, -1)]
-        self.P_c1 = Polygon(np.vstack([self.c1toe.xy, skt[i0:i1 + 1, :2][::-1]])).buffer(0.01)      # the edge itself belongs to the bank
+        g, f3 = M["C1"], chaikin3(np.array(M["C1_fence"], float)[:, :2])
+        u0, u1 = [(a - b) / np.linalg.norm(a - b) for a, b in ((f3[0], f3[1]), (f3[-1], f3[-2]))]
+        f3 = np.vstack([f3[0] + u0 * g["over"], f3, f3[-1] + u1 * g["over"]])
+        nr = np.gradient(f3, axis=0)
+        nr = np.column_stack([nr[:, 1], -nr[:, 0]]) / np.linalg.norm(nr, axis=1)[:, None]        # towards the plaza
+        self.c1_rim = f3 + nr * g["deck"]
+        ln = LineString(skt[:, :2])
+        t0, t1 = [ln.project(Point(f3[i])) for i in (0, -1)]
+        edge = np.array([ln.interpolate(t).coords[0] for t in np.unique(np.r_[t0, [t for t in map(ln.project, shapely.points(skt[:, :2])) if t0 < t < t1], t1])])
+        self.P_c1 = Polygon(np.vstack([self.c1_rim, edge[::-1]])).buffer(0)
+        self.c1_ends = [(f3[0], u0), (f3[-1], u1)]
         x0 = self.plaza_x0
         ytop = skb[1, 1]
         yr1 = M["ramp_v"][1]
@@ -605,21 +685,55 @@ class Model:
 
     # ---- decks ---------------------------------------------------------------------------------------------------
     def _decks(self):
+        """The upper deck as plane facets between the lips, the parapet and the cross lines at the ends of the ramps."""
+        P = self.P_deckW.simplify(0)
         T = M["top"]
-        ctl = np.vstack([arr("Q2", T)[::1], arr("A", T)[self.ix["A"][6]:], arr("S1", T), arr("S2", T), arr("B", T), arr("Q3", T),
-                         self.f1, [[*self.f1[1, :2], 1.80]], [[*arr("D_wall")[1, :2], 1.79]]])
-        ctl = np.unique(np.round(ctl, 3), axis=0)
-        self._rbf = RBFInterpolator(ctl[:, :2], ctl[:, 2], kernel="linear", smoothing=0.02, neighbors=60)
+        q3, q2 = LineString(self.L["Q3"].xy), LineString(self.L["Q2"].xy)
+        e, w, b = M["lips"]["E"]["zp"], M["lips"]["W"]["zp"], M["roll_B"]
+        f = np.array(M["F1"], float)
+        far = [f[np.argmin(np.hypot(*(f[:, :2] - p).T)), :2] for p in ((17.75, 8.40), (18.85, 7.30), (21.55, 4.62), (22.80, 3.38), (33.30, .379), (36.60, .388), (41.05, .432), (42.45, .45))]
+        self.creases = [LineString([q3.interpolate(q3.project(Point(a[:2]))).coords[0], c]) for a, c in zip(e[:8], far)]
+        bp = self.L["B"].p                                      # the lines of the deck meet the funbox where its rounded slope has ended
+        ends = [bp[np.flatnonzero(bp[:, 2] < b[0][2] + 1e-4)[-1], :2], bp[np.flatnonzero(bp[:, 2] > b[1][2] - 1e-4)[0], :2]]
+        self.creases += [LineString([q2.interpolate(q2.project(Point(a[:2]))).coords[0], tuple(c)]) for a, c in zip((w[2], w[1]), ends)]
+        ring = np.array(P.exterior.coords)[:-1]
+        pts = [tuple(p) for p in ring]
+        ix = {(round(x, 4), round(y, 4)): i for i, (x, y) in enumerate(pts)}
+        seg = [(i, (i + 1) % len(pts)) for i in range(len(pts))]
+        for c in self.creases:
+            k = []
+            for p in (c.coords[0], c.coords[-1]):
+                d = np.hypot(*(ring - p).T)
+                i = int(np.argmin(d))
+                assert d[i] < 0.01, (p, d[i])
+                k.append(i)
+            seg.append(tuple(k))
+        out = tr.triangulate({"vertices": np.array(pts), "segments": np.array(seg)}, "p")
+        V = out["vertices"]
+        z = np.full(len(V), float(M["deck_z"]))
+        lf = Lip(f)
+        q3e = Lip(arr("Q3_end"))
+        for lip in (self.lipW, self.lipE, lf, q3e):
+            d, _, H, _ = lip.near(V)
+            z = np.where(d < 0.004, H, z)
+        t = out["triangles"]
+        self._facets = V, z, t, shapely.STRtree(shapely.polygons(V[t]))
 
     def z_deckW(self, P):
-        P = np.asarray(P, float)
-        z = self._rbf(P)
-        # exact on the lips so that the coping and the transitions close without a step
-        for lip in (self.lipW, self.lipE):
-            d, s, H, _ = lip.near(P)
-            k = np.clip(d / 0.35, 0, 1)
-            z = H * (1 - k) + z * k
-        return z
+        P = np.atleast_2d(np.asarray(P, float))[:, :2]
+        V, z, t, tree = self._facets
+        i = tree.query_nearest(shapely.points(P), all_matches=False)[1]
+        a, b, c = V[t[i, 0]], V[t[i, 1]], V[t[i, 2]]
+        d = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])
+        u = ((P[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (P[:, 1] - a[:, 1])) / d
+        v = ((b[:, 0] - a[:, 0]) * (P[:, 1] - a[:, 1]) - (P[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])) / d
+        out = z[t[i, 0]] * (1 - u - v) + z[t[i, 1]] * u + z[t[i, 2]] * v
+        out = np.clip(out, z[t[i]].min(1), z[t[i]].max(1))
+        for lip in (self.lipW, self.lipE):                       # the strip behind a pipe lies level with it (the pipe stands 9 mm over it)
+            d, _, H, _ = lip.near(P)
+            k = np.clip((d - 0.1) / 0.42, 0, 1)
+            out = H + (out - H) * k * k * (3 - 2 * k)
+        return out
 
     def z_deckD(self, P):
         P = np.asarray(P, float)
@@ -633,7 +747,7 @@ class Model:
             za = np.interp(-P[:, 1], -a[:, 1], a[:, 2])
             k = np.clip((P[:, 0] - 1.3) / 6.5, 0, 1)
             k = k * k * (3 - 2 * k)
-            z = (1.28 + (1.79 - 1.28) * t * t) * (1 - k) + za * k
+            z = (1.28 + (M["deck_z"] - 1.28) * t * t) * (1 - k) + za * k
             d, s, H, _ = self.lipW.near(P)
             k = np.clip(d / 0.35, 0, 1)
             return H * (1 - k) + z * k, t
@@ -745,6 +859,13 @@ def street_band(d0, d1, s0=-130.0, s1=130.0):
     return Polygon([street_xy(s0, d0), street_xy(s1, d0), street_xy(s1, d1), street_xy(s0, d1)])
 
 
+def chaikin3(p, step=0.3):
+    """A smooth open curve through the points p, in even steps."""
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    t = np.linspace(0, s[-1], int(np.ceil(s[-1] / step)) + 1)
+    return CubicSpline(s, p)(t)
+
+
 def chaikin(p, n):
     """Closed polygon with its corners cut n times."""
     p = np.asarray(p, float)[:, :2]
@@ -759,7 +880,7 @@ def lawn_z(P):
     P = np.asarray(P, float)
     t = np.clip((P[:, :2] @ STREET_N - 63) / 12, 0, 1)
     k = np.clip((75 - P[:, 0]) / 15, 0, 1)
-    return tilt(P, np.zeros(len(P))) * k - 0.015 - 0.4 * t * t * (3 - 2 * t)
+    return tilt(P, np.zeros(len(P))) * k - 0.015 - 0.4 * t * t * (3 - 2 * t) * SURROUND
 
 
 def build(m=None, verbose=True):
@@ -773,9 +894,9 @@ def build(m=None, verbose=True):
              ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
              ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lambda P: lawn_z(P) + 0.015, "road"),
              ("gravel", Polygon(chaikin(M["gravel"], 2)).buffer(0), lambda P: lawn_z(P) + 0.015, "gravel"),
-             ("alley", street_band(73.42, 75.38), lawn_z, "path"),               # grey between two light borders (v1_086, v1_100)
-             ("walk", walks, lawn_z, "path_border"),
-             ("road", road, lambda P: lawn_z(P) - 0.12, "road"),
+             *([("alley", street_band(73.42, 75.38), lawn_z, "path"),            # grey between two light borders (v1_086, v1_100)
+                ("walk", walks, lawn_z, "path_border"),
+                ("road", road, lambda P: lawn_z(P) - 0.12, "road")] if SURROUND else []),
              ("lawn", lawn, lawn_z, "grass")]
     used = None
     polys = []
@@ -792,14 +913,35 @@ def build(m=None, verbose=True):
     inner = {
         "ne": [LineString([(x0 + 2.45, 60), (x0 + 2.45, 20)]), LineString([(30, yr0), (60, yr0)]),
                *[LineString([(30, yr1 + (yr0 - yr1) * RAMP_K * t), (60, yr1 + (yr0 - yr1) * RAMP_K * t)]) for t in (0, 0.3, 0.6, 1)],
-               LineString(m.c1toe.xy), LineString(m.skt.xy), LineString([lout[0], lout[0] + [0, 0.98]]),
-               LineString(shapely.offset_curve(LineString(lout[:10]), -0.60).coords) if False else LineString(lout[:m.ix["L_out"][9] + 1])],
-        "bowl": [LineString([(x0, 60), (x0, 20)])],
+               m.P_c1.boundary, LineString(m.skt.xy), LineString([lout[0], lout[0] + [0, 0.98]]),
+               LineString(lout[:m.ix["L_out"][9] + 1])],
+        "bowl": [LineString([(x0, 60), (x0, 20)]), LineString([m.l_hip()[0], m.l_hip()[0] + sum(m.l_hip()[1:]) * (width(m.hL[0]) + 0.05)])],
         "plbank": [LineString([m.pl_toe[0], m.pl_top[0, :2]]), LineString([m.pl_toe[1], m.pl_top[1, :2]]),
                    LineString([m.pl_toe[2], m.pl_top[2, :2]]), LineString([m.pl_toe[5], m.pl_top[5, :2]])],
         "f2bank": [LineString([M["F2"][1][:2], M["F2_toe"][1][:2]]), m.f2_crease()],
+        "deckW": m.creases,
         "deckD": [LineString([(0, M["D_bank_v"][0]), (12, M["D_bank_v"][0])])],
     }
+    # where a pipe turns outwards the radius goes round its corner as a smooth cone: rays from the corner keep it from breaking into flats
+    for lip, reg, rad in ((m.lipE, "bowl", R), (m.lipE, "bowlS", R), (m.lipQ4, "street", R_STREET)):
+        u = np.diff(lip.xy, axis=0) / lip.L[:, None]
+        for i in range(1, len(u)):
+            tu = np.degrees(np.arctan2(u[i - 1, 0] * u[i, 1] - u[i - 1, 1] * u[i, 0], u[i - 1] @ u[i]))
+            if 20 < abs(tu) < 60:
+                sg = -np.sign(tu)                                                      # the outer side of the corner
+                a0 = np.arctan2(sg * u[i - 1, 0], -sg * u[i - 1, 1])
+                k = int(np.ceil(abs(tu) / 12))
+                for a in a0 + np.radians(tu) * np.arange(0, k + 1) / k:
+                    c = lip.p[i]
+                    inner.setdefault(reg, []).append(LineString([c[:2], c[:2] + np.array([np.cos(a), np.sin(a)]) * (float(width(c[2], rad)) + 0.05)]))
+    # the sharp edge of the west end of the street radius, from the corner of the pipe to the corner of the two feet
+    c, a, b = m.q4_end()
+    H = m.lipQ4.p[1, 2]
+    x = np.r_[np.linspace(0, Q4_END, 60)]
+    y = width(H, R_STREET) - np.sqrt(np.maximum(R_STREET ** 2 - (R_STREET - m.end_face(x, H)) ** 2, 0))
+    k = [int(np.argmin(np.abs(y - v))) for v in np.linspace(0, width(H, R_STREET), 9)]
+    q4_hip = c + x[k][:, None] * a + y[k][:, None] * b
+    inner.setdefault("street", []).append(LineString(q4_hip))
     # the foot of the back slope of the L wall as an exact mesh line
     gx, gy = np.arange(29.4, 43.0, 0.05), np.arange(11.0, 31.0, 0.05)
     f = m.z_ne(np.array(np.meshgrid(gx, gy)).reshape(2, -1).T, toe=True).reshape(len(gy), len(gx))
@@ -847,6 +989,8 @@ def build(m=None, verbose=True):
             L = np.linalg.norm(b - a)
             near = corebuf.contains(Point((a + b) / 2))
             n = max(1, int(np.ceil(L / (0.35 if near else 4.0))))
+            if abs(a[1] - m.L_s_y) + abs(b[1] - m.L_s_y) < 2e-3 and L > 0.2:             # the border of two regions crosses the radii here
+                n = int(np.ceil(L / 0.1))
             ii = [vid(a + (b - a) * t) for t in np.linspace(0, 1, n + 1)]
             segs += [(p, q) for p, q in zip(ii[:-1], ii[1:]) if p != q]
     segs = np.unique(np.sort(np.array(segs), axis=1), axis=0)
@@ -854,7 +998,7 @@ def build(m=None, verbose=True):
     extra = []
     byname = {n: q for n, q, _, _ in polys}
 
-    def rows(lip, region, wfun, n=13, step=0.28, r=R):
+    def rows(lip, region, wfun, n=13, step=0.28, r=R, crest=None):
         ln = LineString(lip.xy)
         S = np.arange(0, ln.length + step / 2, step)
         base = np.array([ln.interpolate(s).coords[0] for s in S])
@@ -870,7 +1014,8 @@ def build(m=None, verbose=True):
         prep = shapely.prepared.prep(area_.buffer(-0.07))
         for sg in (1, -1):
             for k in range(1, n + 1):
-                wf = np.where(plain, arc[k - 1], w * k / n)
+                c = crest(H, S) if crest else 0.0                         # the crest of a roll-in gets three rows of its own
+                wf = np.where(plain, arc[k - 1], np.where(k <= 3, c * k / 3, c + (w - c) * (k - 3) / (n - 3)) if crest else w * k / n)
                 P = base + sg * nr * wf[:, None]
                 d = lip.near(P)[0]
                 ok = np.abs(d - wf) < 0.03
@@ -878,10 +1023,21 @@ def build(m=None, verbose=True):
                     if prep.contains(Point(p)):
                         extra.append(p)
     qw = lambda H, S: width(H) + 0.05
-    rows(m.lipW, "bowl", lambda H, S: np.where((S > m.sQ1) & (S < m.sA), W_ROLL["A"][1] + 0.05, qw(H, S)))
-    rows(m.lipE, "bowl", lambda H, S: np.where((S > m.sS2) & (S < m.sB), W_ROLL["B"][1] + 0.05, qw(H, S)))
+    rows(m.lipW, "bowl", lambda H, S: np.where((S > m.sQ1) & (S < m.sA), W_ROLL["A"][1] + 0.05, qw(H, S)), 15, crest=lambda H, S: nose(H, W_ROLL["A"][1], NOSE["A"]))
+    rows(m.lipE, "bowl", lambda H, S: np.where((S > m.sS2) & (S < m.sB), W_ROLL["B"][1] + 0.05, qw(H, S)), 15, crest=lambda H, S: nose(H, W_ROLL["B"][1], NOSE["B"]))
     rows(m.lipL, "bowl", qw)
+    c, a, b = m.l_hip()                                                            # the same rows round the sharp corner of L
+    for w in rows_at(m.lipL.p[1, 2], R, 13):
+        for t in np.arange(0, w - 0.1, 0.27):
+            extra += [c + a * w + b * t, c + b * w + a * t]
+    k0 = len(extra)
     rows(m.lipQ4, "street", lambda H, S: np.where(S > m.sQ4, 2.2, width(H, R_STREET) + 0.05), n=11, r=R_STREET)
+    c, a, b = m.q4_end()
+    extra[k0:] = [p for p in extra[k0:] if (np.asarray(p) - c) @ a < -0.02]
+    c, a, b = m.q4_end()
+    for x in Q4_END * np.array([0.1, 0.2, 0.31, 0.44, 0.6, 0.78, 1.0]):              # rows on the steep west end of the street radius
+        yy = float(width(m.lipQ4.p[1, 2], R_STREET) - np.sqrt(R_STREET ** 2 - (R_STREET - m.end_face(x, m.lipQ4.p[1, 2])) ** 2))
+        extra += [c + a * x + b * y for y in np.arange(-0.7, yy, 0.2) if byname["street"].contains(Point(c + a * x + b * y))]
     vc = np.array(m.vol["c"])
     for r in np.concatenate([[0.3], m.vol["r0"] + width(m.vol["h"], R_VOLCANO) + 0.05 - (width(m.vol["h"], R_VOLCANO) + 0.05) * np.linspace(1, 0, 12)]):
         extra += list(_ring(max(8, int(2 * np.pi * r / 0.27)), r, vc))
@@ -906,8 +1062,18 @@ def build(m=None, verbose=True):
         P = np.column_stack([X.ravel(), Y.ravel()])
         P = P[shapely.contains_xy(q, P[:, 0], P[:, 1])]
         extra.extend(P)
+    for w in np.linspace(0, 1, 9)[1:]:                                             # rows round the corner bank C1
+        w = float(width(M["C1"]["z"] - 0.65, M["C1"]["r"])) * w
+        extra += [q for q in _resample(m.P_c1.buffer(w).exterior, 0.25) if byname["ne"].contains(Point(q))]
     grid("ne", 0.45)
     grid("skirt", 0.4, 0.1)
+    for lip in (m.lipW, m.lipE):                                                   # a row on the deck behind the pipes where they climb
+        for off in (0.11, 0.25, 0.40):
+            for g in (lambda q: getattr(q, "geoms", [q]))(LineString(lip.xy).buffer(off).exterior.intersection(byname["deckW"].buffer(-0.1))):
+                q = _resample(g, 0.16) if g.length > 0.25 else np.zeros((0, 2))
+                if len(q):
+                    h = lip.near(q)[2]
+                    extra += [p for p, z in zip(q, h) if min(abs(z - v) for v in (1.5, M["deck_z"], 2.17, 1.47)) > 0.002]
     grid("deckW", 0.55, 0.15)
     grid("deckD", 0.6)
     grid("Ldeck", 0.3, 0.1)

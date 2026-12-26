@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One command from a clean clone: environment, scene, checks, previews.
-#   map/build.sh            -> map/Mytishchi_QA19.blend, map/qa/*QA19*, download/Mytishchi_Blender.blend
+#   map/build.sh            -> map/Mytishchi_QA20.blend, map/qa/*QA20*, download/Mytishchi_Blender.blend
 #                              (manual edits from map/manual/*.blend included)
 #   map/build.sh --base     -> the older base scene: map/Mytishchi.blend, map/MytishchiMini.blend, map/preview/*.glb
 #   map/build.sh --base --renders  -> also Cycles check renders in map/qa/renders and the mod icon map/icon.png
@@ -19,16 +19,16 @@ if [ ! -x "$VENV/bin/python" ]; then "$PY" -m venv "$VENV"; fi
 "$VENV/bin/python" -m pip install -q -r map/requirements.txt
 "$VENV/bin/python" -c "import bpy, sys; print('bpy', bpy.app.version_string, 'python', sys.version.split()[0])"
 if [ "${1:-}" != "--base" ]; then
-  echo "== scene QA19"
+  echo "== scene QA20"
   "$VENV/bin/python" map/generator16/build_scene16.py
   echo "== checks (clean process)"
-  "$VENV/bin/python" map/tools/qa_scene.py map/Mytishchi_QA19.blend
+  "$VENV/bin/python" map/tools/qa_scene.py map/Mytishchi_QA20.blend
   "$VENV/bin/python" map/tools/qa16_routes.py
-  "$VENV/bin/python" map/tools/check_resources.py map/Mytishchi_QA19.blend map/qa/QA19_resources.json
+  "$VENV/bin/python" map/tools/check_resources.py map/Mytishchi_QA20.blend map/qa/QA20_resources.json
   echo "== download/Mytishchi_Blender.blend (newest numbered scene, textures packed)"
   "$VENV/bin/python" map/tools/make_download.py 2>&1 | { grep -v -E "Read blend" || true; }
-  python3 -c 'import json, sys; r = json.load(open("map/qa/Mytishchi_QA19_report.json", encoding="utf-8")); print("errors:", len(r["errors"]), "warnings:", len(r["warnings"])); sys.exit(1 if r["errors"] else 0)'
-  echo "== done: map/Mytishchi_QA19.blend"
+  python3 -c 'import json, sys; r = json.load(open("map/qa/Mytishchi_QA20_report.json", encoding="utf-8")); print("errors:", len(r["errors"]), "warnings:", len(r["warnings"])); sys.exit(1 if r["errors"] else 0)'
+  echo "== done: map/Mytishchi_QA20.blend"
   exit 0
 fi
 shift
