@@ -1,10 +1,10 @@
 # Карта «Скейтпарк ЦПКиО Мытищи» для skate. + ReSkate
 
-## [Скачать последнюю версию QA18 для Blender](https://github.com/helper-ru/mitishi-park/raw/main/download/Mytishchi_Blender.blend)
+## [Скачать последнюю версию QA19 для Blender](https://github.com/helper-ru/mitishi-park/raw/main/download/Mytishchi_Blender.blend)
 
-[Рабочая сцена QA18](../map/Mytishchi_QA18.blend) · [Состав и SHA-256](../download/VERSION.txt)
+[Рабочая сцена QA19](../map/Mytishchi_QA19.blend) · [Состав и SHA-256](../download/VERSION.txt)
 
-QA18 показывает парк 2026 года, а на стене корта по просьбе владельца оставлены старые граффити с надписью «МЫТИЩИ». Деревья, тропинки и площадки у скамеек стоят по фотографиям. Проверки геометрии прошли без ошибок, [виды карты](qa/QA18/). В ReSkate Studio и в игре QA18 ещё не проверялась.
+QA19 показывает парк 2026 года, а на стене корта по просьбе владельца оставлены старые граффити с надписью «МЫТИЩИ». Бетон чистый, без луж и мелких каракулей, большие граффити чаши яркие, как в первые годы. Спайн и фанбокс одной высоты. Проверки геометрии прошли без ошибок, [виды «было и стало»](qa/QA19/). В ReSkate Studio и в игре QA19 ещё не проверялась.
 
 <!-- /latest-qa -->
 
@@ -19,16 +19,22 @@ QA18 показывает парк 2026 года, а на стене корта 
 [SHA-256 игрового архива](../download/MytishchiQA15-game.sha256)
 
 
-## Сцена QA18
+## Сцена QA19
 
 | Статус | Состояние | Доказательство или причина |
 |---|---|---|
-| Сцена создана | да | [Mytishchi_QA18.blend](Mytishchi_QA18.blend), [отчёт](qa/Mytishchi_QA18_report.json): 0 ошибок, 0 предупреждений |
+| Сцена создана | да | [Mytishchi_QA19.blend](Mytishchi_QA19.blend), [отчёт](qa/Mytishchi_QA19_report.json): 0 ошибок, 0 предупреждений |
 | Экспорт проверен | нет | ReSkate Studio в среде сборки нет |
-| Мод скомпилирован | нет | Собирается на Windows: `map\build_windows.cmd`, отдельный мод `mytishchi_cpkio_qa18` |
+| Мод скомпилирован | нет | Собирается на Windows: `map\build_windows.cmd`, отдельный мод `mytishchi_cpkio_qa19` |
 | Запуск в игре подтверждён | нет | Игры в среде сборки нет |
 
 Генератор и размеры описаны в [generator16/README.md](generator16/README.md), проверки в [QA.md](QA.md).
+
+Стёртую краску, теги и пятна на бетоне, как на снимках 2026 года, возвращает ключ `--look worn`:
+
+```bash
+python map/generator16/build_scene16.py --look worn --out map/Mytishchi_worn.blend
+```
 
 Стену корта с росписью 2026 года вместо «МЫТИЩИ» даёт ключ `--wall 2026`:
 
@@ -81,7 +87,7 @@ python map/generator16/build_scene16.py --paint 2023 --out map/Mytishchi_2023.bl
 bash map/build.sh
 ```
 
-Скрипт создаёт `map/build/venv`, ставит `map/requirements.txt`, строит сцену QA18 и
+Скрипт создаёт `map/build/venv`, ставит `map/requirements.txt`, строит сцену QA19 и
 прогоняет её проверки. Журнал пишется в `map/build/build.log`. Скрипт падает, если в отчёте сцены есть ошибки.
 С флагом `--base` собираются старая базовая сцена, мини-сцена и GLB-превью,
 с `--base --renders` ещё и перерисовываются `qa/renders/`.
@@ -94,7 +100,7 @@ bash map/build.sh --base --renders
 «3D Viewer» Windows, в Blender (File → Import → glTF 2.0) или в любом просмотрщике glTF. Это только
 превью: в нём нет коллизии и свойств ReSkate, мод собирается из `Mytishchi.blend`.
 
-Чтобы изменить размер в QA18, поправь `map/generator16/measure.json` и снова запусти `map/build.sh`.
+Чтобы изменить размер в QA19, поправь `map/generator16/measure.json` и снова запусти `map/build.sh`.
 Старая сцена использует `map/parameters.json` и собирается командой `bash map/build.sh --base`.
 Повторная сборка с теми же данными даёт ту же геометрию.
 
@@ -130,8 +136,8 @@ conversion-report.json), `project\` (проект Studio), `out\` (собран�
 - иконка `map\icon.png` 256 × 256 (делает `tools/make_icon.py`) передаётся через `--icon`, если CLI
   знает этот ключ, иначе кладётся в корень проекта как `icon.png`.
 
-По умолчанию берётся самая новая нумерованная сцена. QA18 собирается как отдельный мод «Mytishchi CPKiO QA18»
-(id карты `mytishchi_cpkio_qa18`), поэтому ранее установленные сборки не заменяются. Ключ `-Base` собирает старую
+По умолчанию берётся самая новая нумерованная сцена. QA19 собирается как отдельный мод «Mytishchi CPKiO QA19»
+(id карты `mytishchi_cpkio_qa19`), поэтому ранее установленные сборки не заменяются. Ключ `-Base` собирает старую
 сцену как `mytishchi_cpkio_v2`.
 
 Шаги скрипта вручную, на примере старой базовой сцены:

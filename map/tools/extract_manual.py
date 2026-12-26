@@ -1,7 +1,7 @@
 """Turn an edited copy of the map into a small manual-edit file for map/manual/.
 
     python map/tools/extract_manual.py lesha/inbox/2026-12-20_bench.blend
-    python map/tools/extract_manual.py lesha/inbox/2026-12-20_bench.blend --name 20_lesha_bench --ref map/Mytishchi_QA18.blend
+    python map/tools/extract_manual.py lesha/inbox/2026-12-20_bench.blend --name 20_lesha_bench --ref map/Mytishchi_QA19.blend
 
 The edited file is a copy of download/Mytishchi_Blender.blend changed in Blender. The reference is found by itself:
 the scene map/Mytishchi_QA<n>.blend of the same version (or map/Mytishchi.blend for the older base scene).

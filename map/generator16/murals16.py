@@ -190,6 +190,7 @@ def main(only=None, raw=None):
 def bake(only, raw=None):
     cv2.setNumThreads(1)
     only = [only]
+    t16.measured()                                             # the photographs are laid on the surface they show
     res = t16.build(verbose=False)
     T = tile()
     tgt = T.reshape(-1, 3).mean(axis=0)

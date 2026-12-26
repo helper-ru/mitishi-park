@@ -51,6 +51,7 @@ MARGIN = 0.4                                                     # bare concrete
 
 class Ground:
     def __init__(self):
+        t16.measured()                                             # the photographs are laid on the surface they show
         res = t16.build(verbose=False)
         self.tree = BVHTree.FromPolygons([Vector(p) for p in res["xyz"]], [tuple(map(int, t)) for t in res["tris"][~np.asarray(res["is_wall"], bool)]])
 

@@ -1,8 +1,10 @@
 """QA16 terrain: a height field measured from the real photographs, not from the old plan.
 
 All lines come from measure.json (metres, origin at the corner F1, X along the long side, Y up the plan, Z up;
-the street, the court, the bowl floor and the path share the level 0, as in the park). Every quarter pipe in the park
-is built with one radius of 3 m, so a transition is defined by its lip line with heights and that radius.
+the street, the court, the bowl floor and the path share the level 0, as in the park). A transition is defined by its lip line
+with heights and one radius. The photographs gave about 3 m for all of them; since QA19 they are a little steeper (2.6 m in the bowl,
+2.4 m at the street quarter), as the riders of the park remember them. plan0() leads from the built surface back to the measured one:
+the paint sampled from the photographs keeps its place along the arc.
 
 surface(P) of each region gives the height; build() triangulates all regions together and puts vertical walls
 where two regions meet at different heights.
@@ -27,7 +29,19 @@ COURT_TO_WALL = 0.9
 EAST_EDGE = 47.45                 # x of the concrete edge along the east path
 CURB = 0.37                       # width of the light border of the paths
 M = json.loads((HERE / "measure.json").read_text(encoding="utf-8"))
-R = 3.0                                     # radius of the transitions, m
+R0 = 3.0                                    # radius measured on the photographs, m
+R, R_STREET, R_VOLCANO = 2.6, 2.4, 2.4      # radii as built, m
+W_ROLL = {"A": (3.35, 3.10), "B": (3.0, 2.75)}                # length of the concrete roll-ins: measured, as built
+Z0 = {}                                     # heights of the lips before they were levelled (smooth_lips)
+LEVEL = True
+
+
+def measured():
+    """The surface exactly as the photographs gave it: murals16.py and stains16.py sample their pictures on it."""
+    global R, R_STREET, R_VOLCANO, LEVEL
+    R, R_STREET, R_VOLCANO, LEVEL = R0, R0, 2.75, False
+    for k, (a, _) in list(W_ROLL.items()):
+        W_ROLL[k] = (a, a)
 
 
 def arr(name, src=None):
@@ -39,6 +53,17 @@ def quarter(d, H, r=R):
     w = np.sqrt(np.maximum(2 * r * H - H * H, 1e-9))
     t = np.clip(w - d, 0, None)
     return np.where(d <= 0, H, r - np.sqrt(np.maximum(r * r - np.minimum(t, r) ** 2, 0)))
+
+
+def width(H, r=R):
+    """Length of a circular transition in plan."""
+    return np.sqrt(np.maximum(2 * r * H - H * H, 1e-9))
+
+
+def rows_at(H, r, n):
+    """Distances from the lip of n rows of points at equal steps of the angle."""
+    a = np.arccos(np.clip(1 - H / r, -1, 1))
+    return [np.maximum(width(H, r) - r * np.sin(a * (1 - k / n)), 0) + (0.05 if k == n else 0) for k in range(1, n + 1)]
 
 
 def rolled(d, H, w):
@@ -97,6 +122,14 @@ class Lip:
     @property
     def xy(self):
         return self.p[:, :2]
+
+
+def lip_foot(lip, p):
+    """Nearest point of a lip in plan."""
+    v = lip.b[:, :2] - lip.a[:, :2]
+    t = np.clip(((p - lip.a[:, :2]) * v).sum(1) / np.maximum((v * v).sum(1), 1e-12), 0, 1)
+    q = lip.a[:, :2] + v * t[:, None]
+    return q[np.argmin(((q - p) ** 2).sum(1))]
 
 
 RAMP_K = 0.35
@@ -187,6 +220,10 @@ def smooth_lips(T):
         if spec["dz"]:
             z = z + np.interp(s, *np.array(spec["dz"], float).T)
         z = np.convolve(np.pad(z, 3, mode="edge"), np.array([1, 2, 3, 4, 3, 2, 1]) / 16.0, mode="valid")
+        if spec.get("soft"):                                                # one bend of the pipe runs into the next, no corners in the height
+            g = np.exp(-0.5 * ((s[:, None] - np.r_[s, -s[1:], 2 * s[-1] - s[:-1]][None]) / spec["soft"]) ** 2)
+            g *= np.tile(np.gradient(s), 3)[np.r_[0:len(s), len(s) + 1:3 * len(s) - 1]][None]
+            z = g @ np.r_[z, 2 * z[0] - z[1:], 2 * z[-1] - z[:-1]] / g.sum(1)
         if spec.get("zy"):
             t = np.array(spec["zy"], float)
             z = np.where(xy[:, 1] <= t[-1, 0], np.interp(xy[:, 1], t[:, 0], t[:, 1]), z)
@@ -200,12 +237,30 @@ def smooth_lips(T):
             T[k] = Q[j[0]:j[-1] + 1].tolist()
             T["ix"][k] = [int(v) for v in j - j[0]]
             i += n - 1
+    # the tongue: funbox top and spine share one level, an even slope leads down to it from the deck
+    g = M["tongue"]
+    for k in ("Q2", "S1", "S2"):
+        P = arr(k, T)
+        Z0[k] = P[:, 2].copy()
+        if LEVEL:
+            P[:, 2] = tongue(P, g["lip"] if k == "Q2" else g["z"])
+        T[k] = P.tolist()
     T["N4"][0] = T["Q4"][-1]
     for k, a, b in (("A", "Q1", "Q2"), ("B", "S2", "Q3")):                      # poured concrete between the pipes
         P = arr(k, T)
         P[0], P[-1] = T[a][-1], T[b][0]
         Q, ix = fair(P)
+        Z0[k] = Q[:, 2].copy()
+        if k == "B" and LEVEL:
+            Q[:, 2] = tongue(Q, Q[-1, 2])
         T[k], T["ix"][k] = Q.tolist(), [int(v) for v in ix]
+
+
+def tongue(P, z0):
+    """Height of the lips round the tongue: z0 at the deck, M["tongue"]["z"] on the funbox and the spine, a function of x + y between."""
+    g = M["tongue"]
+    k = np.clip((P[:, 0] + P[:, 1] - g["from"]) / (g["to"] - g["from"]), 0, 1)
+    return z0 + (g["z"] - z0) * k * k * (3 - 2 * k)
 
 
 def smax(a, b, k=0.06):
@@ -226,6 +281,9 @@ class Model:
         W = np.vstack([arr("Q1", T), arr("A", T)[1:], arr("Q2", T)[1:], arr("S1", T)[1:]])
         E = np.vstack([arr("S2", T), arr("B", T)[1:], arr("Q3", T)[1:]])
         self.lipW, self.lipE = Lip(W), Lip(E)
+        z0 = {k: Z0.get(k, np.array(T[k], float)[:, 2]) for k in T if k != "ix"}
+        self.hW = np.r_[z0["Q1"], z0["A"][1:], z0["Q2"][1:], z0["S1"][1:]]
+        self.hE = np.r_[z0["S2"], z0["B"][1:], z0["Q3"][1:]]
         self.lipL = Lip(T["L"])
         self.lipLo = Lip(T["L_out"])
         self.lipQ4 = Lip(np.vstack([arr("Q4", T), arr("N4", T)[1:]]))      # with the short west side (fk_sajt_07, _08)
@@ -234,6 +292,7 @@ class Model:
         self.sS2 = self.L["S2"].s0[-1]
         self.sB = self.sS2 + self.L["B"].s0[-1]
         self.sQ4 = self.lipQ4.s0[-1] - self.L["N4"].s0[-1]
+        self.hS = float(self.L["S1"].p[-1, 2])                    # height of the spine at its end
         self.vol = M["volcano"]
         self.ridge = Lip(M["ridge"])
         self._polys()
@@ -251,7 +310,7 @@ class Model:
     def west(self, P):
         d, s, H, _ = self.lipW.near(P)
         q = quarter(d, H)
-        w = 3.35
+        w = W_ROLL["A"][1]
         k = np.clip((self.past(P, "Q1", -1) + 0.2) / 1.6, 0, 1) * np.clip((0.3 - self.past(P, "Q2", 0)) / 1.3, 0, 1)
         k = k * k * (3 - 2 * k)
         return q * (1 - k) + rolled(d, H, w) * k
@@ -263,7 +322,7 @@ class Model:
         # lie on this surface within 11 cm at the bend (a blend that starts 1.6 m earlier is 30 cm too high there)
         k = np.clip((self.past(P, "S2", -1) + 0.4) / 1.7, 0, 1) * np.clip((1.0 - self.past(P, "Q3", 0)) / 2.2, 0, 1)
         k = k * k * (3 - 2 * k)
-        return q * (1 - k) + rolled(d, H, 3.0) * k
+        return q * (1 - k) + rolled(d, H, W_ROLL["B"][1]) * k
 
     def hump(self, P):
         """The mound at the end of the spine: across it the radius of the spine goes on, along it a soft back falls to
@@ -273,14 +332,14 @@ class Model:
         u = np.maximum(np.abs(P[:, 0] - self.tip[0]) - 0.05, 0)
         v = np.maximum(P[:, 1] - self.tip[1], 0)
         h = np.where(v < 0.66, 0.57 * v * v, (v - 0.33) / 1.33)
-        z = quarter(np.hypot(u, h), 1.36)
+        z = quarter(np.hypot(u, h), self.hS)
         cap = 0.72 - 0.03 * v
         k = 0.02 + 0.20 * np.clip(v / 0.5, 0, 1)
         m = np.clip(0.5 + 0.5 * (cap - z) / k, 0, 1)
         return cap + (z - cap) * m - k * m * (1 - m)
 
     def hump_outline(self):
-        w = np.sqrt(2 * R * 1.36 - 1.36 ** 2)
+        w = width(self.hS)
         a = np.linspace(0, np.pi, 49)
         x, y = self.tip
         q = np.column_stack([x + (w + 0.05) * np.cos(a), y + 0.33 + 1.33 * w * np.sin(a)])
@@ -288,7 +347,7 @@ class Model:
 
     def volcano(self, P):
         d = np.linalg.norm(P - np.array(self.vol["c"]), axis=1) - self.vol["r0"]
-        return quarter(np.maximum(d, 0), self.vol["h"], 2.75)
+        return quarter(np.maximum(d, 0), self.vol["h"], R_VOLCANO)
 
     def ridge_z(self, P):
         d, s, H, _ = self.ridge.near(P)
@@ -319,6 +378,34 @@ class Model:
         P = np.asarray(P, float)
         z = self.hump(P)
         return tilt(P, np.where(z < 0.004, 0.0, z))
+
+    def plan0(self, P):
+        """Place on the measured surface (radius R0) with the same way down from the lip: the paint and the stains were sampled there."""
+        P = np.asarray(P, float)[:, :2]
+        best, out = np.full(len(P), 1e9), P.copy()
+        for lip, h0, r, roll in ((self.lipW, self.hW, R, (self.sQ1, self.sA, W_ROLL["A"])), (self.lipE, self.hE, R, (self.sS2, self.sB, W_ROLL["B"])),
+                                 (self.lipL, None, R, None), (self.lipQ4, None, R_STREET, None)):
+            d, s, H, _ = lip.near(P)
+            H0 = H if h0 is None else np.interp(s, lip.s0, h0)
+            w1, w0 = width(H, r), width(H0, R0)
+            a1, a0 = np.arccos(np.clip(1 - H / r, -1, 1)), np.arccos(np.clip(1 - H0 / R0, -1, 1))
+            down = r * (a1 - np.arcsin(np.clip((w1 - np.minimum(d, w1)) / r, 0, 1)))       # way along the arc
+            e = w0 - R0 * np.sin(np.clip(a0 - down / R0, 0, None)) - np.minimum(d, w1)
+            if roll:
+                k = np.clip((np.minimum(s - roll[0], roll[1] - s)) / 1.2, 0, 1)
+                e = e * (1 - k) + np.minimum(d, roll[2][1]) * (roll[2][0] / roll[2][1] - 1) * 0.5 * k
+            e = e * np.clip(1 - (d - w1) / 1.0, 0, 1)                                       # fades out on the floor
+            q = np.array([lip_foot(lip, p) for p in P]) if len(P) else P
+            m = (d < best) & (d > 1e-6)
+            out[m] = (P + (P - q) / np.maximum(d, 1e-6)[:, None] * e[:, None])[m]
+            best = np.minimum(best, d)
+        c, r0, h = np.array(self.vol["c"]), self.vol["r0"], self.vol["h"]
+        q = np.linalg.norm(P - c, axis=1)
+        d, w1, w0 = q - r0, float(width(h, R_VOLCANO)), float(width(h, 2.75))
+        m = (d > 1e-6) & (d < w1 + 1) & (d < best)
+        x = np.minimum(d, w1) * (w0 / w1 - 1) * 0.4 * np.clip(1 - (d - w1) / 1.0, 0, 1)
+        out[m] = (P + (P - c) / np.maximum(q, 1e-6)[:, None] * x[:, None])[m]
+        return out
 
     # ---- the raised north-east plaza ----------------------------------------------------------------------
     def plaza(self, Y):
@@ -408,8 +495,8 @@ class Model:
     def z_street(self, P):
         P = np.asarray(P, float)
         d, s, H, _ = self.lipQ4.near(P)
-        q = quarter(d, H)
-        b = bank(d, H, 1.62, 2.3)
+        q = quarter(d, H, R_STREET)
+        b = bank(d, H, 1.50, 2.0)
         k = np.clip((s - (self.sQ4 - 0.6)) / 2.2, 0, 1)
         k = k * k * (3 - 2 * k)
         z = q * (1 - k) + b * k
@@ -536,12 +623,25 @@ class Model:
 
     def z_deckD(self, P):
         P = np.asarray(P, float)
+        # the bank D is a radius: along the boards of the seat it starts at their end and is steepest at the top (v2_045, v1_118);
+        # towards the pipe it takes on the softer curve of the roll-in A
         y0, y1 = M["D_bank_v"]
-        t = np.clip((y0 - P[:, 1]) / (y0 - y1), 0, 1)
-        z = 1.28 + (1.79 - 1.28) * t
-        d, s, H, _ = self.lipW.near(P)
-        k = np.clip(d / 0.35, 0, 1)
-        return H * (1 - k) + z * k
+        a = self.L["A"].p[: self.ix["A"][6] + 1]
+
+        def bank_d(P):
+            t = np.clip((y0 - P[:, 1]) / (y0 - y1), 0, 1)
+            za = np.interp(-P[:, 1], -a[:, 1], a[:, 2])
+            k = np.clip((P[:, 0] - 1.3) / 6.5, 0, 1)
+            k = k * k * (3 - 2 * k)
+            z = (1.28 + (1.79 - 1.28) * t * t) * (1 - k) + za * k
+            d, s, H, _ = self.lipW.near(P)
+            k = np.clip(d / 0.35, 0, 1)
+            return H * (1 - k) + z * k, t
+        # and it meets the upper deck without a step
+        x = np.linspace(0.0, np.interp(-y1, -a[:, 1], a[:, 0]), 80)
+        E = np.column_stack([x, np.full(80, y1)])
+        z, t = bank_d(P)
+        return z + np.interp(P[:, 0], x, self.z_deckW(E) - bank_d(E)[0]) * t * t
 
     def z_Ldeck(self, P):
         P = np.asarray(P, float)
@@ -617,15 +717,19 @@ PATHS_ON = [([(4.80, 51.0), (5.1, 55.5), (6.3, 60.0), (9.5, 66.0), (15.0, 74.0),
             ([(-26.0, 40.8), (-23.3, 42.9), (-18.8, 46.2), (-13.3, 50.1), (-6.0, 54.0), (0.8, 57.5), (5.7, 59.0)], 2.1)]
 
 
+ALLEY_BENCHES = 1.0 + 5.4 * np.arange(-6, 8)          # along the street
+
+
 def ground_polys(m):
     """Paths (pavers; main: without the places of the benches) and the lawn around the concrete."""
-    pp = [np.array(p)[:, :2] for p in M["paths"][:6]]         # the last two are asphalt and gravel, see build()
+    pp = [np.array(p)[:, :2] for p in M["paths"][:7]]         # the last two are asphalt and gravel, see build()
     big = pp[0]                                     # its inner side only has to reach under the concrete
     big[(big[:, 0] > 47.7) & (big[:, 0] < 48.0) & (big[:, 1] < 3), 0] = 47.2
     paths = unary_union([Polygon(p).buffer(0) for p in pp] + [LineString(a).buffer(w / 2, cap_style="flat") for a, w in PATHS_ON])
     main = unary_union([Polygon(p).buffer(0) for p in pp[:2]] + [LineString(a).buffer(w / 2, cap_style="flat") for a, w in PATHS_ON])
     lawn = shapely.box(-110, -110, 190, 175)
-    walks = unary_union([street_band(73.2, 75.6), street_band(90.5, 93.0)])
+    # every turquoise bench of the alley has its own light paving (v1_086, v1_100)
+    walks = unary_union([street_band(73.2, 75.6), street_band(90.5, 93.0)] + [street_band(75.55, 76.80, s - 2.15, s + 1.25) for s in ALLEY_BENCHES])
     return paths, main, lawn, walks, street_band(95.6, 118.2)
 
 
@@ -669,6 +773,7 @@ def build(m=None, verbose=True):
              ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
              ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lambda P: lawn_z(P) + 0.015, "road"),
              ("gravel", Polygon(chaikin(M["gravel"], 2)).buffer(0), lambda P: lawn_z(P) + 0.015, "gravel"),
+             ("alley", street_band(73.42, 75.38), lawn_z, "path"),               # grey between two light borders (v1_086, v1_100)
              ("walk", walks, lawn_z, "path_border"),
              ("road", road, lambda P: lawn_z(P) - 0.12, "road"),
              ("lawn", lawn, lawn_z, "grass")]
@@ -720,7 +825,7 @@ def build(m=None, verbose=True):
             pts.append((float(p[0]), float(p[1])))
         return idx[k]
 
-    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb", "walk", "road", "asph", "gravel")])
+    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb", "walk", "alley", "road", "asph", "gravel")])
     corebuf = core.buffer(0.3)
     parts = [np.array(g.coords) for g in (net.geoms if hasattr(net, "geoms") else [net]) if g.length >= 1e-3]
     nodes = np.unique(np.vstack(parts), axis=0)
@@ -749,7 +854,7 @@ def build(m=None, verbose=True):
     extra = []
     byname = {n: q for n, q, _, _ in polys}
 
-    def rows(lip, region, wfun, n=13, step=0.28):
+    def rows(lip, region, wfun, n=13, step=0.28, r=R):
         ln = LineString(lip.xy)
         S = np.arange(0, ln.length + step / 2, step)
         base = np.array([ln.interpolate(s).coords[0] for s in S])
@@ -759,27 +864,29 @@ def build(m=None, verbose=True):
         nr = np.column_stack([-tan[:, 1], tan[:, 0]])
         _, _, H, _ = lip.near(base + 1e-6)
         w = wfun(H, S)
+        arc = rows_at(H, r, n)
+        plain = np.abs(w - width(H, r) - 0.05) < 1e-6             # circular transition: rows at equal steps of the angle
         area_ = unary_union([byname[r_] for r_ in ((region, "bowlS") if region == "bowl" else (region,))])
         prep = shapely.prepared.prep(area_.buffer(-0.07))
         for sg in (1, -1):
             for k in range(1, n + 1):
-                f = 1 - (1 - k / n) ** 1.0
-                P = base + sg * nr * (w * f)[:, None]
+                wf = np.where(plain, arc[k - 1], w * k / n)
+                P = base + sg * nr * wf[:, None]
                 d = lip.near(P)[0]
-                ok = np.abs(d - w * f) < 0.03
+                ok = np.abs(d - wf) < 0.03
                 for p in P[ok]:
                     if prep.contains(Point(p)):
                         extra.append(p)
-    qw = lambda H, S: np.sqrt(2 * R * H - H * H) + 0.05
-    rows(m.lipW, "bowl", lambda H, S: np.where((S > m.sQ1) & (S < m.sA), 3.4, qw(H, S)))
-    rows(m.lipE, "bowl", lambda H, S: np.where((S > m.sS2) & (S < m.sB), 3.05, qw(H, S)))
+    qw = lambda H, S: width(H) + 0.05
+    rows(m.lipW, "bowl", lambda H, S: np.where((S > m.sQ1) & (S < m.sA), W_ROLL["A"][1] + 0.05, qw(H, S)))
+    rows(m.lipE, "bowl", lambda H, S: np.where((S > m.sS2) & (S < m.sB), W_ROLL["B"][1] + 0.05, qw(H, S)))
     rows(m.lipL, "bowl", qw)
-    rows(m.lipQ4, "street", lambda H, S: np.where(S > m.sQ4, 2.4, qw(H, S)), n=11)
+    rows(m.lipQ4, "street", lambda H, S: np.where(S > m.sQ4, 2.2, width(H, R_STREET) + 0.05), n=11, r=R_STREET)
     vc = np.array(m.vol["c"])
-    for r in np.concatenate([[0.3], np.linspace(m.vol["r0"], m.vol["r0"] + 2.45, 11)]):
+    for r in np.concatenate([[0.3], m.vol["r0"] + width(m.vol["h"], R_VOLCANO) + 0.05 - (width(m.vol["h"], R_VOLCANO) + 0.05) * np.linspace(1, 0, 12)]):
         extra += list(_ring(max(8, int(2 * np.pi * r / 0.27)), r, vc))
     hx, hy = m.tip
-    for w in np.linspace(0.25, 2.45, 11):                          # rings of the mound at the end of the spine
+    for w in np.linspace(0.23, width(m.hS) - 0.05, 11):                          # rings of the mound at the end of the spine
         a = np.linspace(0, np.pi, max(7, int(np.pi * w * 1.2 / 0.24)))
         extra += list(np.column_stack([hx + w * np.cos(a), hy + 0.12 + 0.21 * np.sin(a) + 1.33 * w * np.sin(a)]))
     extra += [np.array([hx + x, hy + y]) for y in (0.16, 0.32, 0.5) for x in np.arange(-0.6, 0.61, 0.2)]

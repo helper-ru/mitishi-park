@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA18.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA19.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA18.blend] [--paint 2026|2023] [--wall 2023|2026]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA19.blend] [--paint 2026|2023] [--wall 2023|2026]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -38,8 +38,12 @@ M = t16.M
 MODES = ("triangle_mesh", "convex_parts", "hull", "none", "water")
 PAINT = sys.argv[sys.argv.index("--paint") + 1] if "--paint" in sys.argv else "2026"      # year of the murals
 WALL = sys.argv[sys.argv.index("--wall") + 1] if "--wall" in sys.argv else "2023"         # the court wall keeps the old paint with МЫТИЩИ (wish of the owner)
-WALL_TEX = {"2023": "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
-BOWL_TEX = {"2026": "qa18_mural_bowl.jpg", "2023": "qa16_mural_bowl.jpg"}[PAINT]
+# clean (default, the owner's wish of 26.12.2026): the big pieces fresh and bright, no scribbles, no puddles and dirt on the concrete;
+# worn: the state of the photographs with every tag, stain and leaf
+LOOK = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else ("clean" if PAINT == "2026" else "worn")
+CLEAN = LOOK == "clean"
+WALL_TEX = {"2023": "qa19_mural_F1.jpg" if CLEAN else "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
+BOWL_TEX = "qa19_mural_bowl.jpg" if CLEAN else {"2026": "qa18_mural_bowl.jpg", "2023": "qa16_mural_bowl.jpg"}[PAINT]
 TILE = 8.0                       # metres per repeat of the ground concrete
 
 # name -> (texture, metres per repeat, roughness, metallic, collision surface, invisible)
@@ -52,7 +56,7 @@ bs.MATS.update({
     "wall_cap":        (WALL_TEX, None, 0.6, 0.0, "concrete", False),
     "mural_F1":        (WALL_TEX, None, 0.75, 0.0, "concrete", False),
     "mural_bowl":      (BOWL_TEX, None, 0.75, 0.0, "concrete", False),
-    "mural_q2":        ("qa17_mural_Q2.jpg", None, 0.75, 0.0, "concrete", False),
+    "mural_q2":        ("qa19_mural_Q2.jpg" if CLEAN else "qa17_mural_Q2.jpg", None, 0.75, 0.0, "concrete", False),
     "ledges26":        ("qa17_ledges.jpg", None, 0.6, 0.0, "concrete", False),
     "tags":            ("qa17_tags.jpg", None, 0.7, 0.0, "concrete", False),
     "roof_beige":      ("qa18_roof.jpg", None, 0.6, 0.0, "metal", False),
@@ -63,7 +67,7 @@ bs.MATS.update({
     "path_border":     ("qa16_path_edge.jpg", 2.0, 0.9, 0.0, "concrete_rough", False),
     "joint":           ("qa16_joint.jpg", 1.0, 1.0, 0.0, "concrete", False),
     "steel_yellow":    ("qa18_yellow.jpg", 1.0, 0.5, 0.2, "metal", False),
-    "steel_worn":      ("qa18_yellow_worn.jpg", 1.0, 0.45, 0.6, "metal", False),
+    "steel_worn":      ("qa19_edge.jpg", 1.0, 0.45, 0.6, "metal", False),
     "ledge_black":     ("qa16_black.jpg", 1.0, 0.6, 0.0, "concrete", False),
     "ledge_logo":      ("qa16_logo.png", None, 0.6, 0.0, "concrete", False),
     "k_top":           ("qa16_ktop.jpg", 1.0, 0.85, 0.0, "concrete", False),
@@ -77,7 +81,8 @@ bs.MATS.update({
     "board_back":      ("metal_dark.png", 1.0, 0.5, 0.5, "metal", False),
     "ring_red":        ("qa16_red.jpg", 1.0, 0.4, 0.3, "metal", False),
     "wood_dark":       ("qa16_wood_dark.jpg", 1.0, 0.8, 0.0, "wood", False),
-    "wood":            ("qa16_wood.jpg", 1.0, 0.75, 0.0, "wood", False),
+    "wood":            ("qa19_wood_grey.jpg", 1.0, 0.75, 0.0, "wood", False),
+    "wood_deck":       ("qa19_wood_deck.jpg", 1.0, 0.8, 0.0, "wood", False),
     "bench_grey":      ("qa18_bench.jpg", 1.0, 0.9, 0.0, "concrete", False),
     "roof":            ("metal_galv.png", 1.0, 0.4, 0.5, "metal", False),
     "house9":          ("qa16_house9.jpg", None, 0.9, 0.0, "default", False),
@@ -249,7 +254,7 @@ def finish(ob):
 GROUPS = {"Bowl": ("bowl", "bowlS", "bowlE", "hump"), "Deck_West": ("deckW",), "Deck_D": ("deckD",),
           "L_Wall": ("Ldeck",), "Plaza_NE": ("ne", "skirt", "gapK", "gapL"),
           "Street": ("street", "streetS", "shelf", "f2bank", "plbank", "pltop", "pit"), "Court": ("court",),
-          "Paths": ("path", "pathb"), "Lawn": ("lawn", "walk", "road", "asph", "gravel")}
+          "Paths": ("path", "pathb"), "Lawn": ("lawn", "walk", "alley", "road", "asph", "gravel")}
 
 
 def wall_kind(label, low, c):
@@ -279,8 +284,8 @@ def build_ground(res):
     X, T, lab, low, wall = res["xyz"], res["tris"], res["label"], res["low"], res["is_wall"]
     mats = res["material"]
     mur = json.loads((HERE / "murals.json").read_text(encoding="utf-8")) if (HERE / "murals.json").exists() else {}
-    patches = {k: (Polygon(v["outline"]), v) for k, v in mur.get("bowl", {}).items()}
-    st = json.loads((HERE / "stains.json").read_text(encoding="utf-8")) if (HERE / "stains.json").exists() else {}
+    patches = {k: (Polygon(v["outline"]), v) for k, v in mur.get("bowl", {}).items() if not (CLEAN and k == "Q1")}
+    st = json.loads((HERE / "stains.json").read_text(encoding="utf-8")) if (HERE / "stains.json").exists() and not CLEAN else {}
     marks = {k: (Polygon(v["outline"]), v) for k, v in st.items()}
     lost = {}
     wl, ws = wall16.full_line()
@@ -294,6 +299,9 @@ def build_ground(res):
     zone = coll("10_Terrain")
     out = {}
     q2 = mural26_q2.Chart(res, t16.M["top"]) if PAINT == "2026" else None
+    use = np.unique(T[np.isin(lab, ("bowl", "bowlS", "bowlE", "hump", "street", "streetS")) & ~wall])
+    X0 = X[:, :2].copy()                       # where the picture of a point was taken: the radii of the photographs are a little longer
+    X0[use] = res["model"].plan0(X[use])
     for gname, regs in GROUPS.items():
         f = np.nonzero(np.isin(lab, regs))[0]
         if len(f) == 0:
@@ -313,7 +321,7 @@ def build_ground(res):
                     s = np.array([fl.project(Point(p[:2])) for p in P]) + ws[0]
                     uv[i], ok = wall16.wall_uv(s, P[:, 2])
                     misfit += not ok
-                elif PAINT == "2026" and mn == "ledge_black" and tags26.face_uv(P, c) is not None:
+                elif PAINT == "2026" and not CLEAN and mn == "ledge_black" and tags26.face_uv(P, c) is not None:
                     mn, uv[i] = "ledges26", tags26.face_uv(P, c)
                 else:
                     uv[i] = np.column_stack([a, P[:, 2]]) / (bs.MATS[mn][1] or 1.0)
@@ -329,19 +337,21 @@ def build_ground(res):
                         if q is not None:
                             mn, uv[i] = "mural_q2", q
                     if mn == "concrete" and gname == "Bowl":
+                        O = X0[t]
                         for nm, (pg, v) in patches.items():
-                            if pg.contains(Point(c[:2])):
+                            if pg.contains(Point(O.mean(axis=0))):
                                 x0, y0, w, h = v["rect"]
                                 au, av, aw, ah = v["atlas"]
                                 mn = "mural_bowl"
-                                uv[i] = np.column_stack([au + (P[:, 0] - x0) / w * aw, av + (P[:, 1] - y0) / h * ah])
+                                uv[i] = np.column_stack([au + (O[:, 0] - x0) / w * aw, av + (O[:, 1] - y0) / h * ah])
                                 break
                     if mn == "concrete":                           # small marks: the same concrete with stains baked in
-                        tp = Polygon(P[:, :2])
+                        O = X0[t]
+                        tp = Polygon(O)
                         for nm, (pg, v) in marks.items():
                             if tp.is_valid and pg.intersects(tp) and pg.intersection(tp).area > 1e-6:
                                 x0, y0, w, h = v["rect"]
-                                q = (P[:, :2] - [x0, y0]) / [w, h]
+                                q = (O - [x0, y0]) / [w, h]
                                 if (q < 0).any() or (q > 1).any():
                                     lost[nm] = lost.get(nm, 0) + pg.intersection(tp).area
                                     continue
@@ -395,7 +405,7 @@ def build_joints(res, G, c):
         p, q = [np.array([ln.interpolate(s + e).coords[0] for s in S]) for e in (-0.12, 0.12)]
         d = (q - p) / np.linalg.norm(q - p, axis=1)[:, None]
         H = np.interp(S, lip.s0, lip.p[:, 2])
-        w_ = k * np.sqrt(2 * t16.R * H - H * H)
+        w_ = k * t16.width(H, t16.R0)
         F = (p + q) / 2 + sd * w_[:, None] * np.column_stack([-d[:, 1], d[:, 0]])
         F = np.array([f for f, w0 in zip(F, w_) if abs(ln.distance(Point(f)) - w0) < 0.05])       # valley lines cut the rest
         feet += [(a, b) for a, b in zip(F[:-1], F[1:]) if np.linalg.norm(b - a) < 0.9]
@@ -480,8 +490,27 @@ def pipe(name, P, r, mat, c, sides=16, curve=True, tile=1.0):
     return ob
 
 
-def build_copings(c):
-    """Bent steel pipes let into the lips: 9 mm proud of the deck and about as much over the transition. The lips are straight
+def let_in(P, r, G, proud=0.009):
+    """Axis of a pipe let into the lip P: `proud` over the deck and the same over the transition, measured across its slope there."""
+    P = np.asarray(P, float).copy()
+    d = np.diff(P[:, :2], axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    n = np.column_stack([-d[:, 1], d[:, 0]])
+    m = (P[:-1, :2] + P[1:, :2]) / 2
+    if np.median(G.z(m + n * 0.06)) < np.median(G.z(m - n * 0.06)):      # to the deck
+        n = -n
+    a, b = np.vstack([n[:1], n]), np.vstack([n, n[-1:]])
+    w = a + b
+    w /= np.einsum("ij,ij->i", w, a)[:, None]                             # mitre of the two sides
+    fall = np.clip(P[:, 2] - G.z(P[:, :2] - w * 0.05), 0.02, 0.15) / 0.05
+    fall = np.convolve(np.pad(fall, 2, mode="edge"), np.ones(5) / 5, mode="valid")
+    P[:, :2] += w * ((r - proud) * np.tan(np.arctan(fall) / 2))[:, None]
+    P[:, 2] += proud - r
+    return P
+
+
+def build_copings(c, G):
+    """Bent steel pipes let into the lips: 9 mm proud of the deck and as much over the transition. The lips are straight
     runs and mitred corners already (terrain16.smooth_lips); red-brown paint worn on the top (v1_038, v1_006, v2_153), Q1 and the
     L wall are bare dark steel (v1_114, v1_022, v1_100)."""
     T = M["top"]
@@ -491,16 +520,15 @@ def build_copings(c):
                            ("L_Coping_Grind", "L", "coping_steel")):
         P = np.array(T[key], float)
         if key == "Q4":                            # the pipe also runs along the short west side of the shelf
-            pipe("Q4W_Coping_Grind", dens(P[:2] - [0, 0, r - 0.009], 0.16), r, mat, c, tile=4.0)
-            P = P[1:]
-        if key in ("Q1", "L"):
-            P = dens(P, 0.16)
-        P[:, 2] += 0.009 - r
-        pipe(name, P, r, mat, c, tile=4.0)
+            W = let_in(P, r, G)
+            pipe("Q4W_Coping_Grind", dens(W[:2], 0.16), r, mat, c, tile=4.0)
+            pipe(name, W[1:], r, mat, c, tile=4.0)
+            continue
+        P = let_in(P, r, G)
+        pipe(name, dens(P, 0.16) if key in ("Q1", "L") else P, r, mat, c, tile=4.0)
     r = 0.025                                      # spine: two pipes with 50 mm of concrete between them
     for name, key in (("S1_Coping_Grind", "S1"), ("S2_Coping_Grind", "S2")):
-        P = np.array(T[key], float)
-        P[:, 2] += 0.009 - r
+        P = let_in(T[key], r, G)
         pipe(name, P, r, "coping_red", c, tile=4.0)
         e = P[-1] if P[-1][1] > P[0][1] else P[0]  # the black paint of the end wall covers the ends of both pipes (hd_188)
         k = np.arange(16) * np.pi / 8
@@ -528,7 +556,7 @@ def build_rails(G, c):
     at = lambda A, B, s: A + (B - A) * s / np.linalg.norm((B - A)[:2])
     # R1: two pipes, posts at 0.1, 1.55, 3.05, 4.47, slanted east end down to the concrete; the posts go into the concrete without collars
     # and by 2026 the top is worn black (video of 25.08.2026, one metre away)
-    top1, low1 = ("rail_dark", "rail_worn") if PAINT == "2026" else ("rail_orange", "rail_paint")
+    top1, low1 = ("rail_dark", "rail_paint" if CLEAN else "rail_worn") if PAINT == "2026" else ("rail_orange", "rail_paint")
     r = 0.024
     A, B = np.array(R["R1"][0]), np.array(R["R1"][1])
     foot = np.array([*(B[:2] + (B - A)[:2] / np.linalg.norm((B - A)[:2]) * 0.34), 0])
@@ -591,7 +619,7 @@ def build_rails(G, c):
 
 # ---- ledges ----------------------------------------------------------------------------------------------------------------
 def slab(name, a, b, c, G=None, edge="steel_yellow", ends=("e0", "e1"), sides=("a", "b"), side_mat="ledge_black",
-         base=0.06, leg=0.055, end_mat=None, logo=None, end_tops=()):
+         base=0.06, leg=0.055, end_mat=None, logo=None, end_tops=(), end_edge=None, bright=None):
     """Ledge between two top edge polylines a and b (n, 3); vertical sides down to the ground, steel angles on edges.
 
     logo: (side, s0, s1) puts the lettering texture on a part of a side."""
@@ -618,25 +646,27 @@ def slab(name, a, b, c, G=None, edge="steel_yellow", ends=("e0", "e1"), sides=("
     parts = []
     ctr = (a[:, :2].mean(axis=0) + b[:, :2].mean(axis=0)) / 2
 
-    def edge_strip(P):
+    def edge_strip(P, mt=0):
         d = (P[-1] - P[0])[:2]
         d /= np.linalg.norm(d)
         nr = np.array([d[1], -d[0]])
         if (P[:, :2].mean(axis=0) - ctr) @ nr < 0:
             nr = -nr
         v, f = bs.angle_profile(np.asarray(P, float) + [nr[0] * 0.001, nr[1] * 0.001, 0.0015], nr, leg=leg, th=0.006)
-        parts.append((v, f, 0))
+        parts.append((v, f, mt))
     if "a" in sides:
         edge_strip(a)
     if "b" in sides:
         edge_strip(b)
     if "e0" in ends:
-        edge_strip(np.array([a[0], b[0]]) + [0, 0, 0.0015])        # clear of the side strips: equal planes give a black square at the corner
+        edge_strip(np.array([a[0], b[0]]) + [0, 0, 0.0015], 1)        # clear of the side strips: equal planes give a black square at the corner
     if "e1" in ends:
-        edge_strip(np.array([a[-1], b[-1]]) + [0, 0, 0.0015])
+        edge_strip(np.array([a[-1], b[-1]]) + [0, 0, 0.0015], 1)
     if parts:
         V2, F2, M2 = merge(parts)
-        e = make_mesh(f"{name}_Edge_Steel", V2, F2, [edge], M2, c, mode="none")
+        if bright:                                                       # paint kept on a part of the length
+            M2 = [1 if bright(np.mean([V2[i] for i in f], axis=0)) else m for f, m in zip(F2, M2)]
+        e = make_mesh(f"{name}_Edge_Steel", V2, F2, [edge, end_edge or edge], M2, c, mode="none")
         finish(e)
     if logo:
         side, s0, s1, h = logo
@@ -930,7 +960,8 @@ def small_details(G, drape, c):
                 uv.append([1 - a / n, 1 - b / n])                     # the photograph looks south: its right is west
             F.append((k, k + 1, k + 2, k + 3))
     V, F, uv = drape.quads(V, F, uv, 0.004, up=True)
-    make_mesh("Path_Spray", V, F, ["spray_teal"], collection=c, uv=uv, mode="none")
+    if not CLEAN:
+        make_mesh("Path_Spray", V, F, ["spray_teal"], collection=c, uv=uv, mode="none")
     # leaves and dirt against M1 and M2 and in the niche of the gap: strips with the dense side at the wall
     V, F, uv, lift = [], [], [], []
 
@@ -959,11 +990,12 @@ def small_details(G, drape, c):
     strip((m2[0, 0], m1[0, 1]), (m2[0, 0], m2[0, 1]), (-1, 0), 0.5, 1.1)
     strip((g[2, 0], g[2, 1] - 0.01), (g[2, 0] - 1.0, g[2, 1] - 0.01), (0, -1), 0.45, 2.1)
     V, F, uv = drape.quads(V, F, np.array(uv)[np.array(F).ravel()], lift, up=True)
-    make_mesh("Litter", V, F, ["litter"], collection=c, uv=uv, mode="none")
+    if not CLEAN:
+        make_mesh("Litter", V, F, ["litter"], collection=c, uv=uv, mode="none")
     # turquoise benches with bins on the far side of the alley to the north-east (v1_086, v1_078, v2_159)
     items, legs = [], []
     rot = math.atan2(t16.STREET_E[1], t16.STREET_E[0])
-    for s in 1.0 + 5.4 * np.arange(-6, 8):
+    for s in t16.ALLEY_BENCHES:
         at = lambda ds, dd: t16.street_xy(s + ds, 76.35 + dd)
         z = float(t16.lawn_z(np.array([at(0, 0)]))[0])
         for dd in (-0.22, -0.07, 0.08):
@@ -994,7 +1026,8 @@ def small_details(G, drape, c):
 
 def build_ledges(res, G, c):
     spine_mark(c)
-    m1_tag(c)
+    if not CLEAN:
+        m1_tag(c)
     L = M["ledges"]
     gz = lambda P: G.z(np.asarray(P, float)[:, :2])
     # M1: black hubba with both ends sloped to the ground; the south long edge and the ends carry the angle
@@ -1005,11 +1038,11 @@ def build_ledges(res, G, c):
     zt[0] = zt[-1] = 0.012
     a = np.column_stack([xs, np.full(len(xs), y0), zt])
     b = np.column_stack([xs, np.full(len(xs), y1), zt])
-    slab("M1", a, b, c, G, edge="steel_worn", ends=())
+    slab("M1", a, b, c, G, edge="steel_worn", ends=(), end_edge="steel_yellow", bright=lambda p: not xs[1] < p[0] < xs[-2])      # v1_114, v1_086
     # M2: low manual box in front of it
     m2 = np.array(L["M2"], float)
     slab("M2", lin([*m2[0]], [*m2[1]]),
-         lin([m2[0, 0], y0 - 0.002, m2[0, 2]], [m2[1, 0], y0 - 0.002, m2[1, 2]]), c, G, edge="steel_worn", sides=("a",))
+         lin([m2[0, 0], y0 - 0.002, m2[0, 2]], [m2[1, 0], y0 - 0.002, m2[1, 2]]), c, G, edge="steel_worn", end_edge="steel_yellow", sides=("a",))
     # M3: follows the west bank of the plaza and then runs level
     m3 = np.array(L["M3"], float)
     ya, yb = m3[:3, 1].mean(), m3[3:, 1].mean()
@@ -1081,20 +1114,22 @@ def build_ledges(res, G, c):
     # 9 cm yellow angle: still bright on the plaza side, worn on top (fk_sajt_20, en1UcQ50gLU kadr2 and kadr3, v1_102)
     v, f = bs.angle_profile(P, (1.0, 0.0), leg=0.09)
     top_ = [int(abs(np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[1]])[2]) > 0.7 * np.linalg.norm(np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[1]]))) for q in f]
-    finish(make_mesh("L3_Edge_Steel", v, f, ["steel_yellow", "steel_worn"], top_, collection=c, mode="none"))
+    finish(make_mesh("L3_Edge_Steel", v, f, ["steel_yellow" if PAINT == "2023" else "steel_worn", "steel_worn"], top_, collection=c, mode="none"))       # bare by 2024 (v1_078, v2_015)
     # torn paper notice on the black face, 0.29 x 0.21 m (en1UcQ50gLU_kadr3)
     q = np.array([[0.06, 0.0], [1.0, 0.0], [0.985, 0.82], [0.87, 1.0], [0.36, 0.99], [0.30, 0.93], [0.16, 0.92], [0.09, 0.76], [0.0, 0.5], [0.0, 0.26]])
     yn = 17.45
     x_ = np.interp(-yn, -lo[:, 1], lo[:, 0])
     zt_ = np.interp(-yn, -lo[:, 1], lo[:, 2]) - 0.09 - 0.06
     V = np.column_stack([np.full(len(q), x_ + 0.006), yn - 0.145 + 0.29 * q[:, 0], zt_ - 0.21 + 0.21 * q[:, 1]])
-    if PAINT == "2026":
+    if CLEAN:
+        pass
+    elif PAINT == "2026":
         tags_2026(Drape(res), c)                                             # by then only the silver underside of the notice is left
     else:
         make_mesh("L3_Notice", V, [tuple(range(len(q)))], ["notice"], collection=c, uv=q, mode="none")
     a, b = np.array(M["top"]["L"][-1], float), lo[-1]
     v, f = bs.angle_profile(lin([a[0] + 0.03, a[1], a[2] + 0.0015], b + [0, 0, 0.0015], 0.2), (0, -1), leg=0.09)
-    finish(make_mesh("L3_End_Steel", v, f, ["steel_worn"], collection=c, mode="none"))
+    finish(make_mesh("L3_End_Steel", v, f, ["steel_yellow"], collection=c, mode="none"))
     # yellow angle of the gap kicker and its lettering
     g = np.array(M["gap"], float)
     P = lin(g[3], g[2], 0.3)
@@ -1404,12 +1439,13 @@ def court_frame():
 def build_basket(c):
     A, uB, uD, LB, LD = court_frame()
     at = lambda x, y: A + uB * x + uD * y                     # x along the wall, y away from it
-    x0 = 9.76                                                 # board solved from v2_144 and v2_126 together
-    base = 2.68 - 1.575 + 0.375 + 0.03                        # so that the plane of the board is 2.68 m from the wall edge
-    post = at(x0, 1.2)
+    HB = M["hoop"]                                            # solved from eight photos together (rest under 2 px): fk_01, s05, s07-s10, v2_123, v2_126
+    x0, dz = HB["along"], HB["ring_z"] - 3.05
+    base = HB["ring"] - 1.575                                 # the plane of the board is 0.405 m behind the centre of the ring
+    post, pz = at(x0, HB["post"]), HB["post_top"]
     rot = math.atan2(uB[1], uB[0])
     parts = []
-    v, f = box(*post, -0.05, 0.16, 0.16, 2.55, rot)
+    v, f = box(*post, -0.05, 0.16, 0.16, pz + 0.05, rot)
     parts.append((v, f, 0))
     v, f = box(*post, 0.0, 0.40, 0.40, 0.02, rot)
     parts.append((v, f, 0))
@@ -1417,9 +1453,9 @@ def build_basket(c):
     make_mesh("H2_Basket_Post", V, F, ["metal_dark"], MM, c, mode="convex_parts")
     # arm: from the clamp at 2.35 m obliquely up to the board
     brd = at(x0, base + 1.575 - 0.375 - 0.03)                  # plane of the board
-    hub = np.array([*at(x0, base + 1.575 - 0.375 - 0.18), 3.08])
+    hub = np.array([*at(x0, base + 1.575 - 0.375 - 0.18), 3.08 + dz])
     parts = []
-    a = np.array([*post, 2.30])
+    a = np.array([*post, pz - 0.20])
     d = hub - a
     n = np.cross(d, [*uB, 0])
     n /= np.linalg.norm(n)
@@ -1430,17 +1466,17 @@ def build_basket(c):
         parts.append((V, F, 0))
     for sx in (-0.86, 0.86):                                   # braces to the upper corners of the board
         q = a + d * 0.13                                        # they start on the arm and hold the frame under its top bar (thumb, v1_064, v2_144)
-        v, f = tube([[*(q[:2] + uB * np.sign(sx) * 0.05), q[2] + 0.05], [*at(x0 + sx, base + 1.575 - 0.375 - 0.035), 3.90]], 0.011, 6)
+        v, f = tube([[*(q[:2] + uB * np.sign(sx) * 0.05), q[2] + 0.05], [*at(x0 + sx, base + 1.575 - 0.375 - 0.035), 3.90 + dz]], 0.011, 6)
         parts.append((v, f, 0))
-    v, f = box(*post, 2.20, 0.20, 0.20, 0.20, rot)             # clamp of the arm
+    v, f = box(*post, pz - 0.30, 0.20, 0.20, 0.20, rot)             # clamp of the arm
     parts.append((v, f, 0))
     p = at(x0, base + 1.575 - 0.375 - 0.115)
-    v, f = box(p[0], p[1], 2.99, 0.24, 0.13, 0.17, rot)         # head plate behind the board
+    v, f = box(p[0], p[1], 2.99 + dz, 0.24, 0.13, 0.17, rot)         # head plate behind the board
     parts.append((v, f, 0))
     V, F, MM = merge(parts)
     finish(make_mesh("H2_Basket_Arm", V, F, ["metal_dark"], MM, c, mode="none"))
     # clear board: white frame, shooter square; the clear sheet itself is only a collision plate
-    bw, bh, z0 = 1.80, 1.05, 2.88
+    bw, bh, z0 = 1.80, 1.05, 2.88 + dz
     parts = []
 
     def seg(cu, cz, su, sz, th=0.03, off=0.0):
@@ -1462,11 +1498,11 @@ def build_basket(c):
     ring = at(x0, base + 1.575)
     r = 0.2285
     parts = []
-    pts = [(*(ring + uB * r * math.cos(t) + uD * r * math.sin(t)), 3.05) for t in np.linspace(0, 2 * math.pi, 33)]
+    pts = [(*(ring + uB * r * math.cos(t) + uD * r * math.sin(t)), 3.05 + dz) for t in np.linspace(0, 2 * math.pi, 33)]
     v, f = tube(pts, 0.010, 8, cap=False)
     parts.append((v, f, 0))
     p = at(x0, base + 1.575 - r - 0.06)
-    v, f = box(p[0], p[1], 2.90, 0.16, 0.14, 0.15, rot)
+    v, f = box(p[0], p[1], 2.90 + dz, 0.16, 0.14, 0.15, rot)
     parts.append((v, f, 0))
     V, F, MM = merge(parts)
     make_mesh("H4_Ring", V, F, ["ring_red"], MM, c, mode="none")
@@ -1478,7 +1514,7 @@ def build_basket(c):
             for i, t in enumerate(np.linspace(0, 1, 5)):
                 an = 2 * math.pi * (k / n + sg * t * 0.18)
                 rr = r * (1 - 0.42 * t)
-                pts.append((*(ring + uB * rr * math.cos(an) + uD * rr * math.sin(an)), 3.045 - 0.42 * t))
+                pts.append((*(ring + uB * rr * math.cos(an) + uD * rr * math.sin(an)), 3.045 + dz - 0.42 * t))
             v, f = tube(pts, 0.0035, 4, cap=False)
             parts.append((v, f, 0))
     V, F, MM = merge(parts)
@@ -1546,30 +1582,26 @@ def build_canopy(c):
 
 
 def build_bench_d1(res, G, c):
-    """Long wooden seat on the deck edge above the bank D (v2_045): slats along the length on a low black frame."""
+    """Wooden end of the upper deck above the bank D (v2_045, v1_118): boards along the length that lie on the concrete, almost level with
+    it, and three boards in front of the step. The bank starts where the boards end, so no wood runs into the concrete."""
     q = np.array(M["D1_bench"], float)
-    x0, x1 = q[:, 0].min(), q[:, 0].max()
-    y0, y1 = q[:, 1].min(), q[:, 1].max()
-    x0, y1 = max(x0, -0.05), float(M["D_wall"][0][1]) - 0.06                    # up to the corner of the fence (v1_118)
+    y0, y1 = q[:, 1].min(), float(M["D_wall"][0][1]) - 0.06                     # up to the corner of the fence (v1_118)
+    x0 = max(q[:, 0].min(), -0.05)
     dw = np.array(M["D_wall"], float)
-    xf = float(dw[:, 0].mean()) + 0.055                              # the seat ends flush with the boards below it (v1_118)
-    x1 = xf
-    z = float(G.z([[0.4, (y0 + y1) / 2]])[0])
+    xf = lambda y: float(np.interp(-y, -dw[:, 1], dw[:, 0]))         # face of the step
+    off = 0.040                                                      # the seat ends flush with the boards below it (v1_118)
     n = 9
-    w = (x1 - x0) / n
-    planks("D1_Bench_Wood", [((x0 + w * (k + 0.5), (y0 + y1) / 2, z + 0.115, w - 0.012, y1 - y0, 0.04), 1) for k in range(n)],
-           "wood", c)
-    # the step to the bank D under the seat is clad with three boards (v1_118, v2_045)
-    ya, yb = y0, y1
-    h = (z + 0.105 - 1.285) / 3
-    planks("D1_Front_Boards", [((xf - 0.0175, (ya + yb) / 2, 1.285 + h * k, 0.035, yb - ya, h - 0.012), 1) for k in range(3)],
-           "wood_dark", c, mode="none")
-    parts = []
-    for y in np.linspace(y0 + 0.1, y1 - 0.1, 5):
-        v, f = box((x0 + x1) / 2 - 0.03, y, z - 0.01, x1 - x0 - 0.10, 0.06, 0.125)
-        parts.append((v, f, 0))
-    V, F, MM = merge(parts)
-    make_mesh("D1_Bench_Frame", V, F, ["metal_dark"], MM, c, mode="none")
+    top = max(float(np.nanmax(G.z([[x, y] for x in np.linspace(x0, xf(y) - 0.02, 5)], prefer="deckW"))) for y in np.linspace(y0 + .02, y1 - .02, 7))
+    x1 = (xf(y0) + xf(y1)) / 2
+    rot = math.atan2(xf(y0) - xf(y1), y1 - y0)                       # the step is not quite parallel to the axis
+    w = (x1 + off - x0) / n
+    L = y1 - y0
+    planks("D1_Bench_Wood", [((x0 + w * (k + 0.5), (y0 + y1) / 2, top + 0.004, w - 0.012, L, 0.040, rot * (k + 1) / n), 1) for k in range(n)], "wood_deck", c)
+    ym = np.linspace(y0, y1, 9)
+    low = float(np.nanmax(G.z([[xf(y) + 0.06, y] for y in ym], prefer="deckD"))) + 0.018          # above the highest place of the lower deck
+    h = (top + 0.002 - low - 0.022) / 3
+    z = [low, low + h + 0.022, low + 2 * h + 0.022]                                     # a dark gap above the lowest board
+    planks("D1_Front_Boards", [((x1 + 0.019, (y0 + y1) / 2, q_, 0.032, L, h - 0.010, rot), 1) for q_ in z], "wood_dark", c, mode="none")
 
 
 def build_furniture(res, G, c):
@@ -1579,7 +1611,7 @@ def build_furniture(res, G, c):
         a, b = np.array(a[:2], float), np.array(b[:2], float)
         z = gz((a + b) / 2)
         mid, d = (a + b) / 2, (b - a) / np.linalg.norm(b - a)
-        L = max(np.linalg.norm(b - a), 1.95)
+        L = np.linalg.norm(b - a)
         rot = math.atan2(d[1], d[0])
         n = np.array([-d[1], d[0]])
         parts = []
@@ -1618,24 +1650,25 @@ def build_furniture(res, G, c):
         if np.hypot(p[0] + 2.42, p[1] - 26.45) < 0.1:              # stands with the shelter now (build_canopy)
             continue
         z = gz(p)
-        v, f = box(p[0], p[1], z - 0.02, 0.50, 0.50, 0.62)
-        parts = [(v, f, 0)]
-        v, f = box(p[0], p[1], z + 0.60, 0.40, 0.40, 0.03)
-        parts.append((v, f, 1))
-        V, F, MM = merge(parts)
-        make_mesh(f"Bin_{i + 1:02d}", V, F, ["bench_grey", "metal_dark"], MM, c, mode="hull")
-    # white serpentine bike racks (fk_28): one tube, about nine tall loops
+        # grey concrete, a little wider at the top, corners cut, a light slab with the opening on it (v1_092, v2_060, v1_100)
+        ring = lambda h, k, q: np.array([(p[0] + x * h, p[1] + y * h, z + k) for x, y in ((-1, -1 + q), (-1 + q, -1), (1 - q, -1), (1, -1 + q), (1, 1 - q), (1 - q, 1), (-1 + q, 1), (-1, 1 - q))])
+        rows = [(0.225, -0.02, 0.24), (0.25, 0.57, 0.24), (0.27, 0.57, 0.20), (0.27, 0.62, 0.20), (0.165, 0.62, 0.20), (0.165, 0.60, 0.20)]
+        V = np.vstack([ring(*q) for q in rows])
+        F = [(8 * a_ + k, 8 * a_ + (k + 1) % 8, 8 * a_ + 8 + (k + 1) % 8, 8 * a_ + 8 + k) for a_ in range(5) for k in range(8)] + [tuple(range(40, 48)), tuple(range(7, -1, -1))]
+        MM = [0] * 8 + [2] * 32 + [1, 0]
+        make_mesh(f"Bin_{i + 1:02d}", V, F, ["bench_grey", "metal_dark", "concrete_wall"], MM, c, mode="hull")
+    # white serpentine bike racks (fk_28, fk_01, v2_045): one tube, eleven tall loops, the low bends alternately on both sides, round foot plates
     for i, (a, b) in enumerate(M["racks"]):
         a, b = np.array(a[:2], float), np.array(b[:2], float)
         d = (b - a) / np.linalg.norm(b - a)
         n = np.array([-d[1], d[0]])
         L = np.linalg.norm(b - a)
         z = gz((a + b) / 2)
-        N = 9
+        N = 11
         pts = []
         st = L / (2 * N)
-        lean = 0.16
-        hr = 0.80
+        lean = 0.24
+        hr = 0.84
         for k in range(2 * N):                                    # legs leaning alternately to both sides
             s0 = (k + 0.5) * st
             side = 1 if k % 2 == 0 else -1
@@ -1653,10 +1686,18 @@ def build_furniture(res, G, c):
                     pts.append([*(q + n * off), z + zz])
         pts[0] = [pts[0][0], pts[0][1], z]
         pts[-1] = [pts[-1][0], pts[-1][1], z]
-        v, f = tube(pts, 0.024, 8)
-        make_mesh(f"BikeRack_{i + 1}", v, f, ["white"], collection=c, mode="none", smooth_angle=60)
+        parts = [(*tube(pts, 0.024, 8), 0)]
+        feet = [pts[0], pts[-1]]
+        for k in (7, 13):                                         # a low bend on each side is fixed to the ground too
+            s0 = (k + 1) * st
+            feet.append([*(a + d * s0 + n * lean * (1 if (k // 2) % 2 == 0 else -1) * 0.95), z])
+        for q in feet:
+            parts.append((*tube([[q[0], q[1], z - 0.004], [q[0], q[1], z + 0.010]], 0.060, 14), 0))
+            parts.append((*tube([[q[0], q[1], z], [q[0], q[1], z + 0.06]], 0.024, 8), 0))
+        V, F, MM = merge(parts)
+        make_mesh(f"BikeRack_{i + 1}", V, F, ["white"], MM, c, mode="none", smooth_angle=60)
         m = (a + b) / 2
-        v, f = box(m[0], m[1], z, L, 0.34, 0.80, math.atan2(d[1], d[0]))
+        v, f = box(m[0], m[1], z, L, 0.50, hr, math.atan2(d[1], d[0]))
         make_mesh(f"BikeRack_{i + 1}_Collision", v, f, ["invisible"], collection=c, mode="hull")
     # information boards: black frame on two posts, the rules on the park side
     # white notice board on two low legs at the lawn and the grey cabinet by the lamp (v2_045, v2_123, v1_112, v1_034)
@@ -1677,7 +1718,7 @@ def build_furniture(res, G, c):
         make_mesh(f"Sign_{i + 1}_Sheet", V, [f], ["sign_sheet"], collection=c, uv=uv, mode="none")
     for i, p in enumerate(M.get("cabinets", [])):
         z = gz(p)
-        parts = [(*box(p[0], p[1], z - 0.02, 0.46, 0.46, 0.62), 0), (*box(p[0], p[1], z + 0.60, 0.50, 0.50, 0.16), 1)]
+        parts = [(*box(p[0], p[1], z - 0.02, 0.46, 0.46, 0.70), 0), (*box(p[0], p[1], z + 0.68, 0.50, 0.50, 0.28), 1)]
         V, F, MM = merge(parts)
         make_mesh(f"Cabinet_{i + 1}", V, F, ["bench_grey", "white"], MM, c, mode="hull")
     for i, (p, face) in enumerate(M["boards"]):
@@ -1799,8 +1840,12 @@ def grass_edge(res, G, c):
     near = solid.intersection(shapely.box(-50, -24, 54, 54)).buffer(0.015)
     rng = np.random.default_rng(12)
     V, F, uv, N = [], [], [], []
+    busy = shapely.union_all([LineString([a, b]).buffer(0.42, cap_style="square") for k in ("benches", "benches_back") for a, b in M[k]] +
+                             [Point(p).buffer(0.45) for p in M["bins"]])          # no blades through the seats
 
     def tuft(x, y, h):
+        if busy.contains(Point(x, y)):
+            return
         z = float(np.nan_to_num(G.z([[x, y]])[0])) - 0.012
         a = rng.uniform(0, math.pi)
         for r in (0, 1):
@@ -2208,7 +2253,7 @@ def build(out: Path):
     G = t16.Ground(res)
     build_ground(res)
     c = coll("20_Copings")
-    build_copings(c)
+    build_copings(c, G)
     build_rails(G, coll("30_Rails"))
     build_ledges(res, G, coll("40_Ledges"))
     build_figures(G, coll("45_Court_Figures"))
@@ -2244,9 +2289,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA18"
-    sc["mytishchi_paint"], sc["mytishchi_wall_paint"] = PAINT, WALL
-    sc["QA18"] = True                                             # map/tools/pack_qa.py checks it
+    sc["mytishchi_version"] = "QA19"
+    sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"] = PAINT, WALL, LOOK
+    sc["QA19"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2259,7 +2304,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA18.blend"
+    dst = ROOT / "map" / "Mytishchi_QA19.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)
