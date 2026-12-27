@@ -1,0 +1,508 @@
+{
+ "routes": {
+  "Q1_from_deck_D": {
+   "text": "с деки D через короткий коупинг Q1 на флэт",
+   "ok": true,
+   "length_m": 13.52,
+   "z": [
+    -0.0,
+    1.279
+   ],
+   "max_slope_deg": 59.8,
+   "steps": [],
+   "obstacles": {}
+  },
+  "A_rollin": {
+   "text": "разгонка A с деки",
+   "ok": true,
+   "length_m": 10.0,
+   "z": [
+    -0.0,
+    1.82
+   ],
+   "max_slope_deg": 56.9,
+   "steps": [],
+   "obstacles": {}
+  },
+  "spine": {
+   "text": "переезд через спайн S1-S2",
+   "ok": true,
+   "length_m": 11.0,
+   "z": [
+    -0.0,
+    1.5
+   ],
+   "max_slope_deg": 65.7,
+   "steps": [],
+   "obstacles": {}
+  },
+  "funbox_Q2_B": {
+   "text": "Q2, стол, B",
+   "ok": true,
+   "length_m": 11.67,
+   "z": [
+    0.019,
+    1.5
+   ],
+   "max_slope_deg": 64.4,
+   "steps": [],
+   "obstacles": {}
+  },
+  "ridge_volcano": {
+   "text": "по гребню на вулкан",
+   "ok": true,
+   "length_m": 12.24,
+   "z": [
+    -0.017,
+    1.31
+   ],
+   "max_slope_deg": 56.7,
+   "steps": [],
+   "obstacles": {}
+  },
+  "volcano_over": {
+   "text": "поперёк вулкана",
+   "ok": true,
+   "length_m": 10.5,
+   "z": [
+    0.0,
+    1.31
+   ],
+   "max_slope_deg": 56.8,
+   "steps": [],
+   "obstacles": {}
+  },
+  "volcano_around": {
+   "text": "объезд вулкана, радиус 3,4 м",
+   "ok": true,
+   "length_m": 21.36,
+   "z": [
+    -0.002,
+    0.481
+   ],
+   "max_slope_deg": 14.8,
+   "steps": [],
+   "obstacles": {}
+  },
+  "L_radius": {
+   "text": "с площадки через верх L в чашу",
+   "ok": true,
+   "length_m": 9.0,
+   "z": [
+    -0.001,
+    1.6
+   ],
+   "max_slope_deg": 67.8,
+   "steps": [],
+   "obstacles": {}
+  },
+  "L_top_drop": {
+   "text": "по верху L со снижением и дропом",
+   "ok": true,
+   "length_m": 14.0,
+   "z": [
+    -0.047,
+    1.6
+   ],
+   "max_slope_deg": 85.7,
+   "steps": [],
+   "obstacles": {}
+  },
+  "eurogap_centre": {
+   "text": "центральный вылет гэпа",
+   "ok": true,
+   "length_m": 14.0,
+   "z": [
+    -0.071,
+    0.64
+   ],
+   "max_slope_deg": 81.7,
+   "steps": [],
+   "obstacles": {}
+  },
+  "eurogap_west": {
+   "text": "объезд гэпа со стороны L",
+   "ok": true,
+   "length_m": 14.0,
+   "z": [
+    -0.06,
+    0.582
+   ],
+   "max_slope_deg": 15.0,
+   "steps": [],
+   "obstacles": {}
+  },
+  "eurogap_east": {
+   "text": "объезд гэпа со стороны E1",
+   "ok": true,
+   "length_m": 14.0,
+   "z": [
+    -0.08,
+    0.582
+   ],
+   "max_slope_deg": 14.8,
+   "steps": [],
+   "obstacles": {}
+  },
+  "plaza_C1": {
+   "text": "угловой радиус C1 до площадки под оградой F3",
+   "ok": true,
+   "length_m": 8.11,
+   "z": [
+    0.617,
+    1.42
+   ],
+   "max_slope_deg": 55.7,
+   "steps": [],
+   "obstacles": {}
+  },
+  "plaza_from_flat": {
+   "text": "с флэта на площадку",
+   "ok": true,
+   "length_m": 20.0,
+   "z": [
+    -0.0,
+    0.65
+   ],
+   "max_slope_deg": 14.9,
+   "steps": [],
+   "obstacles": {}
+  },
+  "Q3": {
+   "text": "радиус Q3 с дна до проезда под оградой",
+   "ok": true,
+   "length_m": 11.7,
+   "z": [
+    0.025,
+    1.82
+   ],
+   "max_slope_deg": 70.9,
+   "steps": [],
+   "obstacles": {}
+  },
+  "shelf_Q3": {
+   "text": "проезд по верху Q3 вдоль F1",
+   "ok": true,
+   "length_m": 30.45,
+   "z": [
+    0.674,
+    2.17
+   ],
+   "max_slope_deg": 48.3,
+   "steps": [],
+   "obstacles": {}
+  },
+  "Q4_quarter": {
+   "text": "нижний квотер Q4",
+   "ok": true,
+   "length_m": 5.1,
+   "z": [
+    -0.0,
+    1.06
+   ],
+   "max_slope_deg": 53.5,
+   "steps": [],
+   "obstacles": {}
+  },
+  "N4_bank": {
+   "text": "бэнк N4 до верхней площадки",
+   "ok": true,
+   "length_m": 8.6,
+   "z": [
+    -0.0,
+    1.06
+   ],
+   "max_slope_deg": 35.2,
+   "steps": [],
+   "obstacles": {}
+  },
+  "street_R4_R5": {
+   "text": "между R4 и R5",
+   "ok": true,
+   "length_m": 15.5,
+   "z": [
+    -0.0,
+    0.0
+   ],
+   "max_slope_deg": 0.0,
+   "steps": [],
+   "obstacles": {}
+  },
+  "street_M6_planter": {
+   "text": "между M6 и клумбой",
+   "ok": true,
+   "length_m": 15.0,
+   "z": [
+    -0.0,
+    0.0
+   ],
+   "max_slope_deg": 0.0,
+   "steps": [],
+   "obstacles": {}
+  },
+  "street_to_court": {
+   "text": "с улицы на корт",
+   "ok": true,
+   "length_m": 26.79,
+   "z": [
+    -0.0,
+    0.0
+   ],
+   "max_slope_deg": 0.0,
+   "steps": [],
+   "obstacles": {}
+  },
+  "court_K": {
+   "text": "между K2 и K3, мимо K1 к велопарковке",
+   "ok": true,
+   "length_m": 27.32,
+   "z": [
+    -0.0,
+    0.0
+   ],
+   "max_slope_deg": 0.0,
+   "steps": [],
+   "obstacles": {}
+  },
+  "court_K4": {
+   "text": "объезд K4 на углу корта",
+   "ok": true,
+   "length_m": 18.95,
+   "z": [
+    -0.0,
+    0.0
+   ],
+   "max_slope_deg": 0.0,
+   "steps": [],
+   "obstacles": {}
+  },
+  "north_R1_M2": {
+   "text": "между M2 и R1",
+   "ok": true,
+   "length_m": 16.0,
+   "z": [
+    -0.0,
+    0.0
+   ],
+   "max_slope_deg": 0.0,
+   "steps": [],
+   "obstacles": {}
+  },
+  "street_to_path": {
+   "text": "с бетона на дорожку",
+   "ok": true,
+   "length_m": 7.5,
+   "z": [
+    -0.093,
+    -0.065
+   ],
+   "max_slope_deg": 0.3,
+   "steps": [],
+   "obstacles": {}
+  }
+ },
+ "grinds": {
+  "Line_Q1_Coping_Grind": {
+   "length_m": 4.56,
+   "axis_to_pipe_max": 0.0294,
+   "axis_above_ground": [
+    -0.021,
+    -0.003
+   ],
+   "over_it": {}
+  },
+  "Line_Q2_Coping_Grind": {
+   "length_m": 17.48,
+   "axis_to_pipe_max": 0.0294,
+   "axis_above_ground": [
+    -0.021,
+    -0.02
+   ],
+   "over_it": {}
+  },
+  "Line_Q3_Coping_Grind": {
+   "length_m": 33.2,
+   "axis_to_pipe_max": 0.0294,
+   "axis_above_ground": [
+    -0.021,
+    -0.021
+   ],
+   "over_it": {}
+  },
+  "Line_Q4W_Coping_Grind": {
+   "length_m": 0.25,
+   "axis_to_pipe_max": 0.0294,
+   "axis_above_ground": [
+    -0.02,
+    -0.02
+   ],
+   "over_it": {}
+  },
+  "Line_Q4_Coping_Grind": {
+   "length_m": 29.94,
+   "axis_to_pipe_max": 0.0294,
+   "axis_above_ground": [
+    -0.021,
+    -0.02
+   ],
+   "over_it": {}
+  },
+  "Line_L_Coping_Grind": {
+   "length_m": 20.96,
+   "axis_to_pipe_max": 0.0294,
+   "axis_above_ground": [
+    -0.021,
+    -0.014
+   ],
+   "over_it": {}
+  },
+  "Line_S1_Coping_Grind": {
+   "length_m": 5.32,
+   "axis_to_pipe_max": 0.0245,
+   "axis_above_ground": [
+    -0.016,
+    -0.016
+   ],
+   "over_it": {}
+  },
+  "Line_S2_Coping_Grind": {
+   "length_m": 6.61,
+   "axis_to_pipe_max": 0.0245,
+   "axis_above_ground": [
+    -0.016,
+    0.764
+   ],
+   "over_it": {}
+  },
+  "Line_R1_Grind": {
+   "length_m": 6.03,
+   "axis_to_pipe_max": 0.0235,
+   "axis_above_ground": [
+    -0.0,
+    0.396
+   ],
+   "over_it": {}
+  },
+  "Line_R1_Lower_Grind": {
+   "length_m": 5.68,
+   "axis_to_pipe_max": 0.0235,
+   "axis_above_ground": [
+    0.176,
+    0.196
+   ],
+   "over_it": {
+    "R1_Posts": [
+     22.46,
+     30.53
+    ]
+   }
+  },
+  "Line_R2_Grind": {
+   "length_m": 6.37,
+   "axis_to_pipe_max": 0.0235,
+   "axis_above_ground": [
+    0.0,
+    0.89
+   ],
+   "over_it": {}
+  },
+  "Line_R2_Lower_Grind": {
+   "length_m": 5.53,
+   "axis_to_pipe_max": 0.0177,
+   "axis_above_ground": [
+    0.326,
+    0.691
+   ],
+   "over_it": {
+    "R2_Posts": [
+     32.73,
+     30.61
+    ]
+   }
+  },
+  "Line_R3_Grind": {
+   "length_m": 4.29,
+   "axis_to_pipe_max": 0.0235,
+   "axis_above_ground": [
+    0.0,
+    0.276
+   ],
+   "over_it": {}
+  },
+  "Line_R4_Grind": {
+   "length_m": 5.46,
+   "axis_to_pipe_max": 0.0206,
+   "axis_above_ground": [
+    0.309,
+    0.309
+   ],
+   "over_it": {}
+  },
+  "Line_R5_Grind": {
+   "length_m": 6.52,
+   "axis_to_pipe_max": 0.0294,
+   "axis_above_ground": [
+    0.23,
+    0.23
+   ],
+   "over_it": {}
+  }
+ },
+ "spawns": {
+  "spawn": {
+   "xy": [
+    13.0,
+    33.0
+   ],
+   "above_ground": 0.02,
+   "free_radius_m": 6,
+   "roof": false
+  },
+  "TravelPoint.001": {
+   "xy": [
+    24.5,
+    -9.3
+   ],
+   "above_ground": 0.02,
+   "free_radius_m": 6,
+   "roof": false
+  },
+  "TravelPoint.002": {
+   "xy": [
+    -9.0,
+    8.5
+   ],
+   "above_ground": 0.02,
+   "free_radius_m": 6,
+   "roof": false
+  },
+  "TravelPoint.003": {
+   "xy": [
+    42.0,
+    28.5
+   ],
+   "above_ground": 0.02,
+   "free_radius_m": 5.34,
+   "roof": false
+  },
+  "TravelPoint.004": {
+   "xy": [
+    27.0,
+    22.5
+   ],
+   "above_ground": 0.02,
+   "free_radius_m": 6,
+   "roof": false
+  },
+  "TravelPoint.005": {
+   "xy": [
+    -4.2,
+    -1.6
+   ],
+   "above_ground": 0.02,
+   "free_radius_m": 6,
+   "roof": false
+  }
+ },
+ "not_ok": 0
+}

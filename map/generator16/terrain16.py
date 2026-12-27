@@ -875,12 +875,19 @@ def chaikin(p, n):
     return p
 
 
+def path_z(P):
+    """Paths: follow the fall of the bowl on its open east side only. West of the court everything is level (up to QA20 the lawn and the
+    path rose 13 cm above the concrete there, because the fall was carried on to the west)."""
+    P = np.asarray(P, float)
+    return np.where(P[:, 0] < 20, 0.0, tilt(P, np.zeros(len(P))))
+
+
 def lawn_z(P):
-    """Lawn: follows the edge of the park, then falls 0.4 m towards the street (fk_sajt_18 and 20)."""
+    """Lawn: level with the concrete and the paths (wish of the owner of 27.12.2026, before it lay 1.5 cm lower); further out it falls 0.4 m towards the street (fk_sajt_18 and 20)."""
     P = np.asarray(P, float)
     t = np.clip((P[:, :2] @ STREET_N - 63) / 12, 0, 1)
     k = np.clip((75 - P[:, 0]) / 15, 0, 1)
-    return tilt(P, np.zeros(len(P))) * k - 0.015 - 0.4 * t * t * (3 - 2 * t) * SURROUND
+    return path_z(P) * k - 0.4 * t * t * (3 - 2 * t) * SURROUND
 
 
 def build(m=None, verbose=True):
@@ -890,10 +897,10 @@ def build(m=None, verbose=True):
     flat = lambda P: np.zeros(len(P))
     vis = paths.difference(unary_union([r[1] for r in regs]))
     inner = vis.intersection(main).buffer(-CURB, join_style="mitre")      # the places of the benches are laid with the light stones of the border (v1_114, v2_060, v2_129)
-    regs += [("pathb", vis.difference(inner), lambda P: tilt(P, np.zeros(len(P))), "path_border"),
-             ("path", paths, lambda P: tilt(P, np.zeros(len(P))), "path"),
-             ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lambda P: lawn_z(P) + 0.015, "road"),
-             ("gravel", Polygon(chaikin(M["gravel"], 2)).buffer(0), lambda P: lawn_z(P) + 0.015, "gravel"),
+    regs += [("pathb", vis.difference(inner), path_z, "path_border"),
+             ("path", paths, path_z, "path"),
+             ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lawn_z, "road"),
+             *([("gravel", Polygon(chaikin(M["gravel"], 2)).buffer(0), lawn_z, "gravel")] if SURROUND else []),       # QA21: lawn instead of the pink strip by the long ledges
              *([("alley", street_band(73.42, 75.38), lawn_z, "path"),            # grey between two light borders (v1_086, v1_100)
                 ("walk", walks, lawn_z, "path_border"),
                 ("road", road, lambda P: lawn_z(P) - 0.12, "road")] if SURROUND else []),

@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA20.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA21.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA20.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA21.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -42,10 +42,10 @@ WALL = sys.argv[sys.argv.index("--wall") + 1] if "--wall" in sys.argv else "2023
 # worn: the state of the photographs with every tag, stain and leaf
 LOOK = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else ("clean" if PAINT == "2026" else "worn")
 CLEAN = LOOK == "clean"
-# park (default, the owner's wish of 26.12.2026): the park itself on a lawn; full: with the trees, the wood, the street with its houses and the rides
+# park (default): the park on its lawn inside a ring of firs (wish of the owner of 27.12.2026), no houses and rides; full: with the wood, the street with its houses and the rides
 ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "park"
 t16.SURROUND = ENV == "full"
-WALL_TEX = {"2023": "qa19_mural_F1.jpg" if CLEAN else "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
+WALL_TEX = {"2023": "qa21_mural_F1.jpg" if CLEAN else "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
 BOWL_TEX = "qa19_mural_bowl.jpg" if CLEAN else {"2026": "qa18_mural_bowl.jpg", "2023": "qa16_mural_bowl.jpg"}[PAINT]
 TILE = 8.0                       # metres per repeat of the ground concrete
 
@@ -63,6 +63,7 @@ bs.MATS.update({
     "ledges26":        ("qa17_ledges.jpg", None, 0.6, 0.0, "concrete", False),
     "tags":            ("qa17_tags.jpg", None, 0.7, 0.0, "concrete", False),
     "roof_beige":      ("qa18_roof.jpg", None, 0.6, 0.0, "metal", False),
+    "bin_bag":         ("qa16_black.jpg", 0.6, 0.35, 0.0, "default", False),
     "wood_red":        ("qa17_wood_red.jpg", 1.0, 0.7, 0.0, "wood", False),
     "stains":          ("qa18_stains.jpg", None, 0.82, 0.0, "concrete", False),
     "court":           ("qa18_court.jpg", None, 0.8, 0.0, "asphalt", False),
@@ -108,13 +109,13 @@ bs.MATS.update({
     "leaves_birch18":  ("qa18_leaves_birch.png", 1.0, 0.7, 0.0, "default", False),
     "leaves_lime":     ("qa18_leaves_lime.png", 1.0, 0.7, 0.0, "default", False),
     "leaves_bush":     ("qa18_leaves_bush.png", 1.0, 0.75, 0.0, "default", False),
-    "spruce18":        ("qa18_spruce.png", 1.0, 0.8, 0.0, "default", False),
+    "spruce18":        ("qa21_spruce.png", 1.0, 0.8, 0.0, "default", False),
     "grass_tuft":      ("qa18_tuft.png", 1.0, 0.9, 0.0, "default", False),
     "trail":           ("qa18_trail.png", None, 1.0, 0.0, "earth", False),
     "bare_ground":     ("qa18_bare.png", None, 1.0, 0.0, "earth", False),
     "sign_sheet":      ("qa18_sign.jpg", None, 0.6, 0.0, "metal", False),
     "coping_steel":    ("qa18_steel.jpg", 1.0, 0.42, 0.6, "metal_rail", False),
-    "forest":          ("qa18_forest.png", None, 0.9, 0.0, "default", False),
+    "forest":          ("qa21_forest.png", None, 0.9, 0.0, "default", False),
     "bark_lime":       ("qa18_bark.jpg", 1.0, 0.95, 0.0, "wood", False),
 })
 bs.FOLIAGE.update({"trail", "bare_ground", "leaves_birch18", "leaves_lime", "leaves_bush", "spruce18", "grass_tuft", "forest"})
@@ -995,6 +996,8 @@ def small_details(G, drape, c):
     V, F, uv = drape.quads(V, F, np.array(uv)[np.array(F).ravel()], lift, up=True)
     if not CLEAN:
         make_mesh("Litter", V, F, ["litter"], collection=c, uv=uv, mode="none")
+    if ENV != "full":                                             # QA21: plain lawn behind the long ledge
+        return
     ctr, r = np.array([30.95, -16.0]), 0.90
     z = gz(*ctr)
     v, f = prism([(*(ctr + r * np.array([math.cos(t), math.sin(t)])),) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)], z - 0.10, z + 0.09)
@@ -1004,8 +1007,6 @@ def small_details(G, drape, c):
     items = [((*(p + m * s), z + 0.27, 0.95, 0.11, 0.035, rot), 0) for s in (-0.15, 0.0, 0.15)]
     items += [((*(p + d * s), z + 0.09, 0.07, 0.40, 0.18, rot), 0) for s in (-0.36, 0.36)]
     planks("Grass_Slab_Bench", items, "wood_dark", c)
-    if ENV != "full":
-        return
     # turquoise benches with bins on the far side of the alley to the north-east (v1_086, v1_078, v2_159)
     items, legs = [], []
     rot = math.atan2(t16.STREET_E[1], t16.STREET_E[0])
@@ -1569,20 +1570,19 @@ def build_canopy(c):
     planks("H5_Bench_Wood", B, "wood_red", c, mode="none")
     v, f = box(-1.60, (frames[0] + frames[2]) / 2, 0.30, 0.52, frames[2] - frames[0], 0.15)
     make_mesh("H5_Bench_Collision", v, f, ["invisible"], collection=c, mode="hull")
-    for i, (x, y, lid) in enumerate(((-1.55, 26.15, False), (-1.54, 32.88, True))):
-        parts = []
-        for dy in (-0.20, 0.20):                                # black cheeks to the south and the north
-            parts.append((*box(x, y + dy, 0.0, 0.42, 0.018, 0.72), 0))
-        parts.append((*box(x, y, 0.03, 0.34, 0.38, 0.56), 0))
-        if lid:
-            r = [(0.21 * math.cos(t), 0.72 + 0.12 * math.sin(t)) for t in np.linspace(math.pi, 0, 9)]
-            V = [[x + a, y + dy, z] for dy in (-0.20, 0.20) for a, z in r]
-            F = [(k, k + 1, k + 10, k + 9) for k in range(8)]
-            parts.append((np.array(V), F + [q[::-1] for q in F] + [tuple(range(8, -1, -1)), tuple(range(9, 18))], 0))
+    for i, (x, y) in enumerate(((-1.55, 26.15), (-1.54, 32.88))):    # litter bins: black frame, brown-red slats on all sides, a black bag folded over the rim
+        parts = [(*box(x + a_, y + b_, 0.0, 0.035, 0.035, 0.74), 0) for a_ in (-0.195, 0.195) for b_ in (-0.195, 0.195)]
+        parts += [(*box(x, y + b_, h, 0.355, 0.025, 0.03), 0) for b_ in (-0.195, 0.195) for h in (0.06, 0.71)]
+        parts += [(*box(x + a_, y, h, 0.025, 0.355, 0.03), 0) for a_ in (-0.195, 0.195) for h in (0.06, 0.71)]
+        sq = lambda h, z: [(x - h, y - h, z), (x + h, y - h, z), (x + h, y + h, z), (x - h, y + h, z)]
+        V = np.array(sq(0.183, 0.08) + sq(0.183, 0.775) + sq(0.150, 0.775) + sq(0.140, 0.30))
+        parts.append((V, [(3, 2, 1, 0)] + [(4 * r + k, 4 * r + (k + 1) % 4, 4 * r + 4 + (k + 1) % 4, 4 * r + 4 + k) for r in range(3) for k in range(4)] + [(12, 13, 14, 15)], 1))
         V, F, MM = merge(parts)
-        make_mesh(f"H5_Bin_{i + 1}_Frame", V, F, ["metal_dark"], MM, c, mode="none")
-        planks(f"H5_Bin_{i + 1}_Slats", [((x + dx, y + dy, 0.05, 0.022, 0.082, 0.57), 2) for dx in (-0.180, 0.180) for dy in np.linspace(-0.14, 0.14, 4)], "wood_red", c, mode="none")
-        v, f = box(x, y, 0.0, 0.42, 0.42, 0.72)
+        make_mesh(f"H5_Bin_{i + 1}_Frame", V, F, ["metal_dark", "bin_bag"], MM, c, mode="none")
+        t = np.linspace(-0.133, 0.133, 4)
+        planks(f"H5_Bin_{i + 1}_Slats", [((x + dx, y + dy, 0.085, 0.018, 0.076, 0.630), 2) for dx in (-0.192, 0.192) for dy in t] +
+               [((x + dx, y + dy, 0.085, 0.076, 0.018, 0.630), 2) for dy in (-0.192, 0.192) for dx in t], "wood_red", c, mode="none")
+        v, f = box(x, y, 0.0, 0.42, 0.42, 0.76)
         make_mesh(f"H5_Bin_{i + 1}_Collision", v, f, ["invisible"], collection=c, mode="hull")
 
 
@@ -1657,10 +1657,10 @@ def build_furniture(res, G, c):
         z = gz(p)
         # grey concrete, a little wider at the top, corners cut, a light slab with the opening on it (v1_092, v2_060, v1_100)
         ring = lambda h, k, q: np.array([(p[0] + x * h, p[1] + y * h, z + k) for x, y in ((-1, -1 + q), (-1 + q, -1), (1 - q, -1), (1, -1 + q), (1, 1 - q), (1 - q, 1), (-1 + q, 1), (-1, 1 - q))])
-        rows = [(0.225, -0.02, 0.24), (0.25, 0.57, 0.24), (0.27, 0.57, 0.20), (0.27, 0.62, 0.20), (0.165, 0.62, 0.20), (0.165, 0.60, 0.20)]
+        rows = [(0.225, -0.02, 0.24), (0.25, 0.57, 0.24), (0.27, 0.57, 0.20), (0.27, 0.62, 0.20), (0.175, 0.62, 0.20), (0.165, 0.44, 0.20)]
         V = np.vstack([ring(*q) for q in rows])
         F = [(8 * a_ + k, 8 * a_ + (k + 1) % 8, 8 * a_ + 8 + (k + 1) % 8, 8 * a_ + 8 + k) for a_ in range(5) for k in range(8)] + [tuple(range(40, 48)), tuple(range(7, -1, -1))]
-        MM = [0] * 8 + [2] * 32 + [1, 0]
+        MM = [0] * 8 + [2] * 24 + [1] * 9 + [0]
         make_mesh(f"Bin_{i + 1:02d}", V, F, ["bench_grey", "metal_dark", "concrete_wall"], MM, c, mode="hull")
     # white serpentine bike racks (fk_28, v2_045: 0.40 m from loop to loop): one tube, nine tall loops, the low bends alternately on both sides
     for i, (a, b) in enumerate(M["racks"]):
@@ -1692,8 +1692,9 @@ def build_furniture(res, G, c):
         v, f = box(m[0], m[1], z, L, 0.34, 0.80, math.atan2(d[1], d[0]))
         make_mesh(f"BikeRack_{i + 1}_Collision", v, f, ["invisible"], collection=c, mode="hull")
     # information boards: black frame on two posts, the rules on the park side
-    # white notice board on two low legs at the lawn and the grey cabinet by the lamp (v2_045, v2_123, v1_112, v1_034)
-    for i, (p, face) in enumerate(M.get("signs", [])):
+    # white notice board on two low legs at the lawn and the grey cabinet by the lamp (v2_045, v2_123, v1_112, v1_034);
+    # nobody can tell from the photographs what they are, so the map does without them since QA21
+    for i, (p, face) in enumerate(M.get("signs", []) if ENV == "full" else []):
         p, face = np.array(p, float), np.array(face, float)
         face /= np.linalg.norm(face)
         d = np.array([-face[1], face[0]])
@@ -1708,7 +1709,7 @@ def build_furniture(res, G, c):
         if np.cross(V[1] - V[0], V[2] - V[0])[:2] @ face < 0:
             f, uv = (3, 2, 1, 0), np.array([[0, 1], [1, 1], [1, 0], [0, 0]], float)
         make_mesh(f"Sign_{i + 1}_Sheet", V, [f], ["sign_sheet"], collection=c, uv=uv, mode="none")
-    for i, p in enumerate(M.get("cabinets", [])):
+    for i, p in enumerate(M.get("cabinets", []) if ENV == "full" else []):
         z = gz(p)
         parts = [(*box(p[0], p[1], z - 0.02, 0.46, 0.46, 0.70), 0), (*box(p[0], p[1], z + 0.68, 0.50, 0.50, 0.28), 1)]
         V, F, MM = merge(parts)
@@ -1865,7 +1866,7 @@ def grass_edge(res, G, c):
                 m = math.hypot(nx, ny) or 1
                 o = rng.uniform(.0, .07) * (1 if not near.contains(Point(q.x + nx / m * .03, q.y + ny / m * .03)) else -1)
                 tuft(q.x + nx / m * o, q.y + ny / m * o, rng.uniform(.045, .13))
-    for x, y in ([(t[0], t[1]) for t in PLANT["trees"]] if ENV == "full" else []) + [tuple(p[:2]) for p in M["lamps"]]:
+    for x, y in ([(t[0], t[1]) for t in PLANT["trees"]]) + [tuple(p[:2]) for p in M["lamps"]]:
         if solid.contains(Point(x, y)):
             continue
         for k in range(9):
@@ -1886,9 +1887,6 @@ def build_environment(res, G, c):
     # tree of the planter: seven stems from one stool (fk_30, v2_168)
     pit = Polygon(np.array(M["pit"])[:, :2]).centroid
     planter_tree((pit.x + 0.3, pit.y + 0.15), 0.18, c, size=1.15, tall=1.75)          # 9.5 m high next to the lamp (v2_168)
-    if ENV != "full":                                             # only what belongs to the park: the lawn and the grass at its edges
-        grass_edge(res, G, c)
-        return
     n, near = 0, []
     for i, (x, y, H, sp) in enumerate(PLANT["trees"]):
         if solid.buffer(0.10).contains(Point(x, y)) or street(x, y) > 72.5:
@@ -1901,6 +1899,10 @@ def build_environment(res, G, c):
     for (x, y, size, seed), nm in zip(PLANT["willows"], "NS"):     # the big one north of the deck (v1_118, v1_092), the round one by the gravel (v2_168, fk_01)
         planter_tree((x, y), -0.03, c, name="ENV_Willow_" + nm, size=size, seed=seed, collide=nm == "N")
         near.append((x, y))
+    if ENV != "full":                                             # QA21: the trees are back, the houses, the rides and the street are not
+        tree_ring(res, solid, near, zz, put, n, c)
+        grass_edge(res, G, c)
+        return
     # The wood. Which way it is open: to the street, along the asphalt to the rides, over the paths. The nearest rows are whole trees,
     # the rest are pictures of them on crossed cards; undergrowth between (v2_123, v2_165, v2_153, v2_015).
     D = M["funfair"]
@@ -1980,6 +1982,58 @@ def build_environment(res, G, c):
     bare_ground(res, G, Drape(res), c)
     build_street(c)
     build_funfair(c)
+
+
+def tree_ring(res, solid, near, zz, put, n, c):
+    """Closed ring of trees round the whole park, mostly firs (wish of the owner of 27.12.2026). Two rows of whole firs with a birch or a lime
+    here and there, behind them the wood on crossed cards, so that no bare horizon is left. The paths stay free."""
+    rng = np.random.default_rng(21)
+    park = shapely.union_all([res["polys"][k] for k in res["polys"] if k not in ("lawn", "path", "pathb", "asph")]).convex_hull
+    way = solid.buffer(2.0)
+    shapely.prepare(way)
+    pts = [tuple(p) for p in near]
+
+    def free(x, y, r):
+        if way.contains(Point(x, y)) or min(math.hypot(x - a, y - b) for a, b in pts) < r:
+            return False
+        pts.append((x, y))
+        return True
+    whole = 0
+    for d, step in ((15.0, 5.2), (20.5, 5.6)):
+        ring = park.buffer(d, quad_segs=16).exterior
+        m = int(ring.length / step)
+        for i in range(m):
+            q = ring.interpolate(ring.length * (i + rng.uniform(-.3, .3)) / m % ring.length)
+            x, y = q.x + rng.uniform(-1.3, 1.3), q.y + rng.uniform(-1.3, 1.3)
+            u = rng.random()
+            sp = "S" if u < .88 else "B" if u < .96 else "L"
+            if not free(x, y, 3.6 if sp == "S" else 4.6):
+                continue
+            H = float(rng.uniform(7.0, 12.5) if sp == "S" else rng.uniform(11, 15))
+            put(f"ENV_Ring_{whole:03d}", sp, (x, y), zz(x, y) - .05, H, float(rng.uniform(0, 6.28)), c, collide=False, wide=1.08 if sp == "S" else 1.0)
+            whole += 1
+    far = []
+    for d, step in ((26.0, 3.4), (30.0, 3.4), (35.0, 3.6), (41.0, 3.8)):
+        ring = park.buffer(d, quad_segs=16).exterior
+        m = int(ring.length / step)
+        for i in range(m):
+            q = ring.interpolate(ring.length * (i + rng.uniform(-.35, .35)) / m % ring.length)
+            x, y = q.x + rng.uniform(-1.5, 1.5), q.y + rng.uniform(-1.5, 1.5)
+            u = rng.random()
+            sp = "S" if u < .86 else "L" if u < .95 else "B"
+            if d < 34 and not free(x, y, 2.6):
+                continue
+            far.append((x, y, zz(x, y) - .05, float(rng.uniform(12, 18.5) if sp == "S" else rng.uniform(12, 16)), sp, float(rng.uniform(0, 6.28))))
+    for d, step in ((24.0, 2.6), (33.0, 2.3)):                    # undergrowth, closes the light between the trunks
+        ring = park.buffer(d, quad_segs=16).exterior
+        for t in np.arange(0, ring.length, step):
+            q = ring.interpolate(t + rng.uniform(-.8, .8))
+            x, y = q.x + rng.uniform(-1, 1), q.y + rng.uniform(-1, 1)
+            if d > 30 or not way.contains(Point(x, y)):
+                far.append((x, y, zz(x, y) - .05, float(rng.uniform(2.4, 4.2)), "U", float(rng.uniform(0, 6.28))))
+    for a, b in ((0, 0), (0, 1), (1, 0), (1, 1)):                  # one mesh for each quarter: the game can leave out what is behind
+        trees18.wood(make_mesh, f"ENV_Wood_{a}{b}", [t for t in far if (t[0] > 16) == bool(a) and (t[1] > 12) == bool(b)], c)
+    print(f"  trees: {n} at measured places, {whole} whole trees in the ring, {len(far)} trees and bushes on cards behind it")
 
 
 def build_picket(G, c):
@@ -2285,9 +2339,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA20"
+    sc["mytishchi_version"] = "QA21"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA20"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA21"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2300,7 +2354,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA20.blend"
+    dst = ROOT / "map" / "Mytishchi_QA21.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)
