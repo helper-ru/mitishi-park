@@ -114,12 +114,33 @@ class Lip:
         self.s0 = np.concatenate([[0], np.cumsum(self.L)])
 
     def near(self, P):
+        """Distance, length along the line, height and side of the nearest point. Many points are taken in fields of 1.5 m: only the parts of
+        the line that can be the nearest for some point of the field are looked at, the result is the same."""
         P = np.asarray(P, float)
+        n = len(self.a)
+        if len(P) < 1500 or n < 24 or not np.isfinite(P).all():
+            return self._near(P, range(n))
+        _, inv = np.unique(np.floor(P / 1.5).astype(np.int64), axis=0, return_inverse=True)
+        inv = np.asarray(inv).ravel()
+        order = np.argsort(inv, kind="stable")
+        out = [np.zeros(len(P)) for _ in range(4)]
+        a, d = self.a[:, :2], self.b[:, :2] - self.a[:, :2]
+        q = np.maximum((d * d).sum(1), 1e-18)
+        for ix in np.split(order, np.cumsum(np.bincount(inv))[:-1]):
+            lo, hi = P[ix].min(0), P[ix].max(0)
+            c, r = (lo + hi) / 2, np.hypot(*(hi - lo)) / 2
+            t = np.clip(((c - a) * d).sum(1) / q, 0, 1)
+            e = np.hypot(*(a + t[:, None] * d - c).T)
+            for o, v in zip(out, self._near(P[ix], np.nonzero(e <= e.min() + 2 * r + 1e-6)[0])):
+                o[ix] = v
+        return tuple(out)
+
+    def _near(self, P, segments):
         best = np.full(len(P), np.inf)
         s = np.zeros(len(P))
         z = np.zeros(len(P))
         side = np.zeros(len(P))
-        for i in range(len(self.a)):
+        for i in segments:
             d = (self.b[i, :2] - self.a[i, :2]) / max(self.L[i], 1e-9)
             r = P - self.a[i, :2]
             t = np.clip(r @ d, 0, self.L[i])
@@ -503,9 +524,12 @@ class Model:
         b, _, _, _ = self.skb.near(P)
         # height of the upper edge = the plaza (with its corner bank) at the nearest point of that edge
         ln = LineString(self.skt.xy)
-        q = np.array([ln.interpolate(ln.project(Point(p))).coords[0] for p in P])
-        Ht = self.z_ne(q + (np.array([44.0, 24.0]) - q) * 1e-4)
         w = np.clip(b / np.maximum(a + b, 1e-6), 0, 1)
+        t = ln.project(shapely.points(P[:, :2]))
+        Ht = np.zeros(len(P))
+        for k in (-1, -0.5, 0, 0.5, 1):                     # further down the corners of the upper edge are rounded off, no crease runs down the slope
+            q = shapely.get_coordinates(ln.interpolate(np.clip(t + k * 0.9 * (1 - w), 0, ln.length)))
+            Ht += self.z_ne(q + (np.array([44.0, 24.0]) - q) * 1e-4) / 5
         return Ht * w + tilt(P, np.zeros(len(P))) * (1 - w)                    # flush with the pavers at the foot (fk_sajt_23)
 
     def c1_way(self, P):
@@ -607,7 +631,8 @@ class Model:
         self.P_deckD = Polygon(np.vstack([[dw[0]], c["Q1"], c["A"][1:ia + 1], [[c["A"][ia, 0], yb[1]]],
                                           [[dw[1, 0], yb[1]]]])).buffer(0)
         self.P_Ldeck = Polygon(np.vstack([c["L"], c["L_out"][::-1]])).buffer(0)
-        skt, skb = arr("skirt_top"), arr("skirt_toe")
+        # QA23: round the corner C1 both edges of the slope are smooth curves, not the polygon of the measured points (y1_120, v1_086)
+        skt, skb = rounded(arr("skirt_top"), 2, 13, drop=(3,)), rounded(arr("skirt_toe"), 3, 12)
         # west of the measured edge the slope runs out behind M3 together with the west bank of the plaza
         top = np.vstack([[self.plaza_x0, skt[0, 1], 0.0], skt])
         self.skt, self.skb = Lip(top), Lip(skb)
@@ -836,7 +861,7 @@ ALLEY_BENCHES = 1.0 + 5.4 * np.arange(-6, 8)          # along the street
 
 def ground_polys(m):
     """Paths (pavers; main: without the places of the benches) and the lawn around the concrete."""
-    pp = [np.array(p)[:, :2] for p in M["paths"][:7]]         # the last two are asphalt and gravel, see build()
+    pp = [rounded(M["paths"][0], 3, 10)[:, :2]] + [np.array(p)[:, :2] for p in M["paths"][1:7]]         # the last two are asphalt and gravel, see build()
     big = pp[0]                                     # its inner side only has to reach under the concrete
     big[(big[:, 0] > 47.7) & (big[:, 0] < 48.0) & (big[:, 1] < 3), 0] = 47.2
     paths = unary_union([Polygon(p).buffer(0) for p in pp] + [LineString(a).buffer(w / 2, cap_style="flat") for a, w in PATHS_ON])
@@ -866,6 +891,19 @@ def chaikin3(p, step=0.3):
     return CubicSpline(s, p)(t)
 
 
+def rounded(p, i0, i1, drop=(), step=0.15):
+    """The points i0..i1 of an open line joined by one smooth curve that leaves the straight parts before and after it without a corner."""
+    p = np.asarray(p, float)
+    q = np.delete(p, list(drop), axis=0)[:, :2]
+    j = i1 - sum(d < i1 for d in drop)
+    c = q[i0:j + 1]
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
+    t0, t1 = [(b - a) / np.linalg.norm(b - a) for a, b in ((q[i0 - 1], q[i0]), (q[j], q[j + 1]))]
+    t = np.linspace(0, s[-1], int(np.ceil(s[-1] / step)) + 1)
+    xy = CubicSpline(s, c, bc_type=((1, t0), (1, t1)))(t)
+    return np.vstack([p[:i0], np.column_stack([xy, np.interp(t, s, np.delete(p, list(drop), axis=0)[i0:j + 1, 2])]), p[i1 + 1:]])
+
+
 def chaikin(p, n):
     """Closed polygon with its corners cut n times."""
     p = np.asarray(p, float)[:, :2]
@@ -890,6 +928,27 @@ def lawn_z(P):
     return path_z(P) * k - 0.4 * t * t * (3 - 2 * t) * SURROUND
 
 
+def _pieces(ab, regs, tol=0.004, k=24):
+    """Into how many equal parts every straight line of the plan is cut, so that the edge of a radius stays within tol of its curve
+    (up to QA22 the edges of the radii were cut every 35 cm and showed corners)."""
+    t = np.linspace(0, 1, k + 1)
+    P = ab[:, None, 0] + (ab[:, None, 1] - ab[:, None, 0]) * t[None, :, None]
+    L = np.linalg.norm(ab[:, 1] - ab[:, 0], axis=1)
+    out = np.maximum(np.ceil(L / 0.35), 1).astype(int)
+    mid = shapely.points(P[:, k // 2])
+    for q, fn in regs:
+        ok = np.nonzero((shapely.distance(mid, q) < 1.5e-3) & (L > 0.05))[0]
+        if not len(ok):
+            continue
+        z = fn(P[ok].reshape(-1, 2)).reshape(len(ok), k + 1)
+        for i, zz in zip(ok, z):
+            for n in (1, 2, 3, 4, 6, 8, 12, 24):
+                if n >= out[i] and (L[i] / n < 0.06 or np.abs(np.interp(t, t[::k // n], zz[::k // n]) - zz).max() < tol):
+                    out[i] = n
+                    break
+    return out
+
+
 def build(m=None, verbose=True):
     m = m or Model()
     regs = m.regions()
@@ -900,7 +959,6 @@ def build(m=None, verbose=True):
     regs += [("pathb", vis.difference(inner), path_z, "path_border"),
              ("path", paths, path_z, "path"),
              ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lawn_z, "road"),
-             *([("gravel", Polygon(chaikin(M["gravel"], 2)).buffer(0), lawn_z, "gravel")] if SURROUND else []),       # QA21: lawn instead of the pink strip by the long ledges
              *([("alley", street_band(73.42, 75.38), lawn_z, "path"),            # grey between two light borders (v1_086, v1_100)
                 ("walk", walks, lawn_z, "path_border"),
                 ("road", road, lambda P: lawn_z(P) - 0.12, "road")] if SURROUND else []),
@@ -974,7 +1032,7 @@ def build(m=None, verbose=True):
             pts.append((float(p[0]), float(p[1])))
         return idx[k]
 
-    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb", "walk", "alley", "road", "asph", "gravel")])
+    core = unary_union([q for n, q, _, _ in polys if n not in ("lawn", "path", "pathb", "walk", "alley", "road", "asph")])
     corebuf = core.buffer(0.3)
     parts = [np.array(g.coords) for g in (net.geoms if hasattr(net, "geoms") else [net]) if g.length >= 1e-3]
     nodes = np.unique(np.vstack(parts), axis=0)
@@ -991,15 +1049,16 @@ def build(m=None, verbose=True):
             out += list(q[k][np.argsort(t[k])]) + [b]
         return np.array(out)
 
-    for c in map(through, parts):
-        for a, b in zip(c[:-1], c[1:]):
-            L = np.linalg.norm(b - a)
-            near = corebuf.contains(Point((a + b) / 2))
-            n = max(1, int(np.ceil(L / (0.35 if near else 4.0))))
-            if abs(a[1] - m.L_s_y) + abs(b[1] - m.L_s_y) < 2e-3 and L > 0.2:             # the border of two regions crosses the radii here
-                n = int(np.ceil(L / 0.1))
-            ii = [vid(a + (b - a) * t) for t in np.linspace(0, 1, n + 1)]
-            segs += [(p, q) for p, q in zip(ii[:-1], ii[1:]) if p != q]
+    pieces = [(a, b) for c in map(through, parts) for a, b in zip(c[:-1], c[1:])]
+    fine = _pieces(np.array(pieces), [(q, fn) for n, q, fn, _ in polys if n not in ("lawn", "path", "pathb", "walk", "alley", "road", "asph")])
+    for (a, b), n1 in zip(pieces, fine):
+        L = np.linalg.norm(b - a)
+        near = corebuf.contains(Point((a + b) / 2))
+        n = max(1, int(np.ceil(L / (0.35 if near else 4.0))), n1)
+        if abs(a[1] - m.L_s_y) + abs(b[1] - m.L_s_y) < 2e-3 and L > 0.2:             # the border of two regions crosses the radii here
+            n = int(np.ceil(L / 0.1))
+        ii = [vid(a + (b - a) * t) for t in np.linspace(0, 1, n + 1)]
+        segs += [(p, q) for p, q in zip(ii[:-1], ii[1:]) if p != q]
     segs = np.unique(np.sort(np.array(segs), axis=1), axis=0)
     # rows of points along the lips
     extra = []
@@ -1203,13 +1262,16 @@ class Ground:
 
     def __init__(self, res):
         self.res = res
+        self.big = {n: q.buffer(1e-4) for n, q in res["polys"].items()}
+        for q in self.big.values():
+            shapely.prepare(q)
 
     def z(self, P, prefer=None):
         P = np.atleast_2d(np.asarray(P, float))
         out = np.full(len(P), np.nan)
         names = ([prefer] if prefer else []) + [n for n in self.res["polys"] if n != prefer]
         for n in names:
-            m = np.isnan(out) & shapely.contains_xy(self.res["polys"][n].buffer(1e-4), P[:, 0], P[:, 1])
+            m = np.isnan(out) & shapely.contains_xy(self.big[n], P[:, 0], P[:, 1])
             if np.any(m):
                 out[m] = self.res["fn"][n](P[m])
         return out

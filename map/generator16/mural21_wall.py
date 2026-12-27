@@ -157,6 +157,8 @@ def main():
     dst = TEX / "qa21_mural_F1.jpg"
     cv2.imwrite(str(dst), np.clip(im, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92, cv2.IMWRITE_JPEG_OPTIMIZE, 1])
     print(dst.name, dst.stat().st_size)
+    from PIL import Image                                         # the scene since QA23 takes this copy: the same picture, a third lighter
+    Image.open(dst).save(TEX / "qa23_mural_F1.jpg", quality=82, subsampling=2, optimize=True)
 
 
 if __name__ == "__main__":
