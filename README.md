@@ -1,10 +1,10 @@
 # Скейтпарк Мытищи — карта для skate.
 
-## [Скачать последнюю версию QA21 для Blender](https://github.com/helper-ru/mitishi-park/raw/main/download/Mytishchi_Blender.blend)
+## [Скачать последнюю версию QA22 для Blender](https://github.com/helper-ru/mitishi-park/raw/main/download/Mytishchi_Blender.blend)
 
-[Рабочая сцена QA21](map/Mytishchi_QA21.blend) · [Состав и SHA-256](download/VERSION.txt)
+[Рабочая сцена QA22](map/Mytishchi_QA22.blend) · [Состав и SHA-256](download/VERSION.txt)
 
-QA21: вокруг парка снова плотное кольцо деревьев, в основном ёлки. Росписи на стене корта и на стене над нижней площадкой нарисованы чётко, без размытости и швов. Вместо розового гравия у длинных граней растёт трава, газон вровень с бетоном. Непонятный щит и шкафчик убраны, урны у навеса переделаны. Проверки геометрии прошли без ошибок, [виды «было и стало»](map/qa/QA21/). В ReSkate Studio и в игре QA21 ещё не проверялась.
+QA22: длинная роспись на радиусе у забора нарисована заново чёткими контурами, до самого края стены, без размытых мест. Грани вокруг баскетбольного корта измерены по фотографиям и исправлены: у K2 ровная полка, острая кромка и прямой скат, у K1 ровный верх и узкая середина, K3 короче, с прямым крутым концом. Проверки геометрии прошли без ошибок, [виды «было и стало»](map/qa/QA22/). В ReSkate Studio и в игре QA22 ещё не проверялась.
 
 <!-- /latest-qa -->
 
@@ -29,7 +29,7 @@ QA21: вокруг парка снова плотное кольцо дерев�
 | [download/](download/) | Готовый файл карты для Blender с упакованными текстурами и [VERSION.txt](download/VERSION.txt). При публикации нумерованной сцены GitHub Actions обновляет файл и обе ссылки в README этой ветки |
 | [lesha/](lesha/README.md) | **Раздел Лёши:** инструкция, [шаблон правки](lesha/shablon_pravki.md) и папка [inbox](lesha/inbox/) для его файлов |
 | [map/](map/README.md) | Проект карты: сцена, генератор, параметры, проверки, сборка мода |
-| ├ [map/Mytishchi_QA21.blend](map/Mytishchi_QA21.blend) | **Текущая сцена** для ReSkate Studio, текстуры лежат рядом в [map/textures](map/textures/) |
+| ├ [map/Mytishchi_QA22.blend](map/Mytishchi_QA22.blend) | **Текущая сцена** для ReSkate Studio, текстуры лежат рядом в [map/textures](map/textures/) |
 | ├ [map/Mytishchi_QA20.blend](map/Mytishchi_QA20.blend) | Прошлая сцена: вокруг парка пустой газон |
 | ├ [map/Mytishchi_QA19.blend](map/Mytishchi_QA19.blend) | Более ранняя сцена: радиусы до сверки с фото, вокруг парка лес, дома и аттракционы |
 | ├ [map/Mytishchi_QA18.blend](map/Mytishchi_QA18.blend) | Более ранняя сцена: краска стёрта и бетон в пятнах, как на снимках 2026 года |
@@ -37,8 +37,8 @@ QA21: вокруг парка снова плотное кольцо дерев�
 | ├ [map/Mytishchi_QA16.blend](map/Mytishchi_QA16.blend) | Более ранняя сцена, все росписи 2023 года |
 | ├ [map/generator16/](map/generator16/README.md) | Скрипты текущей сцены. Размеры фигур — в [measure.json](map/generator16/measure.json) |
 | ├ [map/Mytishchi.blend](map/Mytishchi.blend) | Старая базовая сцена, построенная по чертежам |
-| ├ [map/parameters.json](map/parameters.json) | Размеры старой базовой сцены. На QA21 не влияют |
-| ├ [map/generator/](map/generator/) | Скрипты старой базовой сцены, часть функций использует и QA21 |
+| ├ [map/parameters.json](map/parameters.json) | Размеры старой базовой сцены. На QA22 не влияют |
+| ├ [map/generator/](map/generator/) | Скрипты старой базовой сцены, часть функций использует и QA22 |
 | ├ [map/manual/](map/manual/README.md) | Ручные правки в Blender, которые сохраняются после пересборки |
 | ├ [map/tools/](map/tools/) | Проверки геометрии, рендеры, сравнения с фото, сборка файла для скачивания |
 | ├ [map/qa/](map/qa/) | Результаты проверок: сечения, маршруты, аудит поверхности, сравнения с фото |
@@ -60,7 +60,7 @@ QA21: вокруг парка снова плотное кольцо дерев�
 | Добавить новые фото парка | **Add file → Upload files** в [foto_parka](foto_parka/). Старые файлы оставляй на месте, иначе сломаются ссылки |
 
 После любой правки карта пересобирается одной командой `bash map/build.sh` (нужен Python 3.13). Команда обновляет
-`map/Mytishchi_QA21.blend`, файл для скачивания и проверки. Старая базовая сцена: `bash map/build.sh --base`.
+`map/Mytishchi_QA22.blend`, файл для скачивания и проверки. Старая базовая сцена: `bash map/build.sh --base`.
 
 ## Чертежи
 

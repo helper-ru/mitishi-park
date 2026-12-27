@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA21.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA22.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA21.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA22.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -28,6 +28,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 
 import build_scene as bs  # noqa: E402
 import terrain16 as t16  # noqa: E402
+import mural22_q3  # noqa: E402
 import mural26_q2  # noqa: E402
 import tags26  # noqa: E402
 import wall16  # noqa: E402
@@ -60,6 +61,7 @@ bs.MATS.update({
     "mural_F1":        (WALL_TEX, None, 0.75, 0.0, "concrete", False),
     "mural_bowl":      (BOWL_TEX, None, 0.75, 0.0, "concrete", False),
     "mural_q2":        ("qa19_mural_Q2.jpg" if CLEAN else "qa17_mural_Q2.jpg", None, 0.75, 0.0, "concrete", False),
+    "mural_q3":        ("qa22_mural_Q3.jpg", None, 0.75, 0.0, "concrete", False),
     "ledges26":        ("qa17_ledges.jpg", None, 0.6, 0.0, "concrete", False),
     "tags":            ("qa17_tags.jpg", None, 0.7, 0.0, "concrete", False),
     "roof_beige":      ("qa18_roof.jpg", None, 0.6, 0.0, "metal", False),
@@ -74,7 +76,7 @@ bs.MATS.update({
     "steel_worn":      ("qa19_edge.jpg", 1.0, 0.45, 0.6, "metal", False),
     "ledge_black":     ("qa16_black.jpg", 1.0, 0.6, 0.0, "concrete", False),
     "ledge_logo":      ("qa16_logo.png", None, 0.6, 0.0, "concrete", False),
-    "k_top":           ("qa16_ktop.jpg", 1.0, 0.85, 0.0, "concrete", False),
+    "k_top":           ("qa22_ktop.jpg", 1.0, 0.85, 0.0, "concrete", False),
     "rail_orange":     ("qa16_rail.jpg", 1.0, 0.5, 0.35, "metal_rail", False),
     "rail_dark":       ("qa16_rail_dark.jpg", 1.0, 0.45, 0.6, "metal_rail", False),
     "coping_red":      ({"2026": "qa17_coping.jpg", "2023": "qa16_coping.jpg"}[PAINT], 1.0, 0.5, 0.35, "metal_rail", False),
@@ -288,7 +290,7 @@ def build_ground(res):
     X, T, lab, low, wall = res["xyz"], res["tris"], res["label"], res["low"], res["is_wall"]
     mats = res["material"]
     mur = json.loads((HERE / "murals.json").read_text(encoding="utf-8")) if (HERE / "murals.json").exists() else {}
-    patches = {k: (Polygon(v["outline"]), v) for k, v in mur.get("bowl", {}).items() if not (CLEAN and k == "Q1")}
+    patches = {k: (Polygon(v["outline"]), v) for k, v in mur.get("bowl", {}).items() if not (CLEAN and k in ("Q1", "Q3E"))}
     st = json.loads((HERE / "stains.json").read_text(encoding="utf-8")) if (HERE / "stains.json").exists() and not CLEAN else {}
     marks = {k: (Polygon(v["outline"]), v) for k, v in st.items()}
     lost = {}
@@ -303,6 +305,7 @@ def build_ground(res):
     zone = coll("10_Terrain")
     out = {}
     q2 = mural26_q2.Chart(res, t16.M["top"]) if PAINT == "2026" else None
+    q3 = mural22_q3.Chart(res, t16.M["top"]) if CLEAN else None
     use = np.unique(T[np.isin(lab, ("bowl", "bowlS", "bowlE", "hump", "street", "streetS")) & ~wall])
     X0 = X[:, :2].copy()                       # where the picture of a point was taken: the radii of the photographs are a little longer
     X0[use] = res["model"].plan0(X[use])
@@ -340,6 +343,10 @@ def build_ground(res):
                         q = q2.face(q2.aw(P))
                         if q is not None:
                             mn, uv[i] = "mural_q2", q
+                    if q3 and mn == "concrete" and gname == "Bowl" and c[0] > 26.0 and c[1] < 12.5:
+                        q = q3.face(P)
+                        if q is not None:
+                            mn, uv[i] = "mural_q3", q
                     if mn == "concrete" and gname == "Bowl":
                         O = X0[t]
                         for nm, (pg, v) in patches.items():
@@ -1148,15 +1155,33 @@ def build_ledges(res, G, c):
 
 
 # ---- figures on the court ---------------------------------------------------------------------------------------------------
-def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
+def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None, strip=None):
     """Movable figure: a slab with yellow steel frame. U: positions along the length, half(u): half width,
-    top(u): height of the top; vprof(v in 0..1) adds a cross profile (K2); feet: list of (u0, u1, v0, v1)."""
+    top(u): height of the top; vprof(v in 0..1) adds a cross profile (K2); feet: list of (u0, u1, v0, v1); strip: width of the steel
+    along the side v = 0 when it is wider than elsewhere (K2, at the ground)."""
     ca, sa = math.cos(ang), math.sin(ang)
     W = lambda u, v: np.array([centre[0] + ca * u - sa * v, centre[1] + sa * u + ca * v])
     zg = float(G.z([centre])[0])
     vs = np.array([0, 0.5, 1.0]) if vprof is None else np.array(vprof[0])
     vz = np.zeros(len(vs)) if vprof is None else np.array(vprof[1])
     nu, nv = len(U), len(vs)
+    if vprof is not None:
+        wd = 2 * half(0.0)
+        q = np.column_stack([vs * wd, vz])
+        d = np.diff(q, axis=0)
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        d = np.vstack([d[:1], d, d[-1:]])
+        m = d[:-1] + d[1:]
+        m /= np.linalg.norm(m, axis=1)[:, None]
+        under = [(np.clip((a[0] + th * k[1]) / wd, 0, 1), a[1] - th * k[0]) for a, k in zip(q, m)]
+        for j in range(1, len(q) - 2):                         # points closer than the plate is thick: their offsets would cross, so the
+            a, b, da, db = q[j], q[j + 1], d[j], d[j + 2]      # lower corner is where the two undersides meet, split by 1 cm
+            if np.linalg.norm(b - a) < th:
+                A2 = np.array([[da[0], -db[0]], [da[1], -db[1]]])
+                pa, pb = a + th * np.array([da[1], -da[0]]), b + th * np.array([db[1], -db[0]])
+                x = pa + da * np.linalg.solve(A2, pb - pa)[0]
+                under[j], under[j + 1] = [((x + e)[0] / wd, (x + e)[1]) for e in (-0.005 * da, 0.005 * db)]
+        under[0], under[-1] = (min(th * m[0][1] / wd + 0.02, 0.2), 0.0), (1.0, vz[-1] - th)
     V = np.zeros((2 * nu * nv, 3))
     for i, u in enumerate(U):
         h = half(u)
@@ -1164,6 +1189,8 @@ def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
             z = top(u) if vprof is None else vz[j]
             p = W(u, -h + 2 * h * t)
             V[i * nv + j] = [*p, zg + max(z, 0.02)]
+            if vprof is not None:                              # the plate keeps its thickness on the slope: the underside is offset square to it
+                p, z = W(u, -h + 2 * h * under[j][0]), under[j][1] + th
             V[nu * nv + i * nv + j] = [*p, zg + max(z - th, 0.0) if z - th > 0.03 else zg - 0.01]
     N = nu * nv
     I = lambda i, j: i * nv + j
@@ -1183,7 +1210,7 @@ def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
             MM.append(1)
     ob = make_mesh(f"{name}_Slab", V, F, ["k_top", "steel_yellow"], MM, c, mode="triangle_mesh")
     finish(ob)
-    # steel frame on the top along the outline, 45 mm wide
+    # steel frame on the top along the outline, 55 mm wide, and the dark joint between the steel and the concrete (fk_29)
     ring = [I(i, 0) for i in range(nu)] + [I(nu - 1, j) for j in range(1, nv)] + \
            [I(i, nv - 1) for i in range(nu - 2, -1, -1)] + [I(0, j) for j in range(nv - 2, 0, -1)]
     R = V[ring]
@@ -1193,23 +1220,27 @@ def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None):
     zt = LinearNDInterpolator(V[:N, :2], V[:N, 2])
     n = len(R)
     ctr = np.array(pg.centroid.coords[0])
-    w = 0.045
-    inn = []
+    w = 0.055
+    inn, seam = [], []
+    wide = lambda a, b: strip if strip and a < nu and b < nu else w      # the first nu points of the ring are the side v = 0
     for k in range(n):
         p, q, r = R[k - 1, :2], R[k, :2], R[(k + 1) % n, :2]
         d1, d2 = (q - p) / np.linalg.norm(q - p), (r - q) / np.linalg.norm(r - q)
         n1, n2 = np.array([-d1[1], d1[0]]), np.array([-d2[1], d2[0]])
         if pg.exterior.is_ccw is False:
             n1, n2 = -n1, -n2
-        m = n1 + n2
-        m /= np.linalg.norm(m)
-        x = q + m * w / max(m @ n2, 0.4)
-        z = zt(*x)
-        inn.append([*x, float(z) if np.isfinite(z) else R[k, 2]])
-    inn = np.array(inn) + [0, 0, 0.003]
-    o = R + [0, 0, 0.003]
+        w1, w2 = wide(k - 1 if k else n, k), wide(k, k + 1 if k + 1 < n else n)
+        for L, e in ((inn, 0.0), (seam, 0.007)):
+            A2 = np.array([n1, n2])
+            t = np.linalg.solve(A2, [w1 + e, w2 + e]) if abs(np.linalg.det(A2)) > 0.05 else (n1 + n2) / np.linalg.norm(n1 + n2) * (max(w1, w2) + e)
+            x = q + t
+            z = zt(*x)
+            L.append([*x, float(z) if np.isfinite(z) else R[k, 2]])
+    up = np.array([0, 0, 0.003])
     F2 = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
-    finish(make_mesh(f"{name}_Frame_Steel", np.vstack([o, inn]), F2, ["steel_yellow"], collection=c, mode="none"))
+    F2 += [tuple(n + i for i in f) for f in F2]
+    finish(make_mesh(f"{name}_Frame_Steel", np.vstack([R + up, np.array(inn) + up, np.array(seam) + up * 0.7]), F2, ["steel_yellow", "metal_dark"],
+                     [0] * n + [1] * n, c, mode="none"))
     parts = []
     for u0, u1, v0, v1 in feet:
         um = (u0 + u1) / 2
@@ -1240,24 +1271,25 @@ def build_figures(G, c):
     def frame(k):
         x, y, a, L, w = where[k]
         return np.array([x, y]), math.radians(a), L, w
-    # K1: thin board on two feet, narrower in the middle, one end bent up a little (fk_27, fk_29, top view)
+    # K1: flat thin board on two feet, both long sides hollowed out in an arc. K1 and K2 were measured together with the cameras of fk_27
+    # and fk_29 on nine photographs of 2021 (rest 1 px, +-2 cm): 3.28 x 0.74 m, 0.48 m in the middle, the whole top at 0.357 m
     q, a, L, w = frame("K1")
     U = np.linspace(-L / 2, L / 2, 25)
-    figure("K1", q, a, U, lambda u: 0.36 - 0.075 * math.cos(math.pi * u / L) ** 2,
-           lambda u: 0.31 + 0.09 * (np.clip((u + 0.2) / (L / 2 + 0.2), 0, 1) ** 2), 0.085,
-           [(-0.88, -0.50, 0.2, 0.8), (0.50, 0.88, 0.2, 0.8)], c, G)
-    # K2: level shelf on two feet, the other long side bends down to the ground (fk_29, v2_033)
+    figure("K1", q, a, U, lambda u: w / 2 - 0.13 * (1 - (2 * u / L) ** 2), lambda u: 0.357, 0.10,
+           [(-0.90, -0.60, 0.18, 0.82), (0.60, 0.90, 0.18, 0.82)], c, G)
+    # K2: level shelf 0.75 m wide on two feet, a sharp edge and a straight bank of 48 degrees down to the ground on the other side (fk_29);
+    # the steel strip at the ground is twice as wide
     q, a, L, w = frame("K2")
     U = np.linspace(-L / 2, L / 2, 17)
-    figure("K2", q, a, U, lambda u: w / 2, None, 0.10, [(-1.18, -0.78, 0.66, 0.88), (0.78, 1.18, 0.66, 0.88)], c, G,
-           vprof=([0.0, 0.29, 0.55, 0.585, 0.62, 1.0], [0.02, 0.225, 0.40, 0.42, 0.43, 0.455]))
-    # K3: rounded kicker, an arch open below: a long straight run-up, a round crest, the far end curls down to the ground
-    # (v2_033, v2_045, fk_07, fk_08)
+    figure("K2", q, a, U, lambda u: w / 2, None, 0.095, [(-1.13, -0.83, 0.55, 0.82), (0.83, 1.13, 0.55, 0.82)], c, G,
+           vprof=([0.0, 0.335, 0.362, 0.68, 1.0], [0.012, 0.442, 0.456, 0.456, 0.456]), strip=0.075)
+    # K3: rounded kicker, an arch open below: a long straight run-up, a round crest, the far end goes down to the ground in a straight steep
+    # slope (fk_27, fk_07, fk_05; on the ground 2.12 x 0.92 m)
     q, a, L, w = frame("K3")
     from scipy.interpolate import PchipInterpolator
-    arch = PchipInterpolator([0, 0.06, 0.2, 0.4, 0.6, 0.72, 0.80, 0.88, 0.94, 1.0],
-                             [0.02, 0.055, 0.145, 0.27, 0.375, 0.42, 0.432, 0.40, 0.31, 0.105])
-    U = -L / 2 + L * (1 - np.concatenate([np.linspace(1, 0.7, 12), np.linspace(0.7, 0, 13)[1:]]))
+    arch = PchipInterpolator([0, 0.06, 0.2, 0.4, 0.6, 0.72, 0.80, 0.86, 0.92, 1.0],
+                             [0.02, 0.055, 0.145, 0.265, 0.37, 0.41, 0.415, 0.37, 0.26, 0.04])
+    U = -L / 2 + L * (1 - np.concatenate([[1.0], np.linspace(1, 0.7, 12)[2:], np.linspace(0.7, 0, 13)[1:]]))      # the end piece is longer than the steel is wide
     figure("K3", q, a, U, lambda u: w / 2, lambda u: float(arch(np.clip((L / 2 - u) / L, 0, 1))), 0.085, [], c, G)
     # K4: long board on two feet, the blunt end rises to 0.58 m (v2_207 straight from above, v2_168, v2_123; heights from
     # the video of 2026)
@@ -2339,9 +2371,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA21"
+    sc["mytishchi_version"] = "QA22"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA21"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA22"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2354,7 +2386,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA21.blend"
+    dst = ROOT / "map" / "Mytishchi_QA22.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)

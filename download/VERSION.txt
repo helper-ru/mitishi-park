@@ -1,9 +1,9 @@
 {
-  "version": "QA21",
-  "source": "Mytishchi_QA21.blend",
+  "version": "QA22",
+  "source": "Mytishchi_QA22.blend",
   "meshes": 470,
-  "packed": 47,
-  "vertices_sha256": "1219b349ce65490e6b34387b53a4777de39966cbfdfabb495d6948b48cffaff0",
-  "sha256": "6cf98ee53c3481064ca0c48602c4ba97696739a1f1d45ae45e489252c5739d9b",
-  "bytes": 19540865
+  "packed": 48,
+  "vertices_sha256": "ceecd4d59dd67d40e89498ecd3ee57baba8b9840f805fdce00029057b87dde1b",
+  "sha256": "42ba8170cc4a1d2edc64beefc76c950331e2a17c7c6e6eac97a135b0da70bec2",
+  "bytes": 20159503
 }
