@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA24.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA25.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA24.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA25.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -1673,6 +1673,19 @@ def build_furniture(res, G, c):
         make_mesh(f"Bench_{i + 1:02d}_Ends", V, F, ["bench_grey"], MM, c, mode="convex_parts")
         planks(f"Bench_{i + 1:02d}_Seat", [((*(mid + n * t), z + 0.40, L - 0.398, 0.108, 0.045, rot), 0) for t in (-0.18, -0.06, 0.06, 0.18)],
                "wood", c)
+    # concrete half-sphere on the plaza (picture of 2026, t.me/park_mytishchi/10745: outline fits within 0.5 px, 0.50 m wide, 0.25 m high)
+    for i, (x, y, r, h) in enumerate(M["domes_2026"] if PAINT == "2026" else []):
+        z, n, m = gz((x, y)), 32, 9
+        V, uv0 = [[x, y, z + h]], [(.37, .61)]
+        for j in range(1, m + 1):
+            t = math.pi / 2 * j / m
+            V += [[x + r * math.sin(t) * math.cos(2 * math.pi * k / n), y + r * math.sin(t) * math.sin(2 * math.pi * k / n), z + h * math.cos(t)] for k in range(n)]
+            uv0 += [(r * t * math.cos(2 * math.pi * k / n) / TILE + .37, r * t * math.sin(2 * math.pi * k / n) / TILE + .61) for k in range(n)]
+        V += [[p[0], p[1], z - 0.02] for p in V[-n:]]
+        uv0 += [(a, b) for a, b in uv0[-n:]]
+        at = lambda j, k: 1 + (j - 1) * n + k % n
+        F = [(0, at(1, k), at(1, k + 1)) for k in range(n)] + [(at(j, k), at(j + 1, k), at(j + 1, k + 1), at(j, k + 1)) for j in range(1, m + 1) for k in range(n)]
+        make_mesh(f"Dome_{i + 1:02d}", V, F, ["concrete"], collection=c, uv=[uv0[q] for f in F for q in f], mode="hull", smooth_angle=60)
     # benches at the court: seat and back rest of light weathered planks on dark steel feet
     ctr = np.array(M["court"])[:, :2].mean(axis=0)
     for i, (a, b) in enumerate(M["benches_back"]):
@@ -2145,9 +2158,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA24"
+    sc["mytishchi_version"] = "QA25"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA24"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA25"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2160,7 +2173,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA24.blend"
+    dst = ROOT / "map" / "Mytishchi_QA25.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)
