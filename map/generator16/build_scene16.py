@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA27.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA28.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA27.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA28.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -37,6 +37,8 @@ import surround23  # noqa: E402
 import trees23  # noqa: E402
 import border26  # noqa: E402
 import town27  # noqa: E402
+import surround28  # noqa: E402
+import trees28  # noqa: E402,F401
 from build_scene import box, merge, prism, tube  # noqa: E402
 
 M = t16.M
@@ -47,7 +49,8 @@ WALL = sys.argv[sys.argv.index("--wall") + 1] if "--wall" in sys.argv else "2023
 # worn: the state of the photographs with every tag, stain and leaf
 LOOK = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else ("clean" if PAINT == "2026" else "worn")
 CLEAN = LOOK == "clean"
-# park (default): single trees and open lawn round the park, border26.py, behind them the street and the houses of the town, town27.py;
+# park (default): trees, lawn, the walk along the street fence and the rides round the park, surround28.py, behind them the street and the houses of
+# the town, town27.py; the invisible wall comes from border26.py;
 # full: the surroundings of QA23, wood, alley, street with houses and rides after the photographs
 ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "park"
 t16.SURROUND = ENV == "full"
@@ -59,7 +62,7 @@ TILE = 8.0                       # metres per repeat of the ground concrete
 bs.MATS.update({
     "concrete":        ("qa18_concrete.jpg", TILE, 0.82, 0.0, "concrete", False),
     "concrete_wall":   ("qa18_wall.jpg", 3.0, 0.9, 0.0, "concrete", False),
-    "grass":           ("qa18_grass.jpg", 4.0, 1.0, 0.0, "grass", False),
+    "grass":           ("qa28_grass.jpg", 4.0, 1.0, 0.0, "grass", False),
     "leaves_birch":    ("qa16_leaves_birch.png", 1.0, 0.8, 0.0, "default", False),
     "wall_dark":       ("qa16_black.jpg", 1.5, 0.85, 0.0, "concrete", False),
     "wall_cap":        (WALL_TEX, None, 0.6, 0.0, "concrete", False),
@@ -115,21 +118,21 @@ bs.MATS.update({
     "funfair":         ("qa16_funfair.jpg", None, 0.8, 0.0, "default", False),
 })
 bs.MATS.update({
-    "foliage":         ("qa23_foliage.png", None, 0.75, 0.0, "default", False),
+    "foliage":         ("qa28_foliage.png", None, 0.75, 0.0, "default", False),
     "treeline":        ("qa23_treeline.png", None, 0.95, 0.0, "default", False),
     "bark_pine":       ("qa23_bark_pine.jpg", 1.0, 0.95, 0.0, "wood", False),
     "grass_tuft":      ("qa18_tuft.png", 1.0, 0.9, 0.0, "default", False),
     "trail":           ("qa18_trail.png", None, 1.0, 0.0, "earth", False),
     "bare_ground":     ("qa18_bare.png", None, 1.0, 0.0, "earth", False),
     "coping_steel":    ("qa18_steel.jpg", 1.0, 0.42, 0.6, "metal_rail", False),
-    "forest":          ("qa23_forest.png", None, 0.9, 0.0, "default", False),
+    "forest":          ("qa28_forest.png", None, 0.9, 0.0, "default", False),
     "bark_lime":       ("qa18_bark.jpg", 1.0, 0.95, 0.0, "wood", False),
 })
 bs.MATS["chip"] = ("qa26_chip.jpg", None, 0.95, 0.0, "concrete", False)
 bs.MATS["town"] = ("qa27_town.jpg", None, 0.9, 0.0, "default", False)
-bs.MATS["leaves"] = ("qa27_leaves.jpg", None, 1.0, 0.0, "default", False)
+bs.MATS["lawn_patch"] = ("qa28_patches.png", None, 1.0, 0.0, "grass", False)
 bs.LEAF_DOMAIN = 0
-bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "grass_tuft", "forest"})
+bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "grass_tuft", "forest", "lawn_patch"})
 bs.MATS["spray_teal"] = ("qa16_spray_teal.png", None, 0.9, 0.0, "concrete", False)
 bs.FOLIAGE.add("spray_teal")
 bs.MATS["litter"] = ("qa16_litter.png", None, 0.95, 0.0, "concrete", False)
@@ -1905,7 +1908,7 @@ def bare_ground(res, G, drape, c):
     make_mesh("ENV_Manhole_Lid", v, f, ["bench_grey"], collection=c, mode="none", smooth_angle=40)
 
 
-def grass_edge(res, G, c):
+def grass_edge(res, G, c, more=()):
     """Longer grass where the mower does not reach: along the concrete, the kerbs of the paths, round posts and trees (v1_022, v1_050, v2_129)."""
     solid = shapely.union_all([res["polys"][n] for n in res["polys"] if n not in ("lawn",)])
     near = solid.intersection(shapely.box(-50, -24, 54, 54)).buffer(0.015)
@@ -1944,7 +1947,7 @@ def grass_edge(res, G, c):
                 m = math.hypot(nx, ny) or 1
                 o = rng.uniform(.0, .07) * (1 if not near.contains(Point(q.x + nx / m * .03, q.y + ny / m * .03)) else -1)
                 tuft(q.x + nx / m * o, q.y + ny / m * o, rng.uniform(.045, .13))
-    for x, y in ([(t[0], t[1]) for t in PLANT["trees"]]) + [tuple(p[:2]) for p in M["lamps"]]:
+    for x, y in ([(t[0], t[1]) for t in PLANT["trees"]]) + [tuple(p[:2]) for p in M["lamps"]] + list(more):
         if solid.contains(Point(x, y)):
             continue
         for k in range(9):
@@ -1979,14 +1982,21 @@ def build_environment(res, G, c):
     for (x, y, _, seed), nm, sp, H in zip(PLANT["willows"], "NS", "WO", (10.5, 6.8)):
         put("ENV_Willow_" + nm, sp, (x, y), zz(x, y) - 0.03, H, seed * .7, c, collide=True, variant=1 if sp == "W" else 0)
         near.append((x, y))
-    grass_edge(res, G, c)
-    if ENV != "full":                                             # lawn, trees and the town on the horizon
-        whole = border26.trees(put, zz, near, c)
+    if ENV != "full":                                             # lawn, groves, the street, the rides and the town (surround28.py)
+        def zl(x, y):                                             # on the built mesh of the lawn, not on its formula: its triangles are large
+            z = float(G.z([[x, y]])[0])
+            return z if math.isfinite(z) else float(t16.lawn_z(np.array([[x, y]]))[0]) - .02
+        ring, far, trunks = surround28.trees(put, make_mesh, zl, c)
+        kinds = {(t[0], t[1]): t[3] for t in PLANT["trees"]}
+        spots = surround28.patches(make_mesh, zl, solid, [(*p, kinds.get(p, "W")) for p in near] + trunks, c)
+        grass_edge(res, G, c, [p[:2] for p in trunks if border26.wall_line().contains(Point(p[:2]))])
         surround23.street(bs, t16, c, hedge=False)
-        surround23.fair(bs, t16, c)
-        town, blocks = town27.build(make_mesh, put, t16, c)
-        print(f"  trees: {n} at measured places, {whole} more round the park; town: {town} houses, {blocks} far trees")
+        surround28.alley(bs, t16, zl, c)
+        surround28.fair(bs, t16, c)
+        town = town27.build(make_mesh, put, t16, c)
+        print(f"  trees: {n} at measured places, {ring} more behind them, {far} pictures in the distance; {spots} patches on the lawn; town: {town} houses")
         return
+    grass_edge(res, G, c)
     bare_ground(res, G, Drape(res), c)
     surround23.street(bs, t16, c)
     surround23.pylons(bs, c, shapely.union_all([res["polys"][k] for k in ("path", "pathb")]), zz)
@@ -2202,9 +2212,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA27"
+    sc["mytishchi_version"] = "QA28"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA27"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA28"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2217,7 +2227,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA27.blend"
+    dst = ROOT / "map" / "Mytishchi_QA28.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)

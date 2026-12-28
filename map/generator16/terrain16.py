@@ -997,6 +997,8 @@ def build(m=None, verbose=True):
         "deckW": m.creases,
         "deckD": [LineString([(0, M["D_bank_v"][0]), (12, M["D_bank_v"][0])])],
     }
+    # the slope of the lawn to the street follows its curve; with the large triangles of a flat lawn it lay up to 15 cm off (QA28)
+    inner["lawn"] = [LineString([street_xy(-130, d), street_xy(130, d)]) for d in (61, 63, 65, 67, 69, 71, 73, 75, 77)]
     # where a pipe turns outwards the radius goes round its corner as a smooth cone: rays from the corner keep it from breaking into flats
     for lip, reg, rad in ((m.lipE, "bowl", R), (m.lipE, "bowlS", R), (m.lipQ4, "street", R_STREET)):
         u = np.diff(lip.xy, axis=0) / lip.L[:, None]

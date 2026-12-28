@@ -340,6 +340,9 @@ CW, CH = 256, 512                                                # pixels of one
 SPAN = {"L": 18.0, "B": 14.8, "S": 10.6, "U": 7.4}                # height shown
 
 
+ATLAS = "qa23_forest.png"
+
+
 def render_atlas(threads=4, samples=10):
     """Orthographic pictures of the trees above, in even light."""
     import bpy
@@ -403,8 +406,9 @@ def render_atlas(threads=4, samples=10):
             out[r * CH:(r + 1) * CH, i * CW:(i + 1) * CW] = np.dstack([np.clip(c, 0, 255), al2 * 255])
         print(sp, k, "alpha", round(float((al2 > .5).mean()), 2), flush=True)
     out[..., :3] = cv2.GaussianBlur(out[..., :3], (0, 0), .7)      # the grain of the render; the file is half the size without it
-    nature18.save_rgba("qa23_forest.png", out, 28, 3)
-    treeline(out)
+    nature18.save_rgba(ATLAS, out, 28, 3)
+    if ATLAS == "qa23_forest.png":                                # the closed edge of a wood is only used by --env full
+        treeline(out)
 
 
 def treeline(atlas, name="qa23_treeline.png"):

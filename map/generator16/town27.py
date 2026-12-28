@@ -9,7 +9,7 @@ brick house, and the five-storey houses across the street were found from the ph
 Houses further than NEAR are moved towards the park and made smaller by the same factor: from the park they look as big as in life.
 The walls are drawn here, no pixel is taken from a photograph or from the satellite view.
 
-    python map/generator16/town27.py        draws textures/qa27_town.jpg and qa27_leaves.jpg again"""
+    python map/generator16/town27.py        draws textures/qa27_town.jpg again"""
 from __future__ import annotations
 
 import json
@@ -216,31 +216,6 @@ def draw():
     Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(TEX / "qa27_town.jpg", quality=84, optimize=True)
 
 
-def leaves():
-    """qa27_leaves.jpg: a closed crown seen from the side, 6 m, repeats. For the far wood, which is solid."""
-    import cv2
-    from PIL import Image
-    a = np.asarray(Image.open(TEX / "qa23_foliage.png").convert("RGBA")).astype(np.float32)
-    n, r = 1024, np.random.default_rng(7)
-    h = a.shape[0] // 4
-    B = [a[i * h:(i + 1) * h, j * h:(j + 1) * h] for i in range(2) for j in range(4)]
-    B = [np.dstack([b[..., :3] * b[..., 3:] / 255, b[..., 3]]) for b in B]                # premultiplied, no pale seams
-    out = np.full((n, n, 3), (40, 54, 26), np.float32)
-    N = 1500
-    for i in range(N):
-        s = int(r.uniform(70, 130))
-        M = cv2.getRotationMatrix2D((h / 2, h / 2), float(r.uniform(-60, 60)), 1.0)
-        q = cv2.resize(cv2.warpAffine(B[int(r.integers(len(B)))], M, (h, h)), (s, s), interpolation=cv2.INTER_AREA)
-        x, y = r.integers(0, n, 2)
-        lump = math.sin(x / n * 6.283 * 2 + 1) * math.sin(y / n * 6.283 * 3) * .5 + .5
-        k = (.60 + .50 * i / N) * (.86 + .22 * lump) + r.uniform(-.05, .05)
-        ix, iy = (np.arange(s) + x) % n, (np.arange(s) + y) % n
-        d = out[np.ix_(iy, ix)]
-        out[np.ix_(iy, ix)] = d * (1 - q[..., 3:] / 255) + q[..., :3] * k
-    print("leaves: mean", out.mean((0, 1)).round())
-    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(TEX / "qa27_leaves.jpg", quality=84, optimize=True)
-
-
 # ---- geometry ----------------------------------------------------------------------------------------------------------------
 def build_houses(make_mesh, c, z0=-.45):
     C = cells()
@@ -344,138 +319,27 @@ def ground(make_mesh, c, zf, hole):
     make_mesh("ENV_Far_Lawn", np.array(V), F, ["grass", "road"], M, c, mode="none", uv=np.array(U), smooth_angle=40)
 
 
-def crown(rng, fine=3):
-    """Closed crown of several lumps, radius about 1, height 0..1, leaves down to the ground."""
-    import bmesh
-    from mathutils import Vector, noise
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=fine, radius=1.0)
-    off = Vector(rng.uniform(-50, 50, 3).tolist())
-    V = []
-    for v in bm.verts:
-        p = v.co.copy()
-        k = 1 + .30 * noise.noise(p * 1.3 + off) + .26 * noise.noise(p * 2.9 + off) + (.13 * noise.noise(p * 6.5 + off) if fine > 2 else 0)
-        r = k * (1.06 - .20 * max(p.z, 0) ** 2)                     # broad below, narrower to the top
-        V.append((p.x * r, p.y * r, p.z * k))
-    V = np.array(V)
-    z = np.clip(V[:, 2], -.45, None)
-    V[:, 2] = (z - z.min()) / np.ptp(z)
-    F = [tuple(v.index for v in f.verts) for f in bm.faces]
-    F = [f for f in F if V[list(f), 2].max() > 1e-6]
-    bm.free()
-    return V, F
-
-
-def upright(ob):
-    """In a deep fold of a crown a smooth normal can look through its own face: such a corner takes the normal of the face."""
-    N = [tuple(n.vector) for n in ob.data.corner_normals]
-    for p in ob.data.polygons:
-        for i in p.loop_indices:
-            if sum(a * b for a, b in zip(N[i], p.normal)) < .12:
-                N[i] = tuple(p.normal)
-    ob.data.normals_split_custom_set(N)
-
-
-def wood(make_mesh, c, zf, blocks):
-    """The far wood. In the north, east and south the park goes on as a wood: groves with gaps, through which the town is seen. On the side of
-    the street trees stand in the yards between the houses. The trees are pictures on crossed cards (trees23.wood), between and under
-    them low solid crowns, so that the foot of the wood is closed."""
-    import trees23
+def blocks():
+    """Ground plans of all houses."""
     import terrain16 as t16
-    rng = np.random.default_rng(27)
-    m = mid()
-    grove = [crown(rng) for _ in range(7)]
-    pts, cells_ = [], {}
-
-    def free(x, y, d):
-        return all((x - p) ** 2 + (y - q) ** 2 > d * d for p, q, *_ in pts)
-
-    def ok(x, y, gap):
-        d = float(np.dot((x, y), t16.STREET_N))
-        return not 86 < d < 121 and blocks.distance(Point(x, y)) > gap and math.hypot(x - m[0], y - m[1]) < 338 and math.hypot(x - 57, y + 85) > 28
-    for i in range(46):                                            # groves of the park
-        a = 2 * math.pi * (i + rng.uniform(-.3, .3)) / 46
-        r = (175, 235, 295)[i % 3] + rng.uniform(-16, 16)
-        x0, y0 = m + r * np.array([math.cos(a), math.sin(a)])
-        if float(np.dot((x0, y0), t16.STREET_N)) > 70:
-            continue
-        w, big = rng.uniform(13, 24), rng.uniform(.85, 1.15)
-        for _ in range(int(rng.integers(9, 15))):
-            s, q = rng.normal(0, w), rng.normal(0, 6.0)             # long across the view, not deep
-            x, y = x0 - math.sin(a) * s + math.cos(a) * q, y0 + math.cos(a) * s + math.sin(a) * q
-            if ok(x, y, 7) and free(x, y, 6.0):
-                pts.append((x, y, float(rng.uniform(8.5, 14.5) * big * (1 - .25 * min(abs(s) / 2 / w, 1))), True))
-    n = 0
-    for _ in range(4000):                                          # yards
-        a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(110 ** 2, 335 ** 2))
-        x, y = m + r * np.array([math.cos(a), math.sin(a)])
-        if float(np.dot((x, y), t16.STREET_N)) > 128 and ok(x, y, 6.5) and free(x, y, 11):
-            pts.append((x, y, float(rng.uniform(7, 12)), False))
-            n += 1
-            if n >= 95:
-                break
-    belt = [crown(rng, 2) for _ in range(5)]                 # low wood along the end of the ground: no bare edge against the sky
-    for i in range(236):
-        a, r = 2 * math.pi * (i + rng.uniform(-.25, .25)) / 236, rng.uniform(325, 339)
-        x, y = m + r * np.array([math.cos(a), math.sin(a)])
-        if blocks.distance(Point(x, y)) > 3:                        # the street ends in them too
-            pts.append((x, y, float(rng.uniform(7.5, 11.5)), None))
-    cards = {}
-    for x, y, H, low in pts:
-        for g in range(1 if low is False else 2):
-            u = rng.random()
-            sp = "S" if u < (.10 if low is False else .16) else "B" if u < .50 else "L"
-            a, b = (x, y) if g == 0 else (x + rng.normal(0, 3.2), y + rng.normal(0, 3.2))
-            h = H * (rng.uniform(1.2, 1.5) if low else rng.uniform(1.0, 1.15) if low is False else rng.uniform(1.15, 1.5))
-            k = int((math.atan2(b - m[1], a - m[0]) % (2 * math.pi)) // (math.pi / 2))
-            cards.setdefault(k, []).append((float(a), float(b), float(zf(np.array([[a, b]]))[0]) - .1, float(h), sp, float(rng.uniform(0, 6.28))))
-    for k, L in cards.items():
-        trees23.wood(make_mesh, f"ENV_Far_Trees_{k}", L, c)
-    for x, y, H, low in pts:
-        if low is False:
-            continue
-        H *= .48 if low else .60
-        o = np.array([x, y]) - m
-        x, y = m + o * (1 + 5.0 / np.hypot(*o))                    # behind the trunks
-        a = math.atan2(y - m[1], x - m[0]) % (2 * math.pi)
-        V, F, U = cells_.setdefault(int(a // (math.pi / 4)), ([], [], []))
-        P, f = belt[int(rng.integers(5))] if low is None else grove[int(rng.integers(7))]
-        w, t = H * (rng.uniform(.75, .95) if low is None else rng.uniform(.75, 1.0)), rng.uniform(0, 6.28)
-        z = float(zf(np.array([[x, y]]))[0]) - .15
-        Q = np.column_stack([x + (P[:, 0] * math.cos(t) - P[:, 1] * math.sin(t)) * w, y + (P[:, 0] * math.sin(t) + P[:, 1] * math.cos(t)) * w, z + P[:, 2] * H])
-        o = len(V)
-        V.extend(Q.tolist())
-        F.extend(tuple(o + i for i in g) for g in f)
-        ang, vv = np.arctan2(Q[:, 1] - y, Q[:, 0] - x) / (2 * math.pi), Q[:, 2] / 6.0
-        k = max(2, round(2 * math.pi * w / 6.0))
-        s = rng.uniform(0, 1)
-        for g in f:
-            u = ang[list(g)].copy()
-            if np.ptp(u) > .5:
-                u[u < 0] += 1
-            U.extend((a_ * k + s, b + s) for a_, b in zip(u, vv[list(g)]))
-    for k, (V, F, U) in cells_.items():
-        upright(make_mesh(f"ENV_Far_Wood_{k}", np.array(V), F, ["leaves"], collection=c, uv=np.array(U), mode="none", smooth_angle=180))
-    return len(pts)
+    street = [((-38, 138.5), (7, 156)), ((76, 139), (148, 151)), ((6, 174), (76, 186)), ((-70, 143), (-56.5, 205)), ((-150, 146), (-92, 158))]
+    B = [Polygon([t16.street_xy(s, d) for s, d in ((a[0], a[1]), (b[0], a[1]), b, (a[0], b[1]))]) for a, b in street]
+    return shapely.union_all(B + [Polygon(h[2]) for h in houses()])
 
 
 def build(make_mesh, put, t16, c):
-    """Everything behind the invisible wall except the street itself. Returns the numbers of houses and of far trees."""
+    """Houses, the far ground and the trees between the street and the houses. Returns the number of houses. The far trees: surround28.py."""
     import border26
     n = build_houses(make_mesh, c)
     ground(make_mesh, c, t16.lawn_z, border26.lawn())
-    street = [((-38, 138.5), (7, 156)), ((76, 139), (148, 151)), ((6, 174), (76, 186)), ((-70, 143), (-56.5, 205)), ((-150, 146), (-92, 158))]
-    B = [Polygon([t16.street_xy(s, d) for s, d in ((a[0], a[1]), (b[0], a[1]), b, (a[0], b[1]))]) for a, b in street]
-    blocks = shapely.union_all(B + [Polygon(h[2]) for h in houses()])
     rng = np.random.default_rng(31)
-    for i, s in enumerate(np.arange(-104, 105, 13.0)):              # trees between the street and the houses (fk_sajt_18, 20, 26)
+    for i, s in enumerate(np.arange(-104, 105, 13.0)):              # fk_sajt_18, 20, 26
         p = t16.street_xy(s + rng.uniform(-3.5, 3.5), rng.uniform(122.5, 130.0))
-        put(f"ENV_Street_Tree_{i:02d}", "LBLF"[i % 4], tuple(p), -.5, float(rng.uniform(7.0, 11.0)), float(rng.uniform(0, 6.28)), c, collide=False)
-    return n + len(B), wood(make_mesh, c, t16.lawn_z, blocks)
+        put(f"ENV_Street_Tree_{i:02d}", "tbtF"[i % 4], tuple(p), -.5, float(rng.uniform(8.0, 12.5)), float(rng.uniform(0, 6.28)), c, collide=False)
+    return n + 5
 
 
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE))
     sys.path.insert(0, str(HERE.parent / "generator"))
     draw()
-    leaves()

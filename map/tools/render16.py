@@ -25,7 +25,7 @@ def opt(name, default):
     return default
 
 
-blend = opt("--blend", str(ROOT / "map" / "Mytishchi_QA27.blend"))
+blend = opt("--blend", str(ROOT / "map" / "Mytishchi_QA28.blend"))
 samples = int(opt("--samples", 24))
 scale = float(opt("--scale", 1.0))
 size = [int(v) for v in opt("--size", "1280x720").split("x")]
