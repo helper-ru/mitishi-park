@@ -1,10 +1,9 @@
-"""QA26: the edge of the map. Trees stand round the park with room between them, behind them lies an open lawn and on the horizon a town (wishes of
-the owner of 28.12.2026: "too dark with so many trees", "leave the trees in the surroundings", "the far border a town, not a wall of trees", "only
-the paved path round the park, no paths that leave it"). Up to QA25 a closed wood stood there.
+"""QA26: the edge of the map. Trees stand round the park with room between them, behind them lies an open lawn (wishes of the owner of 28.12.2026:
+"too dark with so many trees", "leave the trees in the surroundings", "the far border a town, not a wall of trees", "only the paved path round the
+park, no paths that leave it"). Up to QA25 a closed wood stood there. The town itself is town27.py.
 
 loop() is one smooth closed line round the concrete and the ring path. The first trees stand behind it. There is no hedge and no row of bushes
-("don't put bushes along the perimeter"). The invisible wall stands on the lawn, 21 m from the concrete, more than 55 m before the horizon(), a
-round picture of the town (city26.py) at the end of the lawn."""
+("don't put bushes along the perimeter"). The invisible wall stands on the lawn, 21 m from the concrete, towards the street in the park fence."""
 from __future__ import annotations
 
 import json
@@ -19,7 +18,11 @@ from shapely.geometry import LineString, Point, Polygon
 HERE = Path(__file__).resolve().parent
 OUT = 11.0                       # lawn between the park and the first trees, m
 WALL = 10.0                      # the invisible wall stands on the open lawn, this far behind the line
-R = 128.0                        # the picture of the town stands on a circle round the middle of the park, m
+FENCE = 78.0                     # the wall ends just before the fence of the park at the street, m from F1 towards the street
+R = 128.0                        # the groups of trees on the lawn end here, m from the middle of the park
+
+
+SIGHT = Polygon([(29, -8), (39, -8), (76, -78), (36, -78)])     # from the high deck the Ferris wheel is seen whole (ya_pano_02)
 
 
 def ring(p):
@@ -56,7 +59,8 @@ def mid():
 
 
 def lawn():
-    return Point(*mid()).buffer(R + 1.5, quad_segs=24)
+    """The lawn that carries the player. Behind it town27.ground() goes on."""
+    return wall_line().buffer(2.5, quad_segs=8)
 
 
 def walk_line(d, step, rng, jitter=.3):
@@ -74,10 +78,13 @@ def walk_line(d, step, rng, jitter=.3):
 
 def trees(put, zz, near, c):
     """near: trunks (x, y) that stand already. Returns numbers for the report."""
+    from terrain16 import STREET_N
     rng = np.random.default_rng(26)
     pts = [tuple(p) for p in near]
 
     def free(p, r):
+        if SIGHT.contains(Point(*p)):
+            return False
         if min(math.hypot(p[0] - a, p[1] - b) for a, b in pts) < r:
             return False
         pts.append((float(p[0]), float(p[1])))
@@ -93,44 +100,24 @@ def trees(put, zz, near, c):
     for q, v in walk_line(3.2, 13.0, rng, .38):                     # single trees, the town between them
         p = q + v * rng.uniform(-.6, 3.0)
         sp = str(rng.choice(kinds, p=[.40, .36, .24]))
-        if free(p, 7.5):
+        if p @ STREET_N < FENCE - 2 and free(p, 7.5):
             tree(p, sp, float(rng.uniform(*size[sp])))
     for d, step in ((18.0, 27.0), (36.0, 33.0)):     # groups of two to four on the lawn, fewer and fewer
         for q, v in walk_line(d, step, rng, .45):
             sp = str(rng.choice(kinds, p=[.34, .40, .26]))
             for _ in range(int(rng.integers(1, 4))):
                 p = q + rng.normal(0, 3.2, 2)
-                if math.hypot(*(p - mid())) < R - 9 and free(p, 4.2):
+                if math.hypot(*(p - mid())) < R - 9 and p @ STREET_N < FENCE - 2 and free(p, 4.2):
                     tree(p, sp, float(rng.uniform(*size[sp])))
     return n
 
 
-def horizon(mesh, c):
-    """The town: a round picture, four strips of 90 degrees that lie one under the other in qa26_city.png. It keeps the angles it was drawn with.
-    The normals look almost straight up, so the sun lights it from every side like the lawn and no part of the town goes dark."""
-    from city26 import EYE, H, LAT, MID
-    m, per = mid(), 24
-    lo, hi = (EYE + R * math.tan(math.radians(a)) for a in LAT)
-    V, F, uv, N = [], [], [], []
-    for k in range(4):
-        v0, v1 = 1 - (k + 1) / 4 + .5 / (4 * H), 1 - k / 4 - .5 / (4 * H)
-        for i in range(per):
-            a0, a1 = (math.radians(MID[k] - 45 + 90 * (i + t) / per) for t in (0, 1))
-            o = len(V)
-            for a, t, z, v in ((a1, i + 1, lo, v0), (a0, i, lo, v0), (a0, i, hi, v1), (a1, i + 1, hi, v1)):      # seen from the park the larger angle is on the left
-                V.append([m[0] + R * math.cos(a), m[1] + R * math.sin(a), z])
-                uv.append((min(max(1 - t / per, .5 / 4096), 1 - .5 / 4096), v))
-                w = np.array([-math.cos(a) * .22, -math.sin(a) * .22, .975])
-                N.append(tuple(w / np.linalg.norm(w)))
-            F.append((o, o + 1, o + 2, o + 3))
-    ob = mesh("ENV_City_Horizon", np.array(V), F, ["city"], collection=c, uv=np.array(uv), mode="none")
-    ob.data.shade_smooth()
-    ob.data.normals_split_custom_set(N)
-
-
 @lru_cache(1)
 def wall_line():
-    return loop().buffer(WALL, quad_segs=16).simplify(.06)
+    """On the side of the street the wall stands in the fence of the park."""
+    from terrain16 import STREET_N, street_xy
+    a = loop().buffer(WALL, quad_segs=16).simplify(.06)
+    return a.intersection(Polygon([street_xy(s, d) for s, d in ((-200, -200), (200, -200), (200, FENCE), (-200, FENCE))]))
 
 
 def wall():

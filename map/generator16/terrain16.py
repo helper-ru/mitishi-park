@@ -693,7 +693,11 @@ class Model:
         # bowl floor: everything between the decks, the path and the plaza
         xe = skb[-1, 0]
         ye = q3e[-1, 1]
-        hull = Polygon([(c["Q1"][0, 0] - 0.5, y_path), (x0, y_path), (x0, ytop), (xe, ytop), (xe, ye), (f1[2, 0], ye),
+        # QA27: the side of Q1 goes on in the plane of the deck wall and reaches the path line further on. Before, a strip of the bowl
+        # 0.5 x 0.045 m stood in front of the wall and broke the picture on it
+        q0, w0 = c["Q1"][0], dw[0]
+        k = (q0[1] - w0[1]) / (q0[0] - w0[0])
+        hull = Polygon([tuple(q0), (q0[0] + (y_path - q0[1]) / k, y_path), (x0, y_path), (x0, ytop), (xe, ytop), (xe, ye), (f1[2, 0], ye),
                         (f1[2, 0], y_path - 10)]).buffer(0)
         used = unary_union([self.P_deckW, self.P_deckD, self.P_Ldeck, self.P_ne, self.P_street, self.P_shelf, self.P_f2bank])
         # south of the plaza the floor ends at the path (fk_01, v1_050)
@@ -931,7 +935,7 @@ def lawn_z(P):
     P = np.asarray(P, float)
     t = np.clip((P[:, :2] @ STREET_N - 63) / 12, 0, 1)
     k = np.clip((75 - P[:, 0]) / 15, 0, 1)
-    return path_z(P) * k - 0.4 * t * t * (3 - 2 * t) * SURROUND
+    return path_z(P) * k - 0.4 * t * t * (3 - 2 * t)
 
 
 def _pieces(ab, regs, tol=0.004, k=24):

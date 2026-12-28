@@ -382,7 +382,7 @@ def car(K, x, y, rot, col, van=False):
         K.box(*R((e[1] + .03, sg * .62, .62))[:2], .66, .08, .24, .14, "red", rot)
 
 
-def street(bs, t16, c):
+def street(bs, t16, c, hedge=True):
     """Everything on the side of the street. The wall at the fence keeps the player in the park."""
     xy, z0 = t16.street_xy, -0.45
     rng = np.random.default_rng(23)
@@ -400,7 +400,8 @@ def street(bs, t16, c):
     V = np.array([[*xy(s, d + rng.normal(0, .05) * (h > 0)), z0 + h + rng.normal(0, .05) * (h > 0)] for s in S for d, h in prof])
     k = len(prof)
     F = [(i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1) for i in range(len(S) - 1) for j in range(k - 1)]
-    bs.make_mesh("ENV_Hedge", V, F, ["hedge"], collection=c, mode="none", smooth_angle=60)
+    if hedge:                                                                              # QA27: "no bushes along the perimeter"
+        bs.make_mesh("ENV_Hedge", V, F, ["hedge"], collection=c, mode="none", smooth_angle=60)
     K = Kit(bs, "ENV_Street_Things", c, 40, z0)
     for a, b, d in ((-108, 108, 95.55), (-108, 108, 118.25)):                                # curbs
         K.box(*xy((a + b) / 2, d), -.20, b - a, .16, .24, "curb", r)
@@ -654,6 +655,27 @@ def swings(K, x, y, z):
     K.cone(x, y, z - .02, 4.2, .12, "sky", 20, 4.2)
 
 
+PAL_STALL = [("white", "red", "orange", "yellow"), ("cream", "yellow", "orange"), ("sky", "blue", "yellow", "orange"), ("white", "green", "orange"), ("cream", "red", "yellow"),
+             ("white", "purple", "orange", "yellow"), ("sky", "orange", "red", "white"), ("cream", "teal", "yellow", "orange")]
+
+
+def stall_row(K, row, z):
+    """Stalls with pointed roofs, their fronts to the high deck of the park (ya_pano_02)."""
+    for i, (x, y) in enumerate(row):
+        stall(K, x, y, z(x, y), math.atan2(16 - y, 29 - x) + math.pi / 2, 3.2, 2.8, PAL_STALL[i % 8], 1.9 + .3 * (i % 3))
+
+
+def fair(bs, t16, c):
+    """QA27: what ya_pano_02 shows from the high deck: the Ferris wheel and the row of stalls at its foot."""
+    zf = lambda x, y: float(t16.lawn_z(np.array([[x, y]]))[0]) - .05
+    K = Kit(bs, "ENV_Ferris_Wheel", c, 40)
+    wheel(K, 57.0, -85.0, zf(57.0, -85.0), math.atan2(16.4 + 85, 29.4 - 57))
+    K.done()
+    K = Kit(bs, "ENV_Stalls", c, 35)
+    stall_row(K, [(39.5, -80.5), (44.2, -77.8), (48.6, -79.6), (53.4, -76.4), (58.2, -76.0), (62.8, -78.8), (67.6, -75.4), (72.5, -78.2)], zf)
+    K.done()
+
+
 def rides(bs, c, M, zz):
     z = -.05
     K = Kit(bs, "ENV_Ferris_Wheel", c, 40)
@@ -670,11 +692,9 @@ def rides(bs, c, M, zz):
     balloons(K, 1.5, -36.8, z)
     K.done()
     K = Kit(bs, "ENV_Stalls", c, 35)
-    pal = [("white", "red", "orange", "yellow"), ("cream", "yellow", "orange"), ("sky", "blue", "yellow", "orange"), ("white", "green", "orange"), ("cream", "red", "yellow"),
-           ("white", "purple", "orange", "yellow"), ("sky", "orange", "red", "white"), ("cream", "teal", "yellow", "orange")]
+    pal = PAL_STALL
     row = [(18.0, -70.5), (31.5, -72.3), (34.2, -68.0), (37.6, -71.2), (62.5, -73.0), (66.0, -69.8), (70.2, -67.6), (74.0, -64.2)]
-    for i, (x, y) in enumerate(row):
-        stall(K, x, y, z, math.atan2(16 - y, 29 - x) + math.pi / 2, 3.2, 2.8, pal[i % 8], 1.9 + .3 * (i % 3))
+    stall_row(K, row, lambda x, y: z)
     for i, (x, y) in enumerate([(8.6, -53.8), (12.6, -54.6), (-38.0, -73.5), (-43.0, -74.5), (-32.5, -72.5)]):
         stall(K, x, y, z, (-.35 if x > 0 else .1) + math.pi, 3.0, 2.6, pal[(i * 3 + 1) % 8], 1.6)
     for i, (x, y, b, h) in enumerate(M["funfair"]["tents"]):                                  # tents of the rides behind the wood (v2_123)

@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA26.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA27.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA26.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA27.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -36,6 +36,7 @@ import wall16  # noqa: E402
 import surround23  # noqa: E402
 import trees23  # noqa: E402
 import border26  # noqa: E402
+import town27  # noqa: E402
 from build_scene import box, merge, prism, tube  # noqa: E402
 
 M = t16.M
@@ -46,7 +47,7 @@ WALL = sys.argv[sys.argv.index("--wall") + 1] if "--wall" in sys.argv else "2023
 # worn: the state of the photographs with every tag, stain and leaf
 LOOK = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else ("clean" if PAINT == "2026" else "worn")
 CLEAN = LOOK == "clean"
-# park (default, "leave only trees in the surroundings", owner 28.12.2026): single trees, open lawn and the town on the horizon, border26.py;
+# park (default): single trees and open lawn round the park, border26.py, behind them the street and the houses of the town, town27.py;
 # full: the surroundings of QA23, wood, alley, street with houses and rides after the photographs
 ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "park"
 t16.SURROUND = ENV == "full"
@@ -114,7 +115,7 @@ bs.MATS.update({
     "funfair":         ("qa16_funfair.jpg", None, 0.8, 0.0, "default", False),
 })
 bs.MATS.update({
-    "foliage":         ("qa26_foliage.png", None, 0.75, 0.0, "default", False),
+    "foliage":         ("qa23_foliage.png", None, 0.75, 0.0, "default", False),
     "treeline":        ("qa23_treeline.png", None, 0.95, 0.0, "default", False),
     "bark_pine":       ("qa23_bark_pine.jpg", 1.0, 0.95, 0.0, "wood", False),
     "grass_tuft":      ("qa18_tuft.png", 1.0, 0.9, 0.0, "default", False),
@@ -125,8 +126,10 @@ bs.MATS.update({
     "bark_lime":       ("qa18_bark.jpg", 1.0, 0.95, 0.0, "wood", False),
 })
 bs.MATS["chip"] = ("qa26_chip.jpg", None, 0.95, 0.0, "concrete", False)
-bs.MATS["city"] = ("qa26_city.png", None, 0.95, 0.0, "default", False)
-bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "grass_tuft", "forest", "city"})
+bs.MATS["town"] = ("qa27_town.jpg", None, 0.9, 0.0, "default", False)
+bs.MATS["leaves"] = ("qa27_leaves.jpg", None, 1.0, 0.0, "default", False)
+bs.LEAF_DOMAIN = 0
+bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "grass_tuft", "forest"})
 bs.MATS["spray_teal"] = ("qa16_spray_teal.png", None, 0.9, 0.0, "concrete", False)
 bs.FOLIAGE.add("spray_teal")
 bs.MATS["litter"] = ("qa16_litter.png", None, 0.95, 0.0, "concrete", False)
@@ -1979,8 +1982,10 @@ def build_environment(res, G, c):
     grass_edge(res, G, c)
     if ENV != "full":                                             # lawn, trees and the town on the horizon
         whole = border26.trees(put, zz, near, c)
-        border26.horizon(make_mesh, c)
-        print(f"  trees: {n} at measured places, {whole} more round the park")
+        surround23.street(bs, t16, c, hedge=False)
+        surround23.fair(bs, t16, c)
+        town, blocks = town27.build(make_mesh, put, t16, c)
+        print(f"  trees: {n} at measured places, {whole} more round the park; town: {town} houses, {blocks} far trees")
         return
     bare_ground(res, G, Drape(res), c)
     surround23.street(bs, t16, c)
@@ -2197,9 +2202,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA26"
+    sc["mytishchi_version"] = "QA27"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA26"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA27"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2212,7 +2217,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA26.blend"
+    dst = ROOT / "map" / "Mytishchi_QA27.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)

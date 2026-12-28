@@ -101,6 +101,7 @@ def coll(name, parent=None):
 
 
 _materials = {}
+LEAF_DOMAIN = 2
 
 
 def material(name):
@@ -145,8 +146,11 @@ def material(name):
     if name in FOLIAGE:
         nt.links.new(node.outputs["Alpha"], bsdf.inputs["Alpha"])
         # domain 2 = foliage, alpha 2 = cutout (mask), as in the exporter's enums
-        m["sk8_material"] = {"collision_material": COLL[surf], "invisible": 0, "domain": 2, "alpha": 2,
-                             "alpha_cutoff": 0.5, "double_sided": 1, "cast_shadows": 1}
+        # LEAF_DOMAIN 0 = ordinary surface: in the shade "foliage" gets about a tenth of the light of a wall (screenshots of QA26)
+        m["sk8_material"] = {"collision_material": COLL[surf], "invisible": 0, "domain": LEAF_DOMAIN, "alpha": 2,
+                             "alpha_cutoff": 0.5, "double_sided": 1, "cast_shadows": 1, "transparent_shadow": 1}
+        if hasattr(m, "use_transparent_shadow"):
+            m.use_transparent_shadow = True
         if hasattr(m, "surface_render_method"):
             m.surface_render_method = "DITHERED"
         m.use_backface_culling = False
