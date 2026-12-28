@@ -1,6 +1,6 @@
 """Ride checks of the QA16 scene (geometry only, not a game test), frame W = metres, origin F1.
 
-    python map/tools/qa16_routes.py [map/Mytishchi_QA28.blend]   -> map/qa/QA28_routes.json, QA28_routes.png
+    python map/tools/qa16_routes.py [map/Mytishchi_QA29.blend]   -> map/qa/QA29_routes.json, QA29_routes.png
 
 Same method as qa_routes.py (5 cm samples, steps refined to 1 mm, obstacles 0.05-1.6 m over the surface) on routes in
 the measured layout; plus grind lines against their pipes, headroom over them, and the spawn points.
@@ -52,7 +52,7 @@ ROUTES = {
 
 
 def main(blend):
-    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA28")
+    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA29")
     bpy.ops.wm.open_mainfile(filepath=str(blend), use_scripts=False)
     objs = list(bpy.context.scene.objects)
     coll = [o for o in objs if o.type == "MESH" and not o.hide_render and mode_of(o) != "none"]
@@ -147,4 +147,4 @@ def main(blend):
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x.endswith(".blend")]
-    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA28.blend")
+    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA29.blend")

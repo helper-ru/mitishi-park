@@ -105,7 +105,7 @@ def birch(seed, light=False):
     H, T, C = BASE["B"], Tree(), Tree()
     at, rad = stem(T, rng, H, .96, .135, .06, 7 if light else 8)
     ctr = np.array([0, 0, .60 * H])
-    m = 15 if light else 24
+    m = 21 if light else 24
     for k in range(m):
         f = (k + rng.uniform(.1, .9)) / m
         z0 = H * (.27 + .66 * f)
@@ -116,13 +116,13 @@ def birch(seed, light=False):
         limb(C, rng, at(z0), top, max(.016, rad(z0) * .40), -.12, 4 if not light else 3, 3 if not light else 2)
         side = np.array([-o[1], o[0], 0])
         lobe = at(min(z0, .9 * H)) + np.array([0, 0, -.6])
-        for j in range(3 if light else 6):                        # curtains along the outer half of the bough
-            u = (.35, .7, 1.0)[j] if light else (.25, .45, .62, .78, .92, 1.04)[j]
-            p = at(z0) + (top - at(z0)) * u + side * rng.normal(0, .36) + np.array([0, 0, .18])
+        for j in range(4 if light else 6):                        # curtains along the outer half of the bough
+            u = (.25, .50, .74, .93)[j] if light else (.25, .45, .62, .76, .88, .97)[j]
+            p = at(z0) + (top - at(z0)) * u + side * float(np.clip(rng.normal(0, .20), -.32, .32)) + np.array([0, 0, .14])
             l = (1.75 if light else 1.45) * rng.uniform(.80, 1.18) * (1.0 if f < .85 else .75)
             d = np.array([0, 0, -1.]) + o * rng.uniform(.02, .30) + rng.normal(0, .09, 3)
             w = o + side * rng.uniform(-.9, .9)
-            leaf_card(C, rng, p, d, w, l, "birch", HANG["birch"][int(rng.integers(2))], ctr, lobe, .92)
+            leaf_card(C, rng, p, d, w, l, "birch", HANG["birch"][int(rng.integers(2))], ctr, lobe, .92, True)
         for j in range(2 if light else 3):                        # leafy upper side of the bough
             p = at(z0) + (top - at(z0)) * (.35 + .28 * j)
             d = o * rng.uniform(.0, .5) + np.array([0, 0, .8]) + rng.normal(0, .35, 3)
@@ -205,7 +205,7 @@ def willow(seed):
     for k in range(m):
         a = 2 * math.pi * k / m + rng.normal(0, .2)
         r = np.array([math.cos(a), math.sin(a), 0])
-        lean, h = rng.uniform(.14, .40), H * rng.uniform(.78, .95)
+        lean, h = rng.uniform(.10, .25), H * rng.uniform(.78, .95)
         z = np.linspace(0, 1, 9)
         P = np.array([r * (.14 + .06 * rng.random()) + r * lean * h * (q ** 1.25) + np.array([0, 0, -.12 + h * q]) for q in z]) + np.cumsum(rng.normal(0, .035, (9, 3)) * [1, 1, 0], axis=0)
         T.tube(P, np.linspace(rng.uniform(.055, .10), .014, 9), 7)
@@ -228,10 +228,27 @@ def willow(seed):
             e = o + rng.normal(0, .5, 3)
             d = o * .6 + np.array([0, 0, .5]) + rng.normal(0, .3, 3)
             leaf_card(C, rng, q - unit(d) * .5, d, e, rng.uniform(1.1, 1.5), "willow", 0, ctr, lobe)
+    for q in t23.egg(rng, 110, .36 * H, .98 * H, 2.5, .50, .60, .35):          # the stems lean apart; one crown over them, no notch in the middle
+        o = unit((q - ctr) * [1, 1, .8] + rng.normal(0, .2, 3))
+        d = o * .5 + np.array([0, 0, .6]) + rng.normal(0, .4, 3)
+        leaf_card(C, rng, q - unit(d) * .6, d, o + rng.normal(0, .3, 3), rng.uniform(1.2, 1.6), "willow", 0, ctr, q * [.3, .3, 1] - [0, 0, .8], both=True)
     return T, C
 
 
 _parts = t23.parts
+
+
+def ball(k):
+    """O: the round willow of ya_pano_02. The shell of trees23 let the sky through its hollow middle: a second, smaller shell and leaves at the foot."""
+    T, C = _parts("O", k)
+    rng = np.random.default_rng(2899)
+    H = BASE["O"]
+    ctr = np.array([0, 0, .42 * H])
+    for q in t23.egg(rng, 150, .05 * H, .84 * H, 2.7, .40, .70, .35):
+        o = unit((q - ctr) * [1, 1, .9] + rng.normal(0, .15, 3))
+        d = o * .5 + np.array([0, 0, .7]) + rng.normal(0, .35, 3)
+        leaf_card(C, rng, q - unit(d) * .6, d, o + rng.normal(0, .3, 3), rng.uniform(1.4, 1.8), "willow", 0, ctr, ctr, both=True)
+    return T, C
 
 
 def parts(sp, k):
@@ -241,7 +258,7 @@ def parts(sp, k):
         return birch(2850 + 13 * k, sp == "b")
     if sp in "SF":
         return spruce(2870 + k, sp == "F")
-    return willow(2890 + 5 * k) if sp == "W" else _parts(sp, k)
+    return willow(2890 + 5 * k) if sp == "W" else ball(k) if sp == "O" else _parts(sp, k)
 
 
 # lower case: light trees for the lawn behind the invisible wall
@@ -254,4 +271,7 @@ t23.SPAN.update({"L": 17.2, "B": 15.4, "S": 9.6, "P": 11.6})
 t23.ATLAS = "qa28_forest.png"
 
 if __name__ == "__main__":
-    t23.render_atlas()
+    import cv2
+    if "--edge" not in sys.argv:
+        t23.render_atlas()
+    t23.treeline(cv2.imread(str(HERE.parent / "textures" / t23.ATLAS), cv2.IMREAD_UNCHANGED), "qa29_treeline.png", 1024, 128)      # behind the last trees

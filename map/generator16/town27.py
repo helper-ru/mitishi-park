@@ -51,6 +51,10 @@ HOUSES = [
     ("p", 12, 856, 822, 895, 819, 16, 2, "dark"), ("p", 12, 851, 828, 862, 872, 16, 2, "dark"), ("p", 12, 905, 850, 965, 905, 15, 0, "dark"),
     ("p", 14, 800, 880, 833, 860, 18, 3, "dark"),
 ]
+# QA29: in life there is the pond, the wood and the railway on these two sides; the owner wants to see the town in every direction, so these are made up.
+# floors, direction from the middle of the park in degrees, distance, length m, turn against the line of sight, scale, tone
+MADE_UP = [(9, 99, 322, 54, 12, .74, 1), (9, 106, 328, 80, -8, .72, 0), (14, 113, 326, 28, 20, .72, 3), (9, 119, 320, 54, -15, .74, 2), (16, 126, 328, 28, 5, .70, 0), (9, 131, 324, 54, 18, .72, 1),
+           (9, -157, 324, 54, -10, .74, 2), (12, -150, 328, 28, 12, .72, 0), (9, -144, 322, 80, 6, .72, 3), (16, -137, 328, 28, -14, .70, 1), (9, -131, 322, 54, 15, .74, 0)]
 FH = {"k": 2.95, "p": 2.8, "m": 3.9, "d": 4.0}
 FOOT = {"k": 1.4, "p": 1.9, "m": .5, "d": .6}
 TOP = {"k": .7, "p": 1.3, "m": 1.0, "d": 1.4}
@@ -83,6 +87,10 @@ def houses():
         d = float(np.linalg.norm(P.mean(0) - m))
         k = 1.0 if d < NEAR else (NEAR + (FAR - NEAR) * (1 - math.exp(-(d - NEAR) / 260))) / d
         out.append((kind, fl, m + (P - m) * k, k, tone, roof, d))
+    for fl, a, d, L, turn, k, tone in MADE_UP:
+        c, a = m + d * np.array([math.cos(math.radians(a)), math.sin(math.radians(a))]), math.radians(a + 90 + turn)
+        u, v = np.array([math.cos(a), math.sin(a)]) * L * k / 2, np.array([-math.sin(a), math.cos(a)]) * 14 * k / 2
+        out.append(("p", fl, np.array([c - u - v, c + u - v, c + u + v, c - u + v]), k, tone, "dark", d / k))
     return out
 
 
@@ -271,7 +279,7 @@ def build_houses(make_mesh, c, z0=-.45):
             slab(rect(a, b, s, D * .08), (top - .3) * k, (top + u) * k, "shade" if kind == "k" else "wall", "dark")
     for (kind, q), (V, F, U) in groups.items():
         make_mesh(f"ENV_Town_{kind}{q}", np.array(V), F, ["town"], collection=c, uv=np.array(U), mode="none")
-    return len(HOUSES)
+    return len(HOUSES) + len(MADE_UP)
 
 
 def ground(make_mesh, c, zf, hole):

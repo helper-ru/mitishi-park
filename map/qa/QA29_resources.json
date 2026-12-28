@@ -1,0 +1,559 @@
+{
+ "scene": "Mytishchi_QA29.blend",
+ "images": [
+  {
+   "image": "bark_birch.png",
+   "path": "//textures/bark_birch.png",
+   "packed": false,
+   "bytes": 151374,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "metal_dark.png",
+   "path": "//textures/metal_dark.png",
+   "packed": false,
+   "bytes": 21585,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "qa16_bark_willow.jpg",
+   "path": "//textures/qa16_bark_willow.jpg",
+   "packed": false,
+   "bytes": 7191,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "qa16_black.jpg",
+   "path": "//textures/qa16_black.jpg",
+   "packed": false,
+   "bytes": 194001,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_far_fence.png",
+   "path": "//textures/qa16_far_fence.png",
+   "packed": false,
+   "bytes": 3690,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_fk_mark.jpg",
+   "path": "//textures/qa16_fk_mark.jpg",
+   "packed": false,
+   "bytes": 14643,
+   "size": [
+    420,
+    304
+   ]
+  },
+  {
+   "image": "qa16_logo.png",
+   "path": "//textures/qa16_logo.png",
+   "packed": false,
+   "bytes": 56320,
+   "size": [
+    1024,
+    160
+   ]
+  },
+  {
+   "image": "qa16_path_edge.jpg",
+   "path": "//textures/qa16_path_edge.jpg",
+   "packed": false,
+   "bytes": 189531,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_rail_dark.jpg",
+   "path": "//textures/qa16_rail_dark.jpg",
+   "packed": false,
+   "bytes": 76400,
+   "size": [
+    1024,
+    256
+   ]
+  },
+  {
+   "image": "qa16_railpaint.jpg",
+   "path": "//textures/qa16_railpaint.jpg",
+   "packed": false,
+   "bytes": 129151,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_red.jpg",
+   "path": "//textures/qa16_red.jpg",
+   "packed": false,
+   "bytes": 17184,
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "image": "qa16_road.jpg",
+   "path": "//textures/qa16_road.jpg",
+   "packed": false,
+   "bytes": 58083,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa16_soil.jpg",
+   "path": "//textures/qa16_soil.jpg",
+   "packed": false,
+   "bytes": 275859,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_wood_dark.jpg",
+   "path": "//textures/qa16_wood_dark.jpg",
+   "packed": false,
+   "bytes": 171091,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa16_wood_light.jpg",
+   "path": "//textures/qa16_wood_light.jpg",
+   "packed": false,
+   "bytes": 52442,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa17_coping.jpg",
+   "path": "//textures/qa17_coping.jpg",
+   "packed": false,
+   "bytes": 82841,
+   "size": [
+    2048,
+    256
+   ]
+  },
+  {
+   "image": "qa17_wood_red.jpg",
+   "path": "//textures/qa17_wood_red.jpg",
+   "packed": false,
+   "bytes": 40700,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa18_bark.jpg",
+   "path": "//textures/qa18_bark.jpg",
+   "packed": false,
+   "bytes": 40708,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa18_bench.jpg",
+   "path": "//textures/qa18_bench.jpg",
+   "packed": false,
+   "bytes": 51715,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa18_concrete.jpg",
+   "path": "//textures/qa18_concrete.jpg",
+   "packed": false,
+   "bytes": 1725131,
+   "size": [
+    4096,
+    4096
+   ]
+  },
+  {
+   "image": "qa18_concrete_n.jpg",
+   "path": "//textures/qa18_concrete_n.jpg",
+   "packed": false,
+   "bytes": 763685,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "image": "qa18_concrete_r.jpg",
+   "path": "//textures/qa18_concrete_r.jpg",
+   "packed": false,
+   "bytes": 67959,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa18_court.jpg",
+   "path": "//textures/qa18_court.jpg",
+   "packed": false,
+   "bytes": 1357699,
+   "size": [
+    4096,
+    3547
+   ]
+  },
+  {
+   "image": "qa18_path.jpg",
+   "path": "//textures/qa18_path.jpg",
+   "packed": false,
+   "bytes": 127796,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa18_path_n.jpg",
+   "path": "//textures/qa18_path_n.jpg",
+   "packed": false,
+   "bytes": 193596,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa18_path_r.jpg",
+   "path": "//textures/qa18_path_r.jpg",
+   "packed": false,
+   "bytes": 175066,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa18_roof.jpg",
+   "path": "//textures/qa18_roof.jpg",
+   "packed": false,
+   "bytes": 28642,
+   "size": [
+    320,
+    1024
+   ]
+  },
+  {
+   "image": "qa18_steel.jpg",
+   "path": "//textures/qa18_steel.jpg",
+   "packed": false,
+   "bytes": 51525,
+   "size": [
+    2048,
+    256
+   ]
+  },
+  {
+   "image": "qa18_tuft.png",
+   "path": "//textures/qa18_tuft.png",
+   "packed": false,
+   "bytes": 67196,
+   "size": [
+    512,
+    128
+   ]
+  },
+  {
+   "image": "qa18_wall.jpg",
+   "path": "//textures/qa18_wall.jpg",
+   "packed": false,
+   "bytes": 81975,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa18_wall_n.jpg",
+   "path": "//textures/qa18_wall_n.jpg",
+   "packed": false,
+   "bytes": 200817,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa18_yellow.jpg",
+   "path": "//textures/qa18_yellow.jpg",
+   "packed": false,
+   "bytes": 279080,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa19_edge.jpg",
+   "path": "//textures/qa19_edge.jpg",
+   "packed": false,
+   "bytes": 52545,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa19_mural_Q2.jpg",
+   "path": "//textures/qa19_mural_Q2.jpg",
+   "packed": false,
+   "bytes": 558138,
+   "size": [
+    3174,
+    1441
+   ]
+  },
+  {
+   "image": "qa19_wood_deck.jpg",
+   "path": "//textures/qa19_wood_deck.jpg",
+   "packed": false,
+   "bytes": 36396,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa19_wood_grey.jpg",
+   "path": "//textures/qa19_wood_grey.jpg",
+   "packed": false,
+   "bytes": 43216,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa22_ktop.jpg",
+   "path": "//textures/qa22_ktop.jpg",
+   "packed": false,
+   "bytes": 272219,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa22_mural_Q3.jpg",
+   "path": "//textures/qa22_mural_Q3.jpg",
+   "packed": false,
+   "bytes": 616777,
+   "size": [
+    4346,
+    638
+   ]
+  },
+  {
+   "image": "qa23_bark_pine.jpg",
+   "path": "//textures/qa23_bark_pine.jpg",
+   "packed": false,
+   "bytes": 45100,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa23_house5.jpg",
+   "path": "//textures/qa23_house5.jpg",
+   "packed": false,
+   "bytes": 85633,
+   "size": [
+    1024,
+    512
+   ]
+  },
+  {
+   "image": "qa23_house9.jpg",
+   "path": "//textures/qa23_house9.jpg",
+   "packed": false,
+   "bytes": 295113,
+   "size": [
+    2048,
+    1024
+   ]
+  },
+  {
+   "image": "qa23_mural_F1.jpg",
+   "path": "//textures/qa23_mural_F1.jpg",
+   "packed": false,
+   "bytes": 1908027,
+   "size": [
+    4096,
+    5376
+   ]
+  },
+  {
+   "image": "qa23_mural_L.jpg",
+   "path": "//textures/qa23_mural_L.jpg",
+   "packed": false,
+   "bytes": 590629,
+   "size": [
+    3744,
+    720
+   ]
+  },
+  {
+   "image": "qa23_mural_Q3W.jpg",
+   "path": "//textures/qa23_mural_Q3W.jpg",
+   "packed": false,
+   "bytes": 544088,
+   "size": [
+    4416,
+    780
+   ]
+  },
+  {
+   "image": "qa23_mural_S2.jpg",
+   "path": "//textures/qa23_mural_S2.jpg",
+   "packed": false,
+   "bytes": 353816,
+   "size": [
+    2208,
+    792
+   ]
+  },
+  {
+   "image": "qa23_palette.jpg",
+   "path": "//textures/qa23_palette.jpg",
+   "packed": false,
+   "bytes": 11201,
+   "size": [
+    512,
+    256
+   ]
+  },
+  {
+   "image": "qa26_chip.jpg",
+   "path": "//textures/qa26_chip.jpg",
+   "packed": false,
+   "bytes": 78556,
+   "size": [
+    512,
+    512
+   ]
+  },
+  {
+   "image": "qa27_town.jpg",
+   "path": "//textures/qa27_town.jpg",
+   "packed": false,
+   "bytes": 626009,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "image": "qa28_foliage.png",
+   "path": "//textures/qa28_foliage.png",
+   "packed": false,
+   "bytes": 2596566,
+   "size": [
+    2048,
+    2048
+   ]
+  },
+  {
+   "image": "qa28_forest.png",
+   "path": "//textures/qa28_forest.png",
+   "packed": false,
+   "bytes": 1093225,
+   "size": [
+    2048,
+    1024
+   ]
+  },
+  {
+   "image": "qa28_grass.jpg",
+   "path": "//textures/qa28_grass.jpg",
+   "packed": false,
+   "bytes": 501932,
+   "size": [
+    1536,
+    1536
+   ]
+  },
+  {
+   "image": "qa28_grass_n.jpg",
+   "path": "//textures/qa28_grass_n.jpg",
+   "packed": false,
+   "bytes": 209797,
+   "size": [
+    768,
+    768
+   ]
+  },
+  {
+   "image": "qa28_patches.png",
+   "path": "//textures/qa28_patches.png",
+   "packed": false,
+   "bytes": 518221,
+   "size": [
+    1024,
+    1024
+   ]
+  },
+  {
+   "image": "qa29_treeline.png",
+   "path": "//textures/qa29_treeline.png",
+   "packed": false,
+   "bytes": 209473,
+   "size": [
+    1024,
+    128
+   ]
+  },
+  {
+   "image": "white.png",
+   "path": "//textures/white.png",
+   "packed": false,
+   "bytes": 22021,
+   "size": [
+    256,
+    256
+   ]
+  }
+ ],
+ "problems": [],
+ "ok": true,
+ "images_used": 55,
+ "bytes_total": 18023374
+}

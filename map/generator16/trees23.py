@@ -411,11 +411,11 @@ def render_atlas(threads=4, samples=10):
         treeline(out)
 
 
-def treeline(atlas, name="qa23_treeline.png"):
+def treeline(atlas, name="qa23_treeline.png", W=2048, H=256):
     """Closed edge of a wood, seamless, 150 x 18.75 m: three rows of the trees above, undergrowth at their feet."""
     import cv2
     import nature18
-    W, H, S = 2048, 256, 2048 / 150.0
+    S = W / 150.0
     rng = np.random.default_rng(23)
     im, al = np.zeros((H, W, 3), np.float32), np.zeros((H, W), np.float32)
     cols = {}

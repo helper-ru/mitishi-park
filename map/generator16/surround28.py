@@ -27,7 +27,7 @@ import border26  # noqa: E402
 JSON = HERE / "around28.json"
 NEAR = 38.0                      # real trees up to this far behind the line of the park, then pictures
 # direction seen from the middle of the park, half the width, degrees: what is seen there
-WINDOWS = [(36, 9), (-14, 8), (14, 6), (54, 4), (72, 8), (151, 10), (-173, 6), (-108, 7), (-68, 9), (-37, 5), (110, 4)]
+WINDOWS = [(36, 9), (-14, 8), (14, 6), (54, 4), (72, 8), (151, 10), (-171, 9), (-144, 5), (115, 5), (-108, 7), (-68, 9), (-37, 5), (110, 4)]
 FAIR = Polygon([(10, -51), (66, -51), (80, -72), (80, -116), (46, -136), (14, -122), (4, -84)])
 FAIR2 = Polygon([(-70, -62), (-26, -55), (-17, -92), (-40, -122), (-72, -108)])
 
@@ -120,6 +120,25 @@ def trees(put, make_mesh, zz, c):
     for k, L in parts.items():
         trees23.wood(make_mesh, f"ENV_Far_Trees_{k}", L, c)
     return len(D["near"]), len(D["far"]), out
+
+
+def horizon(make_mesh, zz, c):
+    """QA29: the closed edge of a wood behind the last trees. Without it the white sky shone between and under their crowns. Lower than the houses."""
+    m, n, R, W, H = border26.mid(), 14 * 6, 343.5, 150.0, 13.0
+    V, F, U, N = [], [], [], []
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        p, q = m + R * np.array([math.cos(a), math.sin(a)]), m + R * np.array([math.cos(b), math.sin(b)])
+        z0, z1 = zz(*p) - .15, zz(*q) - .15
+        o = len(V)
+        V += [(*q, z1), (*p, z0), (*p, z0 + H), (*q, z1 + H)]                             # seen from the park
+        F.append((o, o + 1, o + 2, o + 3))
+        U += [((i + 1) / 6, .004), (i / 6, .004), (i / 6, .996), ((i + 1) / 6, .996)]
+        d = [np.array([-math.cos(t), -math.sin(t), .95]) for t in (b, a, a, b)]
+        N += [tuple(x / np.linalg.norm(x)) for x in d]
+    ob = make_mesh("ENV_Far_Edge", np.array(V), F, ["far_edge"], collection=c, uv=np.array(U), mode="none")
+    ob.data.shade_smooth()
+    ob.data.normals_split_custom_set(N)
 
 
 def patches(make_mesh, zz, solid, trunks, c):

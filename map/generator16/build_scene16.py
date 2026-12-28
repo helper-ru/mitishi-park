@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA28.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA29.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA28.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA29.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -120,6 +120,7 @@ bs.MATS.update({
 bs.MATS.update({
     "foliage":         ("qa28_foliage.png", None, 0.75, 0.0, "default", False),
     "treeline":        ("qa23_treeline.png", None, 0.95, 0.0, "default", False),
+    "far_edge":        ("qa29_treeline.png", None, 0.95, 0.0, "default", False),
     "bark_pine":       ("qa23_bark_pine.jpg", 1.0, 0.95, 0.0, "wood", False),
     "grass_tuft":      ("qa18_tuft.png", 1.0, 0.9, 0.0, "default", False),
     "trail":           ("qa18_trail.png", None, 1.0, 0.0, "earth", False),
@@ -132,7 +133,7 @@ bs.MATS["chip"] = ("qa26_chip.jpg", None, 0.95, 0.0, "concrete", False)
 bs.MATS["town"] = ("qa27_town.jpg", None, 0.9, 0.0, "default", False)
 bs.MATS["lawn_patch"] = ("qa28_patches.png", None, 1.0, 0.0, "grass", False)
 bs.LEAF_DOMAIN = 0
-bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "grass_tuft", "forest", "lawn_patch"})
+bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "far_edge", "grass_tuft", "forest", "lawn_patch"})
 bs.MATS["spray_teal"] = ("qa16_spray_teal.png", None, 0.9, 0.0, "concrete", False)
 bs.FOLIAGE.add("spray_teal")
 bs.MATS["litter"] = ("qa16_litter.png", None, 0.95, 0.0, "concrete", False)
@@ -1987,6 +1988,7 @@ def build_environment(res, G, c):
             z = float(G.z([[x, y]])[0])
             return z if math.isfinite(z) else float(t16.lawn_z(np.array([[x, y]]))[0]) - .02
         ring, far, trunks = surround28.trees(put, make_mesh, zl, c)
+        surround28.horizon(make_mesh, zl, c)
         kinds = {(t[0], t[1]): t[3] for t in PLANT["trees"]}
         spots = surround28.patches(make_mesh, zl, solid, [(*p, kinds.get(p, "W")) for p in near] + trunks, c)
         grass_edge(res, G, c, [p[:2] for p in trunks if border26.wall_line().contains(Point(p[:2]))])
@@ -2212,9 +2214,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA28"
+    sc["mytishchi_version"] = "QA29"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA28"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA29"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2227,7 +2229,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA28.blend"
+    dst = ROOT / "map" / "Mytishchi_QA29.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)
