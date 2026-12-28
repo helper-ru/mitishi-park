@@ -25,11 +25,12 @@ def opt(name, default):
     return default
 
 
-blend = opt("--blend", str(ROOT / "map" / "Mytishchi_QA25.blend"))
+blend = opt("--blend", str(ROOT / "map" / "Mytishchi_QA26.blend"))
 samples = int(opt("--samples", 24))
 scale = float(opt("--scale", 1.0))
 size = [int(v) for v in opt("--size", "1280x720").split("x")]
 sun = [float(v) for v in opt("--sun", "215,38,2.6").split(",")]        # azimuth of the light, height, strength
+sky = float(opt("--sky", 0.62))                                          # strength of the sky
 out = Path(a[0])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -62,7 +63,7 @@ nt.links.new(sep.outputs["Z"], ramp.inputs[0])
 nt.links.new(ramp.outputs[0], bg.inputs[0])
 ramp.color_ramp.elements[0].color = (0.78, 0.83, 0.90, 1)
 ramp.color_ramp.elements[1].color = (0.36, 0.55, 0.86, 1)
-bg.inputs[1].default_value = 0.62
+bg.inputs[1].default_value = sky
 l = bpy.data.lights.new("sun", "SUN")
 l.energy = sun[2]
 l.angle = math.radians(2.0)

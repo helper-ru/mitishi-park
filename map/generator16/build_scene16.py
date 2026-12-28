@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA25.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA26.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA25.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA26.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -35,7 +35,7 @@ import tags26  # noqa: E402
 import wall16  # noqa: E402
 import surround23  # noqa: E402
 import trees23  # noqa: E402
-import border24  # noqa: E402
+import border26  # noqa: E402
 from build_scene import box, merge, prism, tube  # noqa: E402
 
 M = t16.M
@@ -46,7 +46,7 @@ WALL = sys.argv[sys.argv.index("--wall") + 1] if "--wall" in sys.argv else "2023
 # worn: the state of the photographs with every tag, stain and leaf
 LOOK = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else ("clean" if PAINT == "2026" else "worn")
 CLEAN = LOOK == "clean"
-# park (default, "leave only trees in the surroundings", owner 28.12.2026): lawn, paths and a closed ring of trees, border24.py;
+# park (default, "leave only trees in the surroundings", owner 28.12.2026): single trees, open lawn and the town on the horizon, border26.py;
 # full: the surroundings of QA23, wood, alley, street with houses and rides after the photographs
 ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "park"
 t16.SURROUND = ENV == "full"
@@ -114,7 +114,7 @@ bs.MATS.update({
     "funfair":         ("qa16_funfair.jpg", None, 0.8, 0.0, "default", False),
 })
 bs.MATS.update({
-    "foliage":         ("qa23_foliage.png", None, 0.75, 0.0, "default", False),
+    "foliage":         ("qa26_foliage.png", None, 0.75, 0.0, "default", False),
     "treeline":        ("qa23_treeline.png", None, 0.95, 0.0, "default", False),
     "bark_pine":       ("qa23_bark_pine.jpg", 1.0, 0.95, 0.0, "wood", False),
     "grass_tuft":      ("qa18_tuft.png", 1.0, 0.9, 0.0, "default", False),
@@ -124,7 +124,9 @@ bs.MATS.update({
     "forest":          ("qa23_forest.png", None, 0.9, 0.0, "default", False),
     "bark_lime":       ("qa18_bark.jpg", 1.0, 0.95, 0.0, "wood", False),
 })
-bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "grass_tuft", "forest"})
+bs.MATS["chip"] = ("qa26_chip.jpg", None, 0.95, 0.0, "concrete", False)
+bs.MATS["city"] = ("qa26_city.png", None, 0.95, 0.0, "default", False)
+bs.FOLIAGE.update({"trail", "bare_ground", "foliage", "treeline", "grass_tuft", "forest", "city"})
 bs.MATS["spray_teal"] = ("qa16_spray_teal.png", None, 0.9, 0.0, "concrete", False)
 bs.FOLIAGE.add("spray_teal")
 bs.MATS["litter"] = ("qa16_litter.png", None, 0.95, 0.0, "concrete", False)
@@ -1654,6 +1656,54 @@ def build_bench_d1(res, G, c):
     planks("D1_Front_Boards", [((x1 + 0.019, (y0 + y1) / 2, q_, 0.032, L, h - 0.010, rot), 1) for q_ in z], "wood_dark", c, mode="none")
 
 
+def dome(name, x, y, z, r, h, chip, c):
+    """Concrete half-sphere on the plaza (picture of 2026, t.me/park_mytishchi/10745: outline fits within 0.5 px, 0.50 m wide, 0.25 m high). A piece
+    is broken out of its foot in the direction chip (degrees): 14 cm wide, 15 cm high, pebbles in the break, as on the same picture."""
+    rng = np.random.default_rng(45)
+    A = np.radians(np.concatenate([chip + np.linspace(-27, 27, 73), chip + 27 + np.linspace(0, 306, 38)[1:-1]]))
+    T = np.radians(np.concatenate([np.linspace(0, 48, 9)[1:], np.linspace(48, 90, 37)[1:]]))
+    n = len(A)
+    pts = rng.uniform((-30, 0), (30, .20), (260, 2))                   # pebbles: direction, height
+    size, up = rng.uniform(.004, .0095, 260), rng.uniform(.3, 1.0, 260)
+    V, W = [[x, y, z + h]], [0.0]
+    for t in T:
+        for a in A:
+            w = math.degrees(math.remainder(a - math.radians(chip), 2 * math.pi))
+            q, hz = r * math.sin(t), h * math.cos(t)
+            d = 0.0
+            if abs(w) < 26 and hz < .19:
+                f = math.atan2(hz / .152, (w - 1.0) / 18.5)                                          # outline: a rounded piece with an uneven edge
+                m = 1 - (abs((w - 1.0) / 18.5) ** 2.7 + (hz / .152) ** 2.7) ** (1 / 2.7) + .055 * math.sin(5 * f + .8) + .035 * math.sin(11 * f + 2) + .018 * math.sin(23 * f)
+                m *= .075                                                                            # about the distance to the edge, m
+                if m > 0:
+                    g = np.hypot((pts[:, 0] - w) * r / 57.3, pts[:, 1] - hz) / size
+                    b = float((np.sqrt(np.clip(1 - g * g, 0, 1)) * size * up).max())             # rounded backs of the pebbles
+                    d = .036 * min(m / .011, 1) ** .7 * (.80 + .20 * math.sin(w * .31 + hz * 40)) - b * min(m / .006, 1)
+            s = 1 - d / r
+            V.append([x + q * s * math.cos(a), y + q * s * math.sin(a), z + hz * (1 - .4 * d / r)])
+            W.append(d)
+    V += [[p[0], p[1], z - 0.02] for p in V[-n:]]
+    W += W[-n:]
+    m = len(T) + 1
+    at = lambda j, k: 1 + (j - 1) * n + k % n
+    F = [(0, at(1, k), at(1, k + 1)) for k in range(n)] + [(at(j, k), at(j + 1, k), at(j + 1, k + 1), at(j, k + 1)) for j in range(1, m) for k in range(n)]
+    V, W = np.array(V), np.array(W)
+    P = V - [x, y, z]
+    t = np.arccos(np.clip(P[:, 2] / h, -1, 1)) * r
+    b = np.arctan2(P[:, 1], P[:, 0])
+    U = np.column_stack([t * np.cos(b), t * np.sin(b)])
+    e = np.array([-math.sin(math.radians(chip)), math.cos(math.radians(chip))])
+    X = np.column_stack([P[:, :2] @ e, P[:, 2]]) / .32 + .5                                      # the break looks at the wall straight on
+    M_ = [1 if W[list(f)].max() > .004 else 0 for f in F]
+    make_mesh(name, V, F, ["concrete", "chip"], M_, c, uv=[tuple(X[q]) if k else tuple(U[q] / TILE + (.37, .61)) for f, k in zip(F, M_) for q in f], mode="none", smooth_angle=28)
+    k = 20                                                                                       # the block the board meets: without the break
+    ring = [[x + r * math.sin(t) * math.cos(2 * math.pi * i / k), y + r * math.sin(t) * math.sin(2 * math.pi * i / k), z + h * math.cos(t)]
+            for t in np.radians([22, 45, 68, 90]) for i in range(k)]
+    v = [[x, y, z + h]] + ring + [[p[0], p[1], z - .02] for p in ring[-k:]]
+    f = [(0, 1 + i, 1 + (i + 1) % k) for i in range(k)] + [(1 + j * k + i, 1 + (j + 1) * k + i, 1 + (j + 1) * k + (i + 1) % k, 1 + j * k + (i + 1) % k) for j in range(4) for i in range(k)]
+    make_mesh(name + "_Collision", np.array(v), f + [tuple(range(1 + 4 * k, 1 + 5 * k))[::-1]], ["invisible"], collection=c, mode="hull")
+
+
 def build_furniture(res, G, c):
     gz = lambda p: float(np.nan_to_num(G.z([p[:2]])[0]))
     # path benches: grey concrete end blocks, brown slats (v1_092, v2_060)
@@ -1673,19 +1723,8 @@ def build_furniture(res, G, c):
         make_mesh(f"Bench_{i + 1:02d}_Ends", V, F, ["bench_grey"], MM, c, mode="convex_parts")
         planks(f"Bench_{i + 1:02d}_Seat", [((*(mid + n * t), z + 0.40, L - 0.398, 0.108, 0.045, rot), 0) for t in (-0.18, -0.06, 0.06, 0.18)],
                "wood", c)
-    # concrete half-sphere on the plaza (picture of 2026, t.me/park_mytishchi/10745: outline fits within 0.5 px, 0.50 m wide, 0.25 m high)
-    for i, (x, y, r, h) in enumerate(M["domes_2026"] if PAINT == "2026" else []):
-        z, n, m = gz((x, y)), 32, 9
-        V, uv0 = [[x, y, z + h]], [(.37, .61)]
-        for j in range(1, m + 1):
-            t = math.pi / 2 * j / m
-            V += [[x + r * math.sin(t) * math.cos(2 * math.pi * k / n), y + r * math.sin(t) * math.sin(2 * math.pi * k / n), z + h * math.cos(t)] for k in range(n)]
-            uv0 += [(r * t * math.cos(2 * math.pi * k / n) / TILE + .37, r * t * math.sin(2 * math.pi * k / n) / TILE + .61) for k in range(n)]
-        V += [[p[0], p[1], z - 0.02] for p in V[-n:]]
-        uv0 += [(a, b) for a, b in uv0[-n:]]
-        at = lambda j, k: 1 + (j - 1) * n + k % n
-        F = [(0, at(1, k), at(1, k + 1)) for k in range(n)] + [(at(j, k), at(j + 1, k), at(j + 1, k + 1), at(j, k + 1)) for j in range(1, m + 1) for k in range(n)]
-        make_mesh(f"Dome_{i + 1:02d}", V, F, ["concrete"], collection=c, uv=[uv0[q] for f in F for q in f], mode="hull", smooth_angle=60)
+    for i, (x, y, r, h, chip) in enumerate(M["domes_2026"] if PAINT == "2026" else []):
+        dome(f"Dome_{i + 1:02d}", x, y, gz((x, y)), r, h, chip, c)
     # benches at the court: seat and back rest of light weathered planks on dark steel feet
     ctr = np.array(M["court"])[:, :2].mean(axis=0)
     for i, (a, b) in enumerate(M["benches_back"]):
@@ -1928,20 +1967,20 @@ def build_environment(res, G, c):
         if solid.buffer(0.10).contains(Point(x, y)) or street(x, y) > 72.5:
             print("  tree on a path or outside the lawn:", i, x, y)
             continue
-        if ENV != "full" and border24.loop().distance(Point(x, y)) > 5.5:          # behind the ring of trees, never seen
+        if ENV != "full" and (sp == "U" or border26.loop().distance(Point(x, y)) > 4.0):          # further out only single trees, the town must be seen
             continue
         put(f"ENV_Tree_{i:02d}", sp, (x, y), zz(x, y) - 0.03, H, (i * 2.399) % (2 * math.pi), c, collide=sp != "U", wide=1.12 if sp == "S" else 1.0)
         near.append((x, y))
         n += 1
     # the big one north of the deck (v1_118, v1_092), the round one by the lower street (v2_168, fk_01)
     for (x, y, _, seed), nm, sp, H in zip(PLANT["willows"], "NS", "WO", (10.5, 6.8)):
-        put("ENV_Willow_" + nm, sp, (x, y), zz(x, y) - 0.03, H, seed * .7, c, collide=nm == "N", variant=1 if sp == "W" else 0)
+        put("ENV_Willow_" + nm, sp, (x, y), zz(x, y) - 0.03, H, seed * .7, c, collide=True, variant=1 if sp == "W" else 0)
         near.append((x, y))
     grass_edge(res, G, c)
-    if ENV != "full":                                             # only lawn, paths and trees
-        whole, bushes, k = border24.trees(put, trees23.wood, make_mesh, zz, near, c)
-        border24.strip(make_mesh, c)
-        print(f"  trees: {n} at measured places, {whole} whole trees and {bushes} bushes in the ring, {k} on cards behind it")
+    if ENV != "full":                                             # lawn, trees and the town on the horizon
+        whole = border26.trees(put, zz, near, c)
+        border26.horizon(make_mesh, c)
+        print(f"  trees: {n} at measured places, {whole} more round the park")
         return
     bare_ground(res, G, Drape(res), c)
     surround23.street(bs, t16, c)
@@ -2089,7 +2128,7 @@ def build_funfair(c):
 def build_bounds(c):
     """Invisible wall. Round the ring of trees it follows the first row of firs, with the surroundings of QA23 it is a box."""
     if ENV != "full":
-        V, F, MM = merge(border24.wall())
+        V, F, MM = merge(border26.wall())
         make_mesh("Bounds_Collision", V, F, ["invisible"], MM, c, mode="convex_parts", hide_pause=True)
         return
     x0, y0, x1, y1 = -34.0, -44.0, 74.0, 58.0
@@ -2158,9 +2197,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA25"
+    sc["mytishchi_version"] = "QA26"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA25"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA26"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2173,7 +2212,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA25.blend"
+    dst = ROOT / "map" / "Mytishchi_QA26.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)
