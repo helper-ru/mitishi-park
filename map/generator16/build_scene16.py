@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA23.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA24.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA23.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA24.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -35,6 +35,7 @@ import tags26  # noqa: E402
 import wall16  # noqa: E402
 import surround23  # noqa: E402
 import trees23  # noqa: E402
+import border24  # noqa: E402
 from build_scene import box, merge, prism, tube  # noqa: E402
 
 M = t16.M
@@ -45,9 +46,9 @@ WALL = sys.argv[sys.argv.index("--wall") + 1] if "--wall" in sys.argv else "2023
 # worn: the state of the photographs with every tag, stain and leaf
 LOOK = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else ("clean" if PAINT == "2026" else "worn")
 CLEAN = LOOK == "clean"
-# full (default, "work on the surroundings, in good quality", owner 27.12.2026): wood, alley, street with houses and rides after the photographs;
-# park: only the lawn, the paths and a ring of firs (QA21, QA22)
-ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "full"
+# park (default, "leave only trees in the surroundings", owner 28.12.2026): lawn, paths and a closed ring of trees, border24.py;
+# full: the surroundings of QA23, wood, alley, street with houses and rides after the photographs
+ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "park"
 t16.SURROUND = ENV == "full"
 WALL_TEX = {"2023": "qa23_mural_F1.jpg" if CLEAN else "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
 BOWL_TEX = "qa19_mural_bowl.jpg" if CLEAN else {"2026": "qa18_mural_bowl.jpg", "2023": "qa16_mural_bowl.jpg"}[PAINT]
@@ -1272,8 +1273,8 @@ def figure(name, centre, ang, U, half, top, th, feet, c, G, vprof=None, strip=No
 
 
 def build_figures(G, c):
-    """K1-K4 where they stand in the later videos (measure.json, K_later). They are moved around: in 2026 K4 stands at the corner of the court
-    (first frame of the park's video t.me/park_mytishchi/10745, camera solved on the fence posts, the court lines and the edges of the asphalt); the other three were not seen in 2026."""
+    """K1-K4 where they stand in the later videos (measure.json, K_later). They are moved around: in 2026 K4 stands at the corner of the court and K3 beside it
+    (picture of t.me/park_mytishchi/10745, camera solved on the court lines, the wall and a lamp, 0.7 px); the other two were not seen in 2026."""
     where = {**M["K_later"], **(M["K_2026"] if PAINT == "2026" else {})}
 
     def frame(k):
@@ -1291,21 +1292,26 @@ def build_figures(G, c):
     U = np.linspace(-L / 2, L / 2, 17)
     figure("K2", q, a, U, lambda u: w / 2, None, 0.095, [(-1.13, -0.83, 0.55, 0.82), (0.83, 1.13, 0.55, 0.82)], c, G,
            vprof=([0.0, 0.335, 0.362, 0.68, 1.0], [0.012, 0.442, 0.456, 0.456, 0.456]), strip=0.075)
-    # K3: rounded kicker, an arch open below: a long straight run-up, a round crest, the far end goes down to the ground in a straight steep
-    # slope (fk_27, fk_07, fk_05; on the ground 2.12 x 0.92 m)
+    # K3: kicker, an arch open below. Steep end: straight, 58 degrees, bent over at the top; crest 0.426 m high half a metre from the end; then a
+    # straight run-up down to the ground (both edges of the picture of 2026 agree within 1 cm, QA24; 2.12 x 0.92 m on the ground: fk_27, fk_07, fk_05)
     q, a, L, w = frame("K3")
     from scipy.interpolate import PchipInterpolator
-    arch = PchipInterpolator([0, 0.06, 0.2, 0.4, 0.6, 0.72, 0.80, 0.86, 0.92, 1.0],
-                             [0.02, 0.055, 0.145, 0.265, 0.37, 0.41, 0.415, 0.37, 0.26, 0.04])
-    U = -L / 2 + L * (1 - np.concatenate([[1.0], np.linspace(1, 0.7, 12)[2:], np.linspace(0.7, 0, 13)[1:]]))      # the end piece is longer than the steel is wide
-    figure("K3", q, a, U, lambda u: w / 2, lambda u: float(arch(np.clip((L / 2 - u) / L, 0, 1))), 0.085, [], c, G)
+    arch = PchipInterpolator([0, 0.066, 0.131, 0.208, 0.276, 0.355, 0.45, 0.545, 0.63, 0.72, 1.4, L],
+                             [0.035, 0.122, 0.221, 0.320, 0.369, 0.400, 0.420, 0.426, 0.413, 0.390, 0.020 + 0.370 * (L - 1.4) / (L - 0.72), 0.020])
+    U = -L / 2 + np.concatenate([[0], np.arange(0.10, 0.74, 0.04), np.linspace(0.9, L, 7)])                    # the end piece is longer than the steel is wide
+    figure("K3", q, a, U, lambda u: w / 2, lambda u: float(arch(min(max(u + L / 2, 0), L))), 0.085, [], c, G)
     # K4: long board on two feet, the blunt end rises to 0.58 m (v2_207 straight from above, v2_168, v2_123; heights from
     # the video of 2026)
     q, a, L, w = frame("K4")
-    U = np.linspace(-L / 2, L / 2, 33)
-    rise = PchipInterpolator([-1.6, -0.5, 0.3, 0.55, 0.765, 0.98, 1.24, 1.6], [0.30, 0.31, 0.322, 0.347, 0.388, 0.460, 0.542, 0.588])
-    figure("K4", q, a, U, lambda u: w / 2 + 0.03 * u / L, lambda u: float(rise(u)), 0.09,
-           [(-0.955, -0.625, 0.23, 0.77), (0.585, 0.915, 0.23, 0.77)], c, G)
+    # QA24: fitted to both pictures of 2026 (t.me/park_mytishchi/10745, 0.3 px): almost level, one bend over the high foot, then straight up to
+    # the blunt end. Up to QA23 the end face of the board was read as a piece of its side, which gave a second bend and a wavy end.
+    h0, s0, ub, d, s1 = 0.268, 0.030, 0.655, 0.155, 0.272               # height of the low end, its slope, place and half length of the bend, slope of the end
+
+    def rise(u):
+        t = min(max((u - ub + d) / (2 * d), 0), 1)
+        return h0 + s0 * (u + L / 2) + (s1 - s0) * (d * t * t + max(u - ub - d, 0))
+    U = np.concatenate([np.linspace(-L / 2, ub - d, 15)[:-1], np.linspace(ub - d, ub + d, 13), np.linspace(ub + d, L / 2, 6)[1:]])
+    figure("K4", q, a, U, lambda u: w / 2 + 0.03 * u / L, rise, 0.09, [(-0.955, -0.625, 0.24, 0.76), (0.585, 0.915, 0.24, 0.76)], c, G)
 
 
 # ---- fences and wall cap ----------------------------------------------------------------------------------------------------
@@ -1909,6 +1915,8 @@ def build_environment(res, G, c):
         if solid.buffer(0.10).contains(Point(x, y)) or street(x, y) > 72.5:
             print("  tree on a path or outside the lawn:", i, x, y)
             continue
+        if ENV != "full" and border24.loop().distance(Point(x, y)) > 5.5:          # behind the ring of trees, never seen
+            continue
         put(f"ENV_Tree_{i:02d}", sp, (x, y), zz(x, y) - 0.03, H, (i * 2.399) % (2 * math.pi), c, collide=sp != "U", wide=1.12 if sp == "S" else 1.0)
         near.append((x, y))
         n += 1
@@ -1917,8 +1925,10 @@ def build_environment(res, G, c):
         put("ENV_Willow_" + nm, sp, (x, y), zz(x, y) - 0.03, H, seed * .7, c, collide=nm == "N", variant=1 if sp == "W" else 0)
         near.append((x, y))
     grass_edge(res, G, c)
-    if ENV != "full":                                             # only lawn, paths and a ring of trees (QA21, QA22)
-        tree_ring(res, solid, near, zz, put, n, c)
+    if ENV != "full":                                             # only lawn, paths and trees
+        whole, bushes, k = border24.trees(put, trees23.wood, make_mesh, zz, near, c)
+        border24.strip(make_mesh, c)
+        print(f"  trees: {n} at measured places, {whole} whole trees and {bushes} bushes in the ring, {k} on cards behind it")
         return
     bare_ground(res, G, Drape(res), c)
     surround23.street(bs, t16, c)
@@ -2001,58 +2011,6 @@ def build_wood(solid, near, zz, street, put, n, c):
     print(f"  trees: {n} at measured places, {whole} whole trees and {bushes} bushes at the edge of the wood, {k} on cards, {row} of them along the street")
 
 
-def tree_ring(res, solid, near, zz, put, n, c):
-    """Closed ring of trees round the whole park, mostly firs (wish of the owner of 27.12.2026). Two rows of whole firs with a birch or a lime
-    here and there, behind them the wood on crossed cards, so that no bare horizon is left. The paths stay free."""
-    rng = np.random.default_rng(21)
-    park = shapely.union_all([res["polys"][k] for k in res["polys"] if k not in ("lawn", "path", "pathb", "asph")]).convex_hull
-    way = solid.buffer(2.0)
-    shapely.prepare(way)
-    pts = [tuple(p) for p in near]
-
-    def free(x, y, r):
-        if way.contains(Point(x, y)) or min(math.hypot(x - a, y - b) for a, b in pts) < r:
-            return False
-        pts.append((x, y))
-        return True
-    whole = 0
-    for d, step in ((15.0, 5.2), (20.5, 5.6)):
-        ring = park.buffer(d, quad_segs=16).exterior
-        m = int(ring.length / step)
-        for i in range(m):
-            q = ring.interpolate(ring.length * (i + rng.uniform(-.3, .3)) / m % ring.length)
-            x, y = q.x + rng.uniform(-1.3, 1.3), q.y + rng.uniform(-1.3, 1.3)
-            u = rng.random()
-            sp = "S" if u < .88 else "B" if u < .96 else "L"
-            if not free(x, y, 3.6 if sp == "S" else 4.6):
-                continue
-            H = float(rng.uniform(7.0, 12.5) if sp == "S" else rng.uniform(11, 15))
-            put(f"ENV_Ring_{whole:03d}", sp, (x, y), zz(x, y) - .05, H, float(rng.uniform(0, 6.28)), c, collide=False, wide=1.08 if sp == "S" else 1.0)
-            whole += 1
-    far = []
-    for d, step in ((26.0, 3.4), (30.0, 3.4), (35.0, 3.6), (41.0, 3.8)):
-        ring = park.buffer(d, quad_segs=16).exterior
-        m = int(ring.length / step)
-        for i in range(m):
-            q = ring.interpolate(ring.length * (i + rng.uniform(-.35, .35)) / m % ring.length)
-            x, y = q.x + rng.uniform(-1.5, 1.5), q.y + rng.uniform(-1.5, 1.5)
-            u = rng.random()
-            sp = "S" if u < .86 else "L" if u < .95 else "B"
-            if d < 34 and not free(x, y, 2.6):
-                continue
-            far.append((x, y, zz(x, y) - .05, float(rng.uniform(12, 18.5) if sp == "S" else rng.uniform(12, 16)), sp, float(rng.uniform(0, 6.28))))
-    for d, step in ((24.0, 2.6), (33.0, 2.3)):                    # undergrowth, closes the light between the trunks
-        ring = park.buffer(d, quad_segs=16).exterior
-        for t in np.arange(0, ring.length, step):
-            q = ring.interpolate(t + rng.uniform(-.8, .8))
-            x, y = q.x + rng.uniform(-1, 1), q.y + rng.uniform(-1, 1)
-            if d > 30 or not way.contains(Point(x, y)):
-                far.append((x, y, zz(x, y) - .05, float(rng.uniform(2.4, 4.2)), "U", float(rng.uniform(0, 6.28))))
-    for a, b in ((0, 0), (0, 1), (1, 0), (1, 1)):                  # one mesh for each quarter: the game can leave out what is behind
-        trees23.wood(make_mesh, f"ENV_Wood_{a}{b}", [t for t in far if (t[0] > 16) == bool(a) and (t[1] > 12) == bool(b)], c)
-    print(f"  trees: {n} at measured places, {whole} whole trees in the ring, {len(far)} trees and bushes on cards behind it")
-
-
 def build_picket(G, c):
     """Low brown picket fence on the lawn behind the court. Not there on the photos of 2023, seen on one frame of 2026 (z2): its direction
     is measured, the distance (about 75 m from the shelter, +-5 m) follows from the height of the camera above the ground."""
@@ -2116,6 +2074,11 @@ def build_funfair(c):
 
 
 def build_bounds(c):
+    """Invisible wall. Round the ring of trees it follows the first row of firs, with the surroundings of QA23 it is a box."""
+    if ENV != "full":
+        V, F, MM = merge(border24.wall())
+        make_mesh("Bounds_Collision", V, F, ["invisible"], MM, c, mode="convex_parts", hide_pause=True)
+        return
     x0, y0, x1, y1 = -34.0, -44.0, 74.0, 58.0
     parts = []
     for cx, cy, sx, sy in (((x0 + x1) / 2, y0, x1 - x0, 0.5), ((x0 + x1) / 2, y1, x1 - x0, 0.5),
@@ -2182,9 +2145,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA23"
+    sc["mytishchi_version"] = "QA24"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA23"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA24"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2197,7 +2160,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA23.blend"
+    dst = ROOT / "map" / "Mytishchi_QA24.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)

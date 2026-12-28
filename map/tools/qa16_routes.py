@@ -1,6 +1,6 @@
 """Ride checks of the QA16 scene (geometry only, not a game test), frame W = metres, origin F1.
 
-    python map/tools/qa16_routes.py [map/Mytishchi_QA23.blend]   -> map/qa/QA23_routes.json, QA23_routes.png
+    python map/tools/qa16_routes.py [map/Mytishchi_QA24.blend]   -> map/qa/QA24_routes.json, QA24_routes.png
 
 Same method as qa_routes.py (5 cm samples, steps refined to 1 mm, obstacles 0.05-1.6 m over the surface) on routes in
 the measured layout; plus grind lines against their pipes, headroom over them, and the spawn points.
@@ -43,7 +43,8 @@ ROUTES = {
     "street_R4_R5": ([(22.5, -7.7), (38.0, -7.7)], [], "между R4 и R5"),
     "street_M6_planter": ([(7.0, -11.6), (22.0, -11.6)], [], "между M6 и клумбой"),
     "street_to_court": ([(12.0, -3.4), (2.0, -2.5), (-3.0, 4.0), (0.0, 12.0)], [], "с улицы на корт"),
-    "court_K": ([(-9.0, 21.5), (-9.0, 13.5), (-8.4, 8.5), (-6.4, 4.0), (-5.0, 0.0), (-3.2, -4.8)], [], "между K2 и K3, мимо K1 к велопарковке"),
+    "court_K": ([(-9.0, 21.5), (-9.0, 13.5), (-8.4, 8.5), (-6.4, 4.0), (-5.0, 0.0), (-3.2, -4.8)], [], "мимо K2 и K1 к велопарковке"),
+    "court_K3": ([(10.5, -9.2), (5.4, -9.4), (4.0, -6.8), (6.0, -4.4), (11.5, -4.4)], [], "объезд K3 у нижнего края корта"),
     "court_K4": ([(15.5, -4.0), (9.0, -4.2), (6.2, -2.0), (8.0, 1.5), (11.5, 5.0)], [], "объезд K4 на углу корта"),
     "north_R1_M2": ([(12.0, 31.5), (28.0, 31.5)], [], "между M2 и R1"),
     "street_to_path": ([(42.0, 6.0), (49.5, 6.0)], [], "с бетона на дорожку"),
@@ -51,7 +52,7 @@ ROUTES = {
 
 
 def main(blend):
-    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA23")
+    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA24")
     bpy.ops.wm.open_mainfile(filepath=str(blend), use_scripts=False)
     objs = list(bpy.context.scene.objects)
     coll = [o for o in objs if o.type == "MESH" and not o.hide_render and mode_of(o) != "none"]
@@ -146,4 +147,4 @@ def main(blend):
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x.endswith(".blend")]
-    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA23.blend")
+    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA24.blend")

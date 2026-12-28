@@ -27,6 +27,8 @@ from scipy.sparse.linalg import splu
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
 
+import border24
+
 HERE = Path(__file__).resolve().parent
 COURT_TO_WALL = 0.9
 EAST_EDGE = 47.45                 # x of the concrete edge along the east path
@@ -867,6 +869,8 @@ def ground_polys(m):
     paths = unary_union([Polygon(p).buffer(0) for p in pp] + [LineString(a).buffer(w / 2, cap_style="flat") for a, w in PATHS_ON])
     main = unary_union([Polygon(p).buffer(0) for p in pp[:2]] + [LineString(a).buffer(w / 2, cap_style="flat") for a, w in PATHS_ON])
     lawn = shapely.box(-110, -110, 190, 175)
+    if not SURROUND:                                # QA24: the paths end at the ring of trees, the lawn behind it
+        paths, main, lawn = border24.cut(paths), border24.cut(main), border24.lawn()
     # every turquoise bench of the alley has its own light paving (v1_086, v1_100)
     walks = unary_union([street_band(73.2, 75.6), street_band(90.5, 93.0)] + [street_band(75.55, 76.80, s - 2.15, s + 1.25) for s in ALLEY_BENCHES])
     return paths, main, lawn, walks, street_band(95.6, 118.2)
@@ -958,7 +962,7 @@ def build(m=None, verbose=True):
     inner = vis.intersection(main).buffer(-CURB, join_style="mitre")      # the places of the benches are laid with the light stones of the border (v1_114, v2_060, v2_129)
     regs += [("pathb", vis.difference(inner), path_z, "path_border"),
              ("path", paths, path_z, "path"),
-             ("asph", unary_union([Polygon(p).buffer(0) for p in M["asphalt"]]), lawn_z, "road"),
+             ("asph", (lambda g: g if SURROUND else border24.cut(g))(unary_union([Polygon(p).buffer(0) for p in M["asphalt"]])), lawn_z, "road"),
              *([("alley", street_band(73.42, 75.38), lawn_z, "path"),            # grey between two light borders (v1_086, v1_100)
                 ("walk", walks, lawn_z, "path_border"),
                 ("road", road, lambda P: lawn_z(P) - 0.12, "road")] if SURROUND else []),

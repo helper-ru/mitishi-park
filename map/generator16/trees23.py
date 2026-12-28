@@ -18,9 +18,9 @@ sys.path.insert(0, str(HERE.parent / "generator"))
 from trees import MeshBuf, tapered_tube  # noqa: E402
 from foliage23 import UV  # noqa: E402
 
-BASE = {"B": 14.0, "L": 14.0, "S": 8.0, "P": 9.0, "U": 2.6, "W": 9.5, "O": 7.0}     # height of the modelled tree; W = fountain willow, O = round one
-VARIANTS = {"B": 3, "L": 4, "S": 2, "P": 2, "U": 3, "W": 2, "O": 1}
-MATS = {k: (b, "foliage") for k, b in {"B": "bark_birch", "L": "bark_lime", "S": "bark_lime", "P": "bark_pine", "U": "bark_lime", "W": "bark_willow", "O": "bark_willow"}.items()}
+BASE = {"B": 14.0, "L": 14.0, "S": 8.0, "P": 9.0, "U": 2.6, "W": 9.5, "O": 7.0, "F": 8.0}     # height of the modelled tree; W = fountain willow, O = round one, F = fir of the edge of the map
+VARIANTS = {"B": 3, "L": 4, "S": 2, "P": 2, "U": 3, "W": 2, "O": 1, "F": 3}
+MATS = {k: (b, "foliage") for k, b in {"B": "bark_birch", "L": "bark_lime", "S": "bark_lime", "P": "bark_pine", "U": "bark_lime", "W": "bark_willow", "O": "bark_willow", "F": "bark_lime"}.items()}
 
 
 class Tree(MeshBuf):
@@ -150,12 +150,13 @@ def broad(sp, seed):
     return T, C
 
 
-def fir(seed):
-    """Norway spruce, 8 m, branches down to the ground. A branch is a card folded along its middle, it sinks and lifts again at the end."""
+def fir(seed, light=False):
+    """Norway spruce, 8 m, branches down to the ground. A branch is a card folded along its middle, it sinks and lifts again at the end.
+    light: a third of the triangles, for the rows at the edge of the map (QA24): fewer, wider branches without the bend."""
     rng = np.random.default_rng(seed)
     H, T, C = BASE["S"], Tree(), Tree()
     z = np.linspace(-.2, .985 * H, 7)
-    T.tube(np.column_stack([z * 0, z * 0, z]), .14 * (1 - .93 * np.clip(z / H, 0, 1)) + .008, 7)
+    T.tube(np.column_stack([z * 0, z * 0, z]), .14 * (1 - .93 * np.clip(z / H, 0, 1)) + .008, 5 if light else 7)
     u0, v0, u1, v1 = UV["spruce"][0]
     vm, up = (v0 + v1) / 2, np.array([0, 0, 1.0])
     zz, o = .22, 0.
@@ -163,6 +164,8 @@ def fir(seed):
         f = zz / H
         L = 2.05 * (1 - f) ** .82 * (1 - .20 * math.exp(-zz / .45)) + .20
         nb = 12 if L > 1.5 else 11 if L > 1.0 else 8 if L > .5 else 5
+        if light:
+            nb = 10 if L > 1.5 else 8 if L > .8 else 6
         o += 2.4
         for k in range(nb):
             a = o + 2 * math.pi * k / nb + rng.normal(0, .16)
@@ -172,11 +175,11 @@ def fir(seed):
             p0 = np.array([0, 0, zz + rng.uniform(-.09, .09)])
             p1 = p0 + r * l * .56 - up * l * .56 * sink
             p2 = p1 + r * l * .44 - up * l * .44 * (sink - .30)
-            w, lay = l * .32, rng.uniform(.45, .95)               # half width; the twigs hang from the middle
+            w, lay = l * (.40 if light else .32), rng.uniform(.45, .95)               # half width; the twigs hang from the middle
             tilt = rng.normal(0, .20)
             for sg in (-1, 1):
                 e = (side * sg * math.cos(lay) - up * math.sin(lay) + up * sg * tilt * .4) * w
-                rows = [(p0, p0 + e * .8, 0), (p1, p1 + e, .56), (p2, p2 + e * .75, 1)]
+                rows = [(p0, p0 + e * .8, 0), (p2, p2 + e * .9, 1)] if light else [(p0, p0 + e * .8, 0), (p1, p1 + e, .56), (p2, p2 + e * .75, 1)]
                 for (m0, e0, t0), (m1, e1, t1) in zip(rows, rows[1:]):
                     P = [m0, m1, e1, e0]
                     vv = v0 if sg > 0 else v1
@@ -187,14 +190,14 @@ def fir(seed):
                     C.quad(P, q, 1)
                     C.N += N
         if L > .55:                                               # hanging twigs near the trunk, they close the tree
-            for k in range(6):
-                a = o + 1.047 * k + rng.normal(0, .2)
+            for k in range(4 if light else 6):
+                a = o + (1.571 if light else 1.047) * k + rng.normal(0, .2)
                 r, side = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
                 m, h = np.array([0, 0, zz + .10]) + r * L * rng.uniform(.30, .52), .50 + .10 * L
                 w = side * (.34 + .16 * L) + r * rng.normal(0, .15)
                 C.card([m - w, m + w, m + w - up * h - r * .06, m - w - up * h - r * .06],
                        ((.02, v0 + .05), (.42, v0 + .05), (.42, vm), (.02, vm)) if k % 2 else ((.42, vm), (.02, vm), (.02, v1 - .05), (.42, v1 - .05)), 1, unit(r + up * .45))
-        zz += max(.15, .270 * (1 - .52 * f))
+        zz += max(.15, .270 * (1 - .52 * f)) * (1.32 if light else 1)
     for a in (0., 1.05, 2.1):                                     # leader
         r = np.array([math.cos(a), math.sin(a), 0]) * .17
         b, t = np.array([0, 0, .90 * H]), np.array([0, 0, 1.015 * H])
@@ -292,7 +295,7 @@ _cache = {}
 def parts(sp, k):
     if sp in "WO":
         return willow(sp, 900 + 5 * k)
-    return fir(700 + k) if sp == "S" else pine(750 + k) if sp == "P" else bush(800 + 7 * k) if sp == "U" else broad(sp, (500 if sp == "B" else 600) + 13 * k)
+    return fir(700 + k) if sp == "S" else fir(720 + k, True) if sp == "F" else pine(750 + k) if sp == "P" else bush(800 + 7 * k) if sp == "U" else broad(sp, (500 if sp == "B" else 600) + 13 * k)
 
 
 def place(make_mesh, set_sk8, name, sp, xy, z, H, rot, c, collide=True, variant=None, wide=1.0):
