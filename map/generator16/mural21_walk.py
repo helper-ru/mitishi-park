@@ -1,6 +1,6 @@
 """Wall along the walkway, s -21.2 .. -10.1 m: side of quarter Q1 and of the lower deck. Black band under the edge, chequerboard, grey and
-red camouflage. Seen up to s = -13.5 in two frames of 2023 (map/REFERENCES.md); further right the red, white and black field is continued
-by hand, that part is on no photo found so far."""
+red fields as on two photos of 2023 (map/REFERENCES.md), which show the wall up to s = -13.5. Further right only the white ground of the
+paint: the red and black spots that stood there up to QA29 were on no photo and the owner did not know them (31.12.2026)."""
 import numpy as np
 
 from paint26 import curve
@@ -58,16 +58,6 @@ def draw(c):
     f([(-14.95, .10), (-14.44, -.02), (-14.40, -.1), (-14.92, -.1)], RED)
     for L in ([(-15.42, .28), (-15.22, .34), (-15.12, .0)], [(-14.95, -.05), (-14.95, .10), (-14.44, -.02)]):
         c.line(L, .010, WHITE)
-    M = [(-13.74, .92, .16, .30, 10, RED), (-13.62, .30, .22, .34, -8, RED), (-13.86, 1.06, .24, .08, -22, BLACK), (-13.36, .86, .20, .26, 12, BLACK), (-13.30, .26, .26, .26, 0, BLACK), (-13.02, .62, .20, .42, 14, RED), (-12.92, 1.08, .30, .12, 0, RED), (-12.62, .26, .30, .22, 18, RED), (-12.52, .84, .22, .34, -14, BLACK),
-         (-12.10, 1.02, .30, .18, 10, RED), (-12.02, .40, .24, .36, 12, BLACK), (-11.62, .74, .24, .40, -12, RED), (-11.48, .18, .34, .16, 0, RED), (-11.22, 1.02, .26, .20, 14, BLACK), (-11.10, .46, .20, .34, -10, BLACK), (-10.72, .82, .22, .36, 12, RED), (-10.58, .22, .30, .20, 8, BLACK), (-10.24, .98, .20, .24, -10, BLACK), (-10.16, .46, .18, .24, 0, RED)]
-    for x, z, a, b, k, col in M:
-        blot(c, x, z, a * 1.12, b * 1.12, k, col, 40)
-        for _ in range(5):
-            blot(c, x + r.uniform(-1.2, 1.2) * a, z + r.uniform(-1.2, 1.2) * b, r.uniform(.03, .08), r.uniform(.012, .03), r.uniform(-60, 0), col, 9)
-    # marker tags on the field
-    for q in ([(-14.74, .98), (-14.73, .80), (-14.68, .92), (-14.63, .80), (-14.61, .98)], [(-14.52, .97), (-14.58, .96), (-14.57, .82), (-14.50, .82)], [(-14.57, .90), (-14.51, .90)], [(-14.45, .97), (-14.44, .82), (-14.36, .86), (-14.40, .96), (-14.45, .97)], [(-14.62, .46), (-14.54, .58), (-14.50, .50), (-14.42, .56), (-14.50, .36), (-14.62, .46)], [(-14.38, .58), (-14.34, .36), (-14.26, .56), (-14.20, .34), (-14.10, .50), (-14.06, .30)],
-              [(-14.20, .68), (-14.12, .74), (-14.02, .68), (-14.02, .54), (-14.12, .48), (-14.20, .56), (-14.20, .68)], [(-14.16, .62), (-14.06, .62)]):
-        c.line(curve(q, n=6), .010, "#2c2422", .002, .85)
     # side of the quarter: black triangle, white foot, black band along the curve and under the edge of the deck
     f([(-18.80, -.1), (-18.80, .95), (-18.9, .98), (-19.5, .55), (-19.22, .30), (-18.96, .02), (-18.92, -.1)], BLACK)
     import terrain16 as t16
@@ -81,8 +71,4 @@ def draw(c):
     low = top + n * .14
     f(np.vstack([top + [0, .5], low[::-1]]), BLACK)
     f([(-18.60, 1.40), (-18.60, 1.165), (-9.3, 1.165), (-9.3, 1.40)], BLACK)
-    # scuffs
-    for _ in range(60):
-        x, z = r.uniform(-18.7, -10.1), r.uniform(.02, .16)
-        c.line([(x, z), (x + r.uniform(.02, .10), z + r.uniform(-.01, .02))], .007, r.choice(["#8d8d86", "#3a3b3b"]), .003, .4)
     c.clip = old

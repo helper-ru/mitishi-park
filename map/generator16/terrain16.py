@@ -320,6 +320,10 @@ class Model:
         T = M["top"]
         T["Q1"][0] = [*M["deckD"][1][:2], T["Q1"][0][2]]          # the lip runs up to the north wall
         smooth_lips(T)
+        if len(M["Q3_end"]) == 3:                                 # QA30: pipe and slope run on to the end wall (v1_050), before there was a twisted piece of 31 cm
+            x, y = M["Q3_end"][2][0], M["Q3_end"][1][1]               # exactly in the plane of the end wall, else a gap of 1 cm swallows it
+            T["Q3"][-1] = [x, y, T["Q3"][-1][2]]
+            M["Q3_end"] = [[x, y, M["Q3_end"][1][2]], M["Q3_end"][2]]
         self.ix = T["ix"]
         self.L = {k: Lip(v) for k, v in T.items() if k != "ix"}
         self.f1 = arr("F1")

@@ -1,6 +1,6 @@
-"""Build map/Mytishchi_QA29.blend: the Mytishchi skatepark measured from the real photographs.
+"""Build map/Mytishchi_QA30.blend: the Mytishchi skatepark measured from the real photographs.
 
-    python map/generator16/build_scene16.py [--out map/Mytishchi_QA29.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
+    python map/generator16/build_scene16.py [--out map/Mytishchi_QA30.blend] [--paint 2026|2023] [--wall 2023|2026] [--env park|full]          (bpy 5.x module)
     blender --background --factory-startup --python map/generator16/build_scene16.py -- [--out ...]
 
 Shapes come from measure.json (lines traced on ten aerial photos, see README.md in this folder), the state of the
@@ -54,7 +54,7 @@ CLEAN = LOOK == "clean"
 # full: the surroundings of QA23, wood, alley, street with houses and rides after the photographs
 ENV = sys.argv[sys.argv.index("--env") + 1] if "--env" in sys.argv else "park"
 t16.SURROUND = ENV == "full"
-WALL_TEX = {"2023": "qa23_mural_F1.jpg" if CLEAN else "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
+WALL_TEX = {"2023": "qa30_mural_F1.jpg" if CLEAN else "qa18_mural_F1.jpg", "2026": "qa17_mural_F1.jpg"}[WALL]
 BOWL_TEX = "qa19_mural_bowl.jpg" if CLEAN else {"2026": "qa18_mural_bowl.jpg", "2023": "qa16_mural_bowl.jpg"}[PAINT]
 TILE = 8.0                       # metres per repeat of the ground concrete
 
@@ -291,6 +291,8 @@ def wall_kind(label, low, c):
         return "wall_dark"                         # v1_118, v2_045: the step left of the boards is black
     if label == "deckW" and low == "hump":
         return "ledge_black"
+    if label == "deckW" and c[0] > 47.1:
+        return "concrete_wall"                     # the end wall at the path is bare (v1_050)
     if label == "deckW" and low in ("street", "court", "shelf", "f2bank", "lawn", "path", "pathb") and c[0] > -0.6:
         return "mural_F1"
     if label == "deckD" and c[1] > 34.6:
@@ -481,6 +483,25 @@ def build_joints(res, G, c):
 
 
 # ---- steel: copings, rails ----------------------------------------------------------------------------------------------
+def crest(P, r, proud=0.002):
+    """Top line of a pipe with the axis P. ReSkate Studio hangs the collision of a grind curve UNDER the curve, one corner of the prism on it
+    (sk8_map_export.py, grind_prism), so the curve has to lie on top of the pipe. Up to QA29 it was the axis: the board sank in by the radius."""
+    P = np.asarray(P, float)
+    d = np.diff(P, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    a, b = np.vstack([d[:1], d]), np.vstack([d, d[-1:]])
+    t = a + b
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    up = np.array([0, 0, 1.0]) - t * t[:, 2:]
+    up /= np.linalg.norm(up, axis=1)[:, None]
+    e = b - a
+    e -= t * np.einsum("ij,ij->i", e, t)[:, None]                  # mitre in a bend, as the exporter does it
+    n = np.linalg.norm(e, axis=1)
+    e = np.where(n[:, None] > 1e-6, e / np.maximum(n, 1e-9)[:, None], 0)
+    k = 1 / np.clip(np.einsum("ij,ij->i", a, t), 0.5, 1) - 1
+    return P + (up + e * (np.einsum("ij,ij->i", up, e) * k)[:, None]) * (r + proud)
+
+
 def grind_curve(name, P, radius, c):
     cu = bpy.data.curves.new("Line_" + name, "CURVE")
     cu.dimensions = "3D"
@@ -521,7 +542,7 @@ def pipe(name, P, r, mat, c, sides=16, curve=True, tile=1.0):
             if np.linalg.norm(a) > 0.45 or np.linalg.norm(np.cross(a, b)) > 0.02 * np.linalg.norm(a) * np.linalg.norm(b):
                 keep.append(i)
         keep.append(len(P) - 1)
-        grind_curve(name, P[keep], r, c)
+        grind_curve(name, crest(P[keep], r), r, c)
     return ob
 
 
@@ -1703,12 +1724,12 @@ def dome(name, x, y, z, r, h, chip, c):
     X = np.column_stack([P[:, :2] @ e, P[:, 2]]) / .32 + .5                                      # the break looks at the wall straight on
     M_ = [1 if W[list(f)].max() > .004 else 0 for f in F]
     make_mesh(name, V, F, ["concrete", "chip"], M_, c, uv=[tuple(X[q]) if k else tuple(U[q] / TILE + (.37, .61)) for f, k in zip(F, M_) for q in f], mode="none", smooth_angle=28)
-    k = 20                                                                                       # the block the board meets: without the break
+    k = 24                                                                                       # the block the board meets: without the break
     ring = [[x + r * math.sin(t) * math.cos(2 * math.pi * i / k), y + r * math.sin(t) * math.sin(2 * math.pi * i / k), z + h * math.cos(t)]
-            for t in np.radians([22, 45, 68, 90]) for i in range(k)]
+            for t in np.radians([18, 36, 54, 72, 90]) for i in range(k)]
     v = [[x, y, z + h]] + ring + [[p[0], p[1], z - .02] for p in ring[-k:]]
-    f = [(0, 1 + i, 1 + (i + 1) % k) for i in range(k)] + [(1 + j * k + i, 1 + (j + 1) * k + i, 1 + (j + 1) * k + (i + 1) % k, 1 + j * k + (i + 1) % k) for j in range(4) for i in range(k)]
-    make_mesh(name + "_Collision", np.array(v), f + [tuple(range(1 + 4 * k, 1 + 5 * k))[::-1]], ["invisible"], collection=c, mode="hull")
+    f = [(0, 1 + i, 1 + (i + 1) % k) for i in range(k)] + [(1 + j * k + i, 1 + (j + 1) * k + i, 1 + (j + 1) * k + (i + 1) % k, 1 + j * k + (i + 1) % k) for j in range(5) for i in range(k)]
+    make_mesh(name + "_Collision", np.array(v), f + [tuple(range(1 + 5 * k, 1 + 6 * k))[::-1]], ["invisible"], collection=c, mode="hull")
 
 
 def build_furniture(res, G, c):
@@ -2214,9 +2235,9 @@ def build(out: Path):
         ob["reskate_guide"] = True
     bs.apply_manual_edits(coll("90_Manual"))
     sc["mytishchi_generator"] = "map/generator16/build_scene16.py"
-    sc["mytishchi_version"] = "QA29"
+    sc["mytishchi_version"] = "QA30"
     sc["mytishchi_paint"], sc["mytishchi_wall_paint"], sc["mytishchi_look"], sc["mytishchi_env"] = PAINT, WALL, LOOK, ENV
-    sc["QA29"] = True                                             # map/tools/pack_qa.py checks it
+    sc["QA30"] = True                                             # map/tools/pack_qa.py checks it
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.file.make_paths_relative()
@@ -2229,7 +2250,7 @@ def build(out: Path):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    dst = ROOT / "map" / "Mytishchi_QA29.blend"
+    dst = ROOT / "map" / "Mytishchi_QA30.blend"
     if "--out" in argv:
         dst = Path(argv[argv.index("--out") + 1]).resolve()
     build(dst)

@@ -34,7 +34,7 @@ class Chart:
         q = np.array(T["Q3"], float)
         q = q[np.r_[True, np.linalg.norm(np.diff(q[:, :2], axis=0), axis=1) > 1e-6]]
         d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q[:, :2], axis=0), axis=1))]
-        self.s1 = d[-1] - 0.05
+        self.s1 = float(np.interp(46.815, q[:, 0][-2:], d[-2:]))          # the pipe ended at x = 46.865 when the painting was traced
         self.S = np.arange(self.s1 - U1 - 0.6, d[-1], 0.02)
         self.C = np.column_stack([np.interp(self.S, d, q[:, k]) for k in range(3)])
         t = np.gradient(cv2.GaussianBlur(self.C[:, :2], (1, 0), 0, sigmaY=12), axis=0)

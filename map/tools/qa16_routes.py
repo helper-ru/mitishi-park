@@ -1,6 +1,6 @@
 """Ride checks of the QA16 scene (geometry only, not a game test), frame W = metres, origin F1.
 
-    python map/tools/qa16_routes.py [map/Mytishchi_QA29.blend]   -> map/qa/QA29_routes.json, QA29_routes.png
+    python map/tools/qa16_routes.py [map/Mytishchi_QA30.blend]   -> map/qa/QA30_routes.json, QA30_routes.png
 
 Same method as qa_routes.py (5 cm samples, steps refined to 1 mm, obstacles 0.05-1.6 m over the surface) on routes in
 the measured layout; plus grind lines against their pipes, headroom over them, and the spawn points.
@@ -52,7 +52,7 @@ ROUTES = {
 
 
 def main(blend):
-    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA29")
+    tag = next((p for p in Path(blend).stem.split("_") if p.startswith("QA")), "QA30")
     bpy.ops.wm.open_mainfile(filepath=str(blend), use_scripts=False)
     objs = list(bpy.context.scene.objects)
     coll = [o for o in objs if o.type == "MESH" and not o.hide_render and mode_of(o) != "none"]
@@ -115,9 +115,10 @@ def main(blend):
             h = to.ray_cast(Vector((p[0], p[1], p[2] + 0.12)), up, 1.4)
             if h[0] is not None:
                 head[who(Vector((p[0], p[1], p[2] + 0.12)), 1.4)] = [round(float(v), 2) for v in p[:2]]
-        rep["grinds"][o.name] = {"length_m": round(float(np.linalg.norm(np.diff(L, axis=0), axis=1).sum()), 2), "axis_to_pipe_max": round(float(gap), 4),
-                                 "axis_above_ground": [round(float(np.nanmin(over)), 3), round(float(np.nanmax(over)), 3)], "over_it": head}
-        print("grind", o.name, rep["grinds"][o.name])
+        rep["grinds"][o.name] = {"length_m": round(float(np.linalg.norm(np.diff(L, axis=0), axis=1).sum()), 2), "line_to_pipe_surface_max": round(float(gap), 4),     # QA30: the line lies on top of the pipe
+                                 "line_above_ground": [round(float(np.nanmin(over)), 3), round(float(np.nanmax(over)), 3)], "over_it": head}
+        bad += gap > 0.008                                       # some mm in the sharp bends at the feet of the rails
+        print("grind" if gap <= 0.008 else "CHK grind", o.name, rep["grinds"][o.name])
     for o in objs:
         if o.name == "spawn" or o.name.startswith("TravelPoint"):
             x, y, z0 = o.matrix_world.translation
@@ -147,4 +148,4 @@ def main(blend):
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x.endswith(".blend")]
-    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA29.blend")
+    main(Path(a[0]).resolve() if a else ROOT / "map" / "Mytishchi_QA30.blend")
